@@ -256,14 +256,100 @@ def test_markdown_lists_reason_and_drops_stale_api_key_wording(tmp_path):
     assert "缺 API key" not in markdown
 
 
-def test_real_repo_week10_is_pending():
+def test_real_repo_week10_is_ready():
     row = _week10_row(ROOT)
 
-    assert row["status"] == "pending"
+    assert row["status"] == "ready"
+    meta = json.loads(
+        (ROOT / "week10" / "experiment_meta.json").read_text(encoding="utf-8")
+    )
+    assert meta["qualified"] is True
+    assert meta["blockers"] == []
+    assert meta["cache"]["cache_hit_rate"] == 0.5
     csv_lines = (
         ROOT / "week10" / "cost_latency.csv"
     ).read_text(encoding="utf-8").splitlines()
-    assert len(csv_lines) == 1
+    assert len(csv_lines) == 25  # header + 12 questions x 2 repeats
+
+
+def _model_pricing_meta() -> dict:
+    """Real-run shape: per-model pricing with zero legacy top-level pair."""
+    meta = _qualified_meta()
+    meta["pricing"] = {
+        "currency": "USD",
+        "unit": "per_1m_tokens",
+        "source": "命令行参数",
+        "input_price_per_1m": 0.0,
+        "output_price_per_1m": 0.0,
+        "models": {
+            "small": {
+                "model": "small-test",
+                "input_price_per_1m": 0.15,
+                "output_price_per_1m": 0.60,
+                "source": "命令行参数",
+            },
+            "large": {
+                "model": "large-test",
+                "input_price_per_1m": 1.413,
+                "output_price_per_1m": 4.24,
+                "source": "命令行参数",
+            },
+        },
+    }
+    return meta
+
+
+def test_model_pricing_becomes_ready_even_with_zero_legacy_prices(tmp_path):
+    _write_csv(tmp_path, [_row(cost=0.001, optimized_cost=0.001)])
+    _write_meta(tmp_path, _model_pricing_meta())
+
+    ready, reasons = week10_eligibility(tmp_path)
+    row = _week10_row(tmp_path)
+
+    assert ready is True
+    assert reasons == []
+    assert row["status"] == "ready"
+
+
+def test_model_pricing_zero_large_output_stays_pending(tmp_path):
+    _write_csv(tmp_path, [_row(cost=0.001, optimized_cost=0.001)])
+    meta = _model_pricing_meta()
+    meta["pricing"]["models"]["large"]["output_price_per_1m"] = 0.0
+    _write_meta(tmp_path, meta)
+
+    ready, reasons = week10_eligibility(tmp_path)
+    row = _week10_row(tmp_path)
+
+    assert ready is False
+    assert any(
+        "large" in reason and ("单价" in reason or "成本" in reason)
+        for reason in reasons
+    )
+    assert row["status"] == "pending"
+
+
+def test_model_pricing_zero_small_input_stays_pending(tmp_path):
+    _write_csv(tmp_path, [_row(cost=0.001, optimized_cost=0.001)])
+    meta = _model_pricing_meta()
+    meta["pricing"]["models"]["small"]["input_price_per_1m"] = 0.0
+    _write_meta(tmp_path, meta)
+
+    ready, reasons = week10_eligibility(tmp_path)
+
+    assert ready is False
+    assert any("small" in reason for reason in reasons)
+
+
+def test_model_pricing_missing_entry_stays_pending(tmp_path):
+    _write_csv(tmp_path, [_row(cost=0.001, optimized_cost=0.001)])
+    meta = _model_pricing_meta()
+    del meta["pricing"]["models"]["large"]
+    _write_meta(tmp_path, meta)
+
+    ready, reasons = week10_eligibility(tmp_path)
+
+    assert ready is False
+    assert any("large" in reason for reason in reasons)
 
 
 def test_zero_csv_costs_stay_pending_even_if_meta_claims_positive(tmp_path):

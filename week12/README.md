@@ -56,7 +56,7 @@ python week12/worst_case_drill.py
 **评测汇总**：
 
 - 已有：Week 5 检索（top-5 95%）、Week 11 服务指标（合成日志）
-- 待真实运行：Week 10 成本/延迟（Week 6 QA、Week 7 诊断、Week 8 消融已完成，数字见 `final_report.md` 第 4.2 节）
+- 已有：Week 5 检索（top-5 95%）、Week 11 服务指标（合成日志）、Week 10 成本/延迟（真实运行，`qualified=true`，数字见 `week10/README.md` 与 `week10/integration.md`；Week 6 QA、Week 7 诊断、Week 8 消融已完成，数字见 `final_report.md` 第 4.2 节）
 
 ### 关键设计
 
@@ -67,7 +67,7 @@ python week12/worst_case_drill.py
 
 ### 交付前必须做
 
-1. 在 `week12/final_report.md` 填入 `YOUR_NAME_HERE`（待本人填写（U3）），并补上 Week 10 的真实数字（Week 6/7/8 已回填）。
+1. 作者署名已按 U3 如实填写为 `zkw90274-dot（AI 协作生成，见 docs/LOG.md）`（原显式占位符 `YOUR_NAME_HERE` 已替换）；Week 10 真实数字见 `week10/README.md` 与 `week10/integration.md`（Week 6/7/8 已回填）。
 2. 检查 `git status`，确认没有 `.env`、`logs/`、`data/raw/`、`*.pdf`。
 3. 录制 3–5 分钟 Demo：`/health` → `/run` → `/trace` → `/metrics`。
 4. 打 tag：`git tag v1.0`（需要你明确要求后再执行）。

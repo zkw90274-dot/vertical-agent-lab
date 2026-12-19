@@ -12,6 +12,7 @@ to any repository file. Output is deterministic between runs.
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -214,15 +215,33 @@ def check_eval_summary_state() -> tuple[bool, str]:
         line for line in summary.splitlines()
         if re.search(r"\|\s*pending\s*\|", line)
     ]
-    if len(pending_rows) != 1 or "Week 10" not in pending_rows[0]:
-        return False, f"eval_summary.md pending 行应为 1 条且为 Week 10，实际 {len(pending_rows)} 条"
+    if pending_rows:
+        return False, f"eval_summary.md 仍有 pending 行：{len(pending_rows)} 条"
+    week10_ready = [
+        line for line in summary.splitlines()
+        if "Week 10 成本/延迟" in line and "| ready |" in line
+    ]
+    if not week10_ready:
+        return False, "eval_summary.md 中 Week 10 应为 ready"
     csv_path = ROOT / "week10" / "cost_latency.csv"
     lines = [ln for ln in read(csv_path).splitlines() if ln.strip()]
-    if len(lines) != 1:
-        return False, f"week10/cost_latency.csv 应只有表头，实际 {len(lines)} 行"
+    if len(lines) <= 1:
+        return False, f"week10/cost_latency.csv 应有数据行，实际 {len(lines)} 行"
     if not lines[0].startswith("question_id,"):
         return False, "week10/cost_latency.csv 表头异常"
-    return True, "eval_summary.md 仅 Week 10 为 pending；cost_latency.csv 仅表头"
+    meta_path = ROOT / "week10" / "experiment_meta.json"
+    if not meta_path.is_file():
+        return False, "缺 week10/experiment_meta.json"
+    try:
+        meta = json.loads(read(meta_path))
+    except json.JSONDecodeError:
+        return False, "week10/experiment_meta.json 无法解析"
+    if meta.get("qualified") is not True or meta.get("blockers"):
+        return False, "experiment_meta.json 未 qualified"
+    return True, (
+        f"eval_summary.md 无 pending（Week 10 ready）；"
+        f"cost_latency.csv {len(lines) - 1} 条数据行；meta qualified"
+    )
 
 
 def load_recompute():
@@ -304,12 +323,14 @@ def check_final_report() -> tuple[bool, str]:
         if needle not in text:
             problems.append(f"缺少“{needle}”")
     author_lines = [ln for ln in text.splitlines() if ln.startswith("**作者**")]
-    if not author_lines or "YOUR_NAME_HERE" not in author_lines[0] \
-            or "待本人填写（U3）" not in author_lines[0]:
-        problems.append("作者处应为 YOUR_NAME_HERE 并加注“待本人填写（U3）”")
+    expected_author = "zkw90274-dot（AI 协作生成，见 docs/LOG.md）"
+    if not author_lines or expected_author not in author_lines[0]:
+        problems.append(
+            "作者处应为 zkw90274-dot（AI 协作生成，见 docs/LOG.md）"
+        )
     if problems:
         return False, "; ".join(problems)
-    return True, "final_report 已含 Week 6/7/8 真实结果、U3 注记与 MCP 局限，无“6/7/8 待运行”"
+    return True, "final_report 已含 Week 6/7/8 真实结果、如实署名与 MCP 局限，无“6/7/8 待运行”"
 
 
 def check_checklist_synced() -> tuple[bool, str]:

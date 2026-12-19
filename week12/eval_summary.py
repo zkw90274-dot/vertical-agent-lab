@@ -173,6 +173,34 @@ def _csv_data_rows(path: Path) -> list[dict[str, str]]:
         return []
 
 
+def _pricing_issues(pricing: dict[str, Any]) -> list[str]:
+    """Return per-model pricing problems (or legacy top-level problems)."""
+    issues: list[str] = []
+    models = pricing.get("models")
+    if isinstance(models, dict) and models:
+        for role in ("small", "large"):
+            entry = models.get(role)
+            if not isinstance(entry, dict):
+                issues.append(f"{role} 单价缺失（pricing.models.{role}）")
+                continue
+            input_price = _float(entry.get("input_price_per_1m"))
+            output_price = _float(entry.get("output_price_per_1m"))
+            if input_price <= 0 and output_price <= 0:
+                issues.append(f"{role} 单价为 0（成本恒为 0）")
+            elif input_price <= 0 or output_price <= 0:
+                issues.append(
+                    f"{role} 输入或输出单价为 0（成本估算不完整）"
+                )
+        return issues
+    input_price = _float(pricing.get("input_price_per_1m"))
+    output_price = _float(pricing.get("output_price_per_1m"))
+    if input_price <= 0 and output_price <= 0:
+        issues.append("单价为 0（成本恒为 0）")
+    elif input_price <= 0 or output_price <= 0:
+        issues.append("输入或输出单价为 0（成本估算不完整）")
+    return issues
+
+
 def week10_eligibility(
     base: Path,
     *,
@@ -217,8 +245,6 @@ def week10_eligibility(
 
     metrics = meta.get("metrics") or {}
     pricing = meta.get("pricing") or {}
-    input_price = _float(pricing.get("input_price_per_1m"))
-    output_price = _float(pricing.get("output_price_per_1m"))
     csv_cost_total = sum(
         _float(row.get("baseline_cost_usd"))
         + _float(row.get("optimized_cost_usd"))
@@ -230,10 +256,7 @@ def week10_eligibility(
         if isinstance(item, dict)
     ]
     if not allow_zero_cost:
-        if input_price <= 0 and output_price <= 0:
-            reasons.append("单价为 0（成本恒为 0）")
-        elif input_price <= 0 or output_price <= 0:
-            reasons.append("输入或输出单价为 0（成本估算不完整）")
+        reasons.extend(_pricing_issues(pricing))
         if csv_cost_total <= 0:
             reasons.append("平均成本为 0（CSV 成本列全为 0）")
         if meta_avg_costs and not any(cost > 0 for cost in meta_avg_costs):
@@ -404,12 +427,28 @@ def render_markdown(rows: list[dict[str, Any]]) -> str:
         "round 16 case 层 2/20 vs 2/20（McNemar p=1.0）；"
         "round 17 case 层 3/20 vs 2/20（McNemar p=1.0）。"
         "见 `week08/hard/audit/statistics_audit.md` 与 `kb107_hard06_fix.md`。",
-        "> Week 10 保持 pending：真实运行尚未完成（前置条件见 `week10/README.md` 的 U2："
-        "两个不同模型、真实非零输入/输出单价）。即使 `week10/cost_latency.csv` 有数据行，"
-        "若缺少 `week10/experiment_meta.json`、单价或平均成本为 0、缓存命中率为 0、"
-        "模型路由未同时调用 small/large，`week12/eval_summary.py` 仍判 pending。",
-        "",
     ]
+    week10_rows = [
+        row for row in rows if row["artifact"] == "week10/cost_latency.csv"
+    ]
+    week10_ready = bool(week10_rows) and all(
+        row["status"] == "ready" for row in week10_rows
+    )
+    if week10_ready:
+        lines.append(
+            "> Week 10 ready：真实运行完成，`week10/experiment_meta.json` 记录了"
+            "两个不同模型、各自输入/输出单价、缓存命中与路由调用；"
+            "逐配置数字见 `week10/integration.md` 与 `week10/cost_latency.csv`。"
+        )
+    else:
+        lines += [
+            "> Week 10 保持 pending：真实运行尚未完成（前置条件见 "
+            "`week10/README.md` 的 U2：两个不同模型、真实非零输入/输出单价）。"
+            "即使 `week10/cost_latency.csv` 有数据行，若缺少 "
+            "`week10/experiment_meta.json`、单价或平均成本为 0、缓存命中率为 0、"
+            "模型路由未同时调用 small/large，`week12/eval_summary.py` 仍判 pending。",
+        ]
+    lines.append("")
     return "\n".join(lines)
 
 

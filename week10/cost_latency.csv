@@ -1,1 +1,25 @@
 question_id,question,repeat_index,phase,baseline_cost_usd,baseline_latency_ms,baseline_correct,optimized_cost_usd,optimized_latency_ms,optimized_correct,delta_cost_usd,delta_latency_ms
+q01,What is the minimum input voltage of TPS54331?,0,cold,0.00099345,4176.8,True,8.4e-05,1087.7,True,-0.00090945,-3089.2
+q02,What is the maximum input voltage of TPS54331?,0,cold,0.00091713,1666.8,True,0.0001002,1187.2,True,-0.00081693,-479.6
+q03,What is the input voltage range of TPS54331?,0,cold,0.00108673,3267.3,True,6.435e-05,962.6,True,-0.00102238,-2304.6
+q04,What is the output current of TPS54331?,0,cold,0.00080266,1567.5,True,7.845e-05,1209.0,True,-0.00072421,-358.5
+q05,What is the switching frequency of TPS54331?,0,cold,0.00064013,4489.2,True,5.88e-05,1251.0,True,-0.00058133,-3238.2
+q06,What package does TPS54331 use?,0,cold,0.00101324,4428.2,True,6.39e-05,2008.8,True,-0.00094934,-2419.5
+q07,What is the junction temperature range of TPS54331?,0,cold,0.00073057,1500.6,True,9.06e-05,2241.7,True,-0.00063997,741.2
+q08,What is the quiescent current of TPS54331?,0,cold,0.00074471,3721.0,True,6.42e-05,2159.0,True,-0.00068051,-1562.0
+q09,Which pin is BOOT on TPS54331?,0,cold,0.00084081,1586.3,True,5.415e-05,908.2,True,-0.00078666,-678.0
+q10,Which pin is VIN on TPS54331?,0,cold,0.00114609,3194.9,True,5.715e-05,2014.4,True,-0.00108894,-1180.5
+q11,Compare the package types and operating temperature ranges of the TPS54331 and STM32F103.,0,cold,0.00251562,5033.5,False,0.00168886,3574.8,False,-0.00082676,-1458.6
+q12,"Why does the errata mention a 3.3-V rail droop at startup, and which component should be checked?",0,cold,0.00203791,5662.5,True,0.00196021,4453.3,True,-7.77e-05,-1209.1
+q01,What is the minimum input voltage of TPS54331?,1,hot,0.00119273,3786.6,True,7.92e-05,1214.7,True,-0.00111353,-2571.8
+q02,What is the maximum input voltage of TPS54331?,1,hot,0.00091289,1747.7,True,8.76e-05,1309.5,True,-0.00082529,-438.2
+q03,What is the input voltage range of TPS54331?,1,hot,0.00106977,3808.4,True,6.615e-05,992.6,True,-0.00100362,-2815.9
+q04,What is the output current of TPS54331?,1,hot,0.00096378,2064.9,True,9.465e-05,1269.9,True,-0.00086913,-795.0
+q05,What is the switching frequency of TPS54331?,1,hot,0.00064861,3187.4,True,7.98e-05,1215.3,True,-0.00056881,-1972.1
+q06,What package does TPS54331 use?,1,hot,0.00086908,65156.5,True,6.57e-05,1421.8,True,-0.00080338,-63734.7
+q07,What is the junction temperature range of TPS54331?,1,hot,0.00072209,1458.7,True,7.98e-05,2202.0,True,-0.00064229,743.3
+q08,What is the quiescent current of TPS54331?,1,hot,0.0007235,1960.8,True,6.54e-05,2007.3,True,-0.0006581,46.5
+q09,Which pin is BOOT on TPS54331?,1,hot,0.00080689,1745.7,True,5.235e-05,2411.0,True,-0.00075454,665.3
+q10,Which pin is VIN on TPS54331?,1,hot,0.00091289,2270.7,True,5.055e-05,830.3,True,-0.00086234,-1440.4
+q11,Compare the package types and operating temperature ranges of the TPS54331 and STM32F103.,1,hot,0.00226546,5082.1,False,0.0017779,4650.8,False,-0.00048756,-431.4
+q12,"Why does the errata mention a 3.3-V rail droop at startup, and which component should be checked?",1,hot,0.00222871,5321.7,True,0.00255805,5853.0,True,0.00032934,531.3

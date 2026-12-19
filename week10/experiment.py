@@ -73,6 +73,71 @@ class SetupDiagnosis:
     complex_questions: int
     repeats: int
     blockers: list[str]
+    small_input_price: float | None = None
+    small_output_price: float | None = None
+    large_input_price: float | None = None
+    large_output_price: float | None = None
+    small_input_source: str = "未校验"
+    small_output_source: str = "未校验"
+    large_input_source: str = "未校验"
+    large_output_source: str = "未校验"
+
+
+def _resolve_price(
+    cli_value: float | None,
+    cli_flag: str,
+    settings_value: float | None,
+    settings_name: str,
+) -> tuple[float | None, str]:
+    """Resolve one side of one model's unit price.
+
+    CLI flag wins; otherwise fall back to the global settings pair.
+    """
+    if cli_value is not None:
+        return float(cli_value), f"命令行参数 {cli_flag}"
+    if settings_value is not None:
+        return float(settings_value), f"回退 {settings_name}"
+    return None, "未校验"
+
+
+def _price_note(role: str, inp: float | None, out: float | None) -> str:
+    if inp is None or out is None:
+        return f"{role} 单价无法校验（LLM 基础配置未就绪）"
+    if inp <= 0 and out <= 0:
+        return (
+            f"{role} 单价为 0（input/output 均 <=0；"
+            f"需 --{role}-input-price/--{role}-output-price 或 "
+            "settings 全局单价 >0，否则成本恒为 0）"
+        )
+    if inp <= 0 or out <= 0:
+        return (
+            f"{role} 输入或输出单价为 0（真实运行要求 input/output "
+            "均 >0，成本估算不完整）"
+        )
+    return ""
+
+
+def _summarize_price_source(diagnosis: SetupDiagnosis) -> str:
+    sources = {
+        diagnosis.small_input_source,
+        diagnosis.small_output_source,
+        diagnosis.large_input_source,
+        diagnosis.large_output_source,
+    }
+    if all(source.startswith("命令行参数") for source in sources):
+        return "命令行参数（--small/large-*-price，USD per 1M tokens）"
+    if any(source.startswith("命令行参数") for source in sources):
+        return (
+            "混合：命令行参数（--small/large-*-price）"
+            " + 回退 settings 全局单价（LLM_INPUT_PRICE_PER_1M / "
+            "LLM_OUTPUT_PRICE_PER_1M）"
+        )
+    if all(source.startswith("回退") for source in sources):
+        return (
+            "settings 全局单价（LLM_INPUT_PRICE_PER_1M / "
+            "LLM_OUTPUT_PRICE_PER_1M，USD per 1M tokens）"
+        )
+    return "未校验"
 
 
 def _clean_model(value: str | None) -> str | None:
@@ -149,18 +214,37 @@ def diagnose_setup(
 
     input_price = settings.input_price_per_1m if settings else None
     output_price = settings.output_price_per_1m if settings else None
-    if settings is None:
-        blockers.append("单价无法校验（LLM 基础配置未就绪）")
-    elif input_price <= 0 and output_price <= 0:
-        blockers.append(
-            "单价为 0（LLM_INPUT_PRICE_PER_1M 与 "
-            "LLM_OUTPUT_PRICE_PER_1M 均为 0，成本恒为 0）"
-        )
-    elif input_price <= 0 or output_price <= 0:
-        blockers.append(
-            "输入或输出单价为 0（LLM_INPUT_PRICE_PER_1M / "
-            "LLM_OUTPUT_PRICE_PER_1M 未完整配置，成本估算不完整）"
-        )
+    small_in, small_in_src = _resolve_price(
+        getattr(args, "small_input_price", None),
+        "--small-input-price",
+        input_price,
+        "LLM_INPUT_PRICE_PER_1M",
+    )
+    small_out, small_out_src = _resolve_price(
+        getattr(args, "small_output_price", None),
+        "--small-output-price",
+        output_price,
+        "LLM_OUTPUT_PRICE_PER_1M",
+    )
+    large_in, large_in_src = _resolve_price(
+        getattr(args, "large_input_price", None),
+        "--large-input-price",
+        input_price,
+        "LLM_INPUT_PRICE_PER_1M",
+    )
+    large_out, large_out_src = _resolve_price(
+        getattr(args, "large_output_price", None),
+        "--large-output-price",
+        output_price,
+        "LLM_OUTPUT_PRICE_PER_1M",
+    )
+    for role, side_in, side_out in (
+        ("small", small_in, small_out),
+        ("large", large_in, large_out),
+    ):
+        note = _price_note(role, side_in, side_out)
+        if note:
+            blockers.append(note)
 
     if questions and simple_questions == 0:
         blockers.append("问题集没有简单题（路由不会走小模型）")
@@ -184,17 +268,44 @@ def diagnose_setup(
         complex_questions=complex_questions,
         repeats=repeats,
         blockers=blockers,
+        small_input_price=small_in,
+        small_output_price=small_out,
+        large_input_price=large_in,
+        large_output_price=large_out,
+        small_input_source=small_in_src,
+        small_output_source=small_out_src,
+        large_input_source=large_in_src,
+        large_output_source=large_out_src,
     )
 
 
-def _price_status(diagnosis: SetupDiagnosis) -> str:
-    if diagnosis.input_price is None or diagnosis.output_price is None:
+def _model_price_status(
+    inp: float | None, out: float | None
+) -> str:
+    if inp is None or out is None:
         return "未校验（LLM 配置未就绪）"
-    if diagnosis.input_price > 0 and diagnosis.output_price > 0:
+    if inp > 0 and out > 0:
         return "已配置（输入/输出均 >0）"
-    if diagnosis.input_price <= 0 and diagnosis.output_price <= 0:
+    if inp <= 0 and out <= 0:
         return "为 0（未配置，成本恒为 0）"
     return "不完整（输入或输出为 0）"
+
+
+def _price_status(diagnosis: SetupDiagnosis) -> str:
+    return (
+        f"small={_model_price_status(diagnosis.small_input_price, diagnosis.small_output_price)}"
+        f"；large={_model_price_status(diagnosis.large_input_price, diagnosis.large_output_price)}"
+    )
+
+
+def _format_price_line(label: str, inp: float | None, out: float | None,
+                       inp_src: str, out_src: str) -> str:
+    shown_in = "未校验" if inp is None else f"{inp:g}"
+    shown_out = "未校验" if out is None else f"{out:g}"
+    return (
+        f"{label} 输入 {shown_in} / 输出 {shown_out} USD per 1M tokens"
+        f"（input 来源：{inp_src}；output 来源：{out_src}）"
+    )
 
 
 def format_dry_run(
@@ -214,6 +325,20 @@ def format_dry_run(
         f"模型来源：small={diagnosis.small_source}；"
         f"large={diagnosis.large_source}",
         f"单价状态：{_price_status(diagnosis)}",
+        _format_price_line(
+            "small",
+            diagnosis.small_input_price,
+            diagnosis.small_output_price,
+            diagnosis.small_input_source,
+            diagnosis.small_output_source,
+        ),
+        _format_price_line(
+            "large",
+            diagnosis.large_input_price,
+            diagnosis.large_output_price,
+            diagnosis.large_input_source,
+            diagnosis.large_output_source,
+        ),
     ]
     if diagnosis.blockers:
         lines.append(
@@ -238,8 +363,23 @@ def build_experiment_meta(
     output_price_per_1m: float,
     *,
     setup_blockers: list[str] | None = None,
+    small_prices: tuple[float, float] | None = None,
+    large_prices: tuple[float, float] | None = None,
+    price_sources: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build experiment_meta.json from facts (used by eval_summary guard)."""
+    small_in, small_out = (
+        small_prices
+        if small_prices is not None
+        else (input_price_per_1m, output_price_per_1m)
+    )
+    large_in, large_out = (
+        large_prices
+        if large_prices is not None
+        else (input_price_per_1m, output_price_per_1m)
+    )
+    sources = price_sources or {}
+    pricing_source = sources.get("summary", "settings 全局单价")
     metrics_by_config = {
         config.name: metrics for config, metrics, _ in outputs
     }
@@ -294,8 +434,12 @@ def build_experiment_meta(
     zero_cost = not any(cost > 0 for cost in avg_costs)
 
     blockers = list(setup_blockers or [])
-    if input_price_per_1m <= 0 or output_price_per_1m <= 0:
-        blockers.append("单价为 0 或未完整配置")
+    for role, (price_in, price_out) in (
+        ("small", (small_in, small_out)),
+        ("large", (large_in, large_out)),
+    ):
+        if price_in <= 0 or price_out <= 0:
+            blockers.append(f"{role} 单价为 0 或未完整配置")
     if (
         not small_model
         or not large_model
@@ -325,8 +469,29 @@ def build_experiment_meta(
             ),
         },
         "pricing": {
+            "currency": "USD",
+            "unit": "per_1m_tokens",
+            "source": pricing_source,
             "input_price_per_1m": input_price_per_1m,
             "output_price_per_1m": output_price_per_1m,
+            "models": {
+                "small": {
+                    "model": small_model,
+                    "input_price_per_1m": small_in,
+                    "output_price_per_1m": small_out,
+                    "source": sources.get(
+                        "small", pricing_source
+                    ),
+                },
+                "large": {
+                    "model": large_model,
+                    "input_price_per_1m": large_in,
+                    "output_price_per_1m": large_out,
+                    "source": sources.get(
+                        "large", pricing_source
+                    ),
+                },
+            },
         },
         "metrics": metrics_by_config,
         "cache": {
@@ -355,6 +520,34 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)
     parser.add_argument("--small-model", default=None)
     parser.add_argument("--large-model", default=None)
+    parser.add_argument(
+        "--small-input-price",
+        type=float,
+        default=None,
+        help="small model input price, USD per 1M tokens "
+        "(default: fall back to LLM_INPUT_PRICE_PER_1M).",
+    )
+    parser.add_argument(
+        "--small-output-price",
+        type=float,
+        default=None,
+        help="small model output price, USD per 1M tokens "
+        "(default: fall back to LLM_OUTPUT_PRICE_PER_1M).",
+    )
+    parser.add_argument(
+        "--large-input-price",
+        type=float,
+        default=None,
+        help="large model input price, USD per 1M tokens "
+        "(default: fall back to LLM_INPUT_PRICE_PER_1M).",
+    )
+    parser.add_argument(
+        "--large-output-price",
+        type=float,
+        default=None,
+        help="large model output price, USD per 1M tokens "
+        "(default: fall back to LLM_OUTPUT_PRICE_PER_1M).",
+    )
     parser.add_argument("--report", default=str(DEFAULT_REPORT))
     parser.add_argument("--csv", default=str(DEFAULT_CSV))
     parser.add_argument(
@@ -413,7 +606,6 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         settings = load_settings()
-        llm_client = LLMClient(settings)
     except RuntimeError as exc:
         print(f"ERROR: {exc}")
         return 1
@@ -421,6 +613,24 @@ def main(argv: list[str] | None = None) -> int:
     small_model = diagnosis.small_model
     large_model = diagnosis.large_model
     assert small_model is not None and large_model is not None
+    price_overrides: dict[str, tuple[float, float]] = {}
+    if (
+        diagnosis.small_input_price is not None
+        and diagnosis.small_output_price is not None
+    ):
+        price_overrides[small_model] = (
+            diagnosis.small_input_price,
+            diagnosis.small_output_price,
+        )
+    if (
+        diagnosis.large_input_price is not None
+        and diagnosis.large_output_price is not None
+    ):
+        price_overrides[large_model] = (
+            diagnosis.large_input_price,
+            diagnosis.large_output_price,
+        )
+    llm_client = LLMClient(settings, price_overrides=price_overrides)
     configs = [
         replace(
             config,
@@ -478,6 +688,25 @@ def main(argv: list[str] | None = None) -> int:
         settings.input_price_per_1m,
         settings.output_price_per_1m,
         setup_blockers=diagnosis.blockers,
+        small_prices=(
+            diagnosis.small_input_price or 0.0,
+            diagnosis.small_output_price or 0.0,
+        ),
+        large_prices=(
+            diagnosis.large_input_price or 0.0,
+            diagnosis.large_output_price or 0.0,
+        ),
+        price_sources={
+            "summary": _summarize_price_source(diagnosis),
+            "small": (
+                f"input: {diagnosis.small_input_source}; "
+                f"output: {diagnosis.small_output_source}"
+            ),
+            "large": (
+                f"input: {diagnosis.large_input_source}; "
+                f"output: {diagnosis.large_output_source}"
+            ),
+        },
     )
     meta_path = (
         Path(args.meta)

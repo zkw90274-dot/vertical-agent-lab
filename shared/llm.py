@@ -36,8 +36,23 @@ class LLMResult:
 
 
 class LLMClient:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        price_overrides: dict[str, tuple[float, float]] | None = None,
+    ) -> None:
         self.settings = settings
+        self.price_overrides = dict(price_overrides or {})
+
+    def _prices_for(self, model: str) -> tuple[float, float]:
+        """Return (input, output) USD/1M prices for a model."""
+        override = self.price_overrides.get(model)
+        if override is not None:
+            return override
+        return (
+            self.settings.input_price_per_1m,
+            self.settings.output_price_per_1m,
+        )
 
     def chat(
         self,
@@ -50,8 +65,9 @@ class LLMClient:
         model: str | None = None,
     ) -> LLMResult:
         url = f"{self.settings.base_url.rstrip('/')}/chat/completions"
+        selected_model = model or self.settings.model
         payload: dict[str, object] = {
-            "model": model or self.settings.model,
+            "model": selected_model,
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
@@ -114,9 +130,10 @@ class LLMClient:
         usage = data.get("usage") or {}
         prompt_tokens = int(usage.get("prompt_tokens") or 0)
         completion_tokens = int(usage.get("completion_tokens") or 0)
+        input_price, output_price = self._prices_for(selected_model)
         cost_usd = (
-            prompt_tokens / 1_000_000 * self.settings.input_price_per_1m
-            + completion_tokens / 1_000_000 * self.settings.output_price_per_1m
+            prompt_tokens / 1_000_000 * input_price
+            + completion_tokens / 1_000_000 * output_price
         )
 
         return LLMResult(

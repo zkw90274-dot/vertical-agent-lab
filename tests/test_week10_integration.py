@@ -651,6 +651,196 @@ def test_build_experiment_meta_qualification():
     assert paid_meta["cache"]["cache_hit_rate"] == 0.5
 
 
+def test_llm_client_per_model_price_overrides_and_fallback(monkeypatch):
+    from shared.llm import LLMClient
+
+    class FakeResponse:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {
+                "choices": [{"message": {"content": "ok"}}],
+                "usage": {
+                    "prompt_tokens": 1_000_000,
+                    "completion_tokens": 1_000_000,
+                },
+            }
+
+    class FakeHttpClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def post(self, url, json=None, headers=None):
+            return FakeResponse()
+
+    monkeypatch.setattr("shared.llm.httpx.Client", FakeHttpClient)
+    settings = _settings(prices=(1.0, 2.0))
+    client = LLMClient(
+        settings,
+        price_overrides={
+            "model-a": (0.15, 0.60),
+            "model-b": (1.413, 4.24),
+        },
+    )
+    messages = [{"role": "user", "content": "hi"}]
+
+    assert client.chat(messages, model="model-a").cost_usd == pytest.approx(0.75)
+    assert client.chat(messages, model="model-b").cost_usd == pytest.approx(
+        5.653
+    )
+    # Unknown model and legacy constructor fall back to settings prices.
+    assert client.chat(messages, model="other").cost_usd == pytest.approx(3.0)
+    legacy = LLMClient(settings)
+    assert legacy.chat(messages, model="model-a").cost_usd == pytest.approx(
+        3.0
+    )
+
+
+def test_experiment_meta_records_per_model_pricing():
+    questions = load_questions(ROOT / "week10" / "questions.jsonl")
+    configs = [
+        PipelineConfig(
+            name="baseline",
+            router_model="small-test",
+            answer_model="large-test",
+        ),
+        PipelineConfig(
+            name="cache",
+            use_cache=True,
+            router_model="small-test",
+            answer_model="large-test",
+        ),
+        PipelineConfig(
+            name="cache+route",
+            use_cache=True,
+            route_small_model=True,
+            router_model="small-test",
+            answer_model="large-test",
+        ),
+    ]
+    outputs = run_ablation(
+        FakeToolClient(),
+        FakeLLM(cost=0.002),
+        questions,
+        configs,
+        repeats=2,
+    )
+
+    meta = build_experiment_meta(
+        outputs,
+        questions,
+        2,
+        "small-test",
+        "large-test",
+        0.0,
+        0.0,
+        small_prices=(0.15, 0.60),
+        large_prices=(1.413, 4.24),
+        price_sources={
+            "summary": "命令行参数",
+            "small": "命令行参数",
+            "large": "命令行参数",
+        },
+    )
+
+    pricing = meta["pricing"]
+    assert pricing["currency"] == "USD"
+    assert pricing["unit"] == "per_1m_tokens"
+    assert pricing["source"] == "命令行参数"
+    assert pricing["input_price_per_1m"] == 0.0
+    assert pricing["output_price_per_1m"] == 0.0
+    assert pricing["models"]["small"]["input_price_per_1m"] == 0.15
+    assert pricing["models"]["small"]["output_price_per_1m"] == 0.60
+    assert pricing["models"]["large"]["input_price_per_1m"] == 1.413
+    assert pricing["models"]["large"]["output_price_per_1m"] == 4.24
+    assert pricing["models"]["small"]["source"] == "命令行参数"
+    assert not any("单价" in item for item in meta["blockers"])
+    assert meta["qualified"] is True
+
+
+def test_dry_run_accepts_per_model_prices_with_zero_settings(
+    tmp_path, monkeypatch, capsys
+):
+    for name in ("WEEK10_SMALL_MODEL", "WEEK10_LARGE_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(
+        experiment_module,
+        "load_settings",
+        lambda: _settings(prices=(0.0, 0.0)),
+    )
+    report = tmp_path / "integration.md"
+    csv_path = tmp_path / "cost_latency.csv"
+
+    code = experiment_main(
+        [
+            "--dry-run",
+            "--small-model",
+            "small-test",
+            "--large-model",
+            "large-test",
+            "--small-input-price",
+            "0.15",
+            "--small-output-price",
+            "0.60",
+            "--large-input-price",
+            "1.413",
+            "--large-output-price",
+            "4.24",
+            "--report",
+            str(report),
+            "--csv",
+            str(csv_path),
+        ]
+    )
+    out = capsys.readouterr().out
+
+    assert code == 0
+    assert "实验成立" in out
+    assert "small 输入 0.15 / 输出 0.6" in out
+    assert "large 输入 1.413 / 输出 4.24" in out
+    assert "命令行参数" in out
+    assert not report.exists()
+    assert not csv_path.exists()
+
+
+def test_dry_run_blocks_when_one_model_price_incomplete(
+    tmp_path, monkeypatch, capsys
+):
+    for name in ("WEEK10_SMALL_MODEL", "WEEK10_LARGE_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(
+        experiment_module,
+        "load_settings",
+        lambda: _settings(prices=(0.0, 0.0)),
+    )
+
+    code = experiment_main(
+        [
+            "--dry-run",
+            "--small-model",
+            "small-test",
+            "--large-model",
+            "large-test",
+            "--small-input-price",
+            "0.15",
+            "--small-output-price",
+            "0.60",
+        ]
+    )
+    out = capsys.readouterr().out
+
+    assert code == 0
+    assert "实验不成立" in out
+    assert "large 单价为 0" in out
+
+
 def test_env_example_has_week10_model_placeholders():
     text = (ROOT / ".env.example").read_text(encoding="utf-8")
     assert "WEEK10_SMALL_MODEL=YOUR_" in text

@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-19T14:18:15.922180+00:00",
+  "questions": 12,
+  "repeats": 2,
+  "runs_per_config": 24,
+  "configs": [
+    "baseline",
+    "cache",
+    "cache+route",
+    "cache+route+context",
+    "cache+route+context+budget-retry"
+  ],
+  "models": {
+    "small": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+    "large": "maas-api-antdigital/qwen4-max",
+    "distinct": true
+  },
+  "pricing": {
+    "currency": "USD",
+    "unit": "per_1m_tokens",
+    "source": "命令行参数（--small/large-*-price，USD per 1M tokens）",
+    "input_price_per_1m": 0.15,
+    "output_price_per_1m": 0.6,
+    "models": {
+      "small": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "input_price_per_1m": 0.15,
+        "output_price_per_1m": 0.6,
+        "source": "input: 命令行参数 --small-input-price; output: 命令行参数 --small-output-price"
+      },
+      "large": {
+        "model": "maas-api-antdigital/qwen4-max",
+        "input_price_per_1m": 1.413,
+        "output_price_per_1m": 4.24,
+        "source": "input: 命令行参数 --large-input-price; output: 命令行参数 --large-output-price"
+      }
+    }
+  },
+  "metrics": {
+    "baseline": {
+      "tasks": 24,
+      "accuracy": 0.9167,
+      "avg_cost_usd": 0.00111606,
+      "median_cost_usd": 0.00091501,
+      "avg_latency_ms": 5745.2,
+      "median_latency_ms": 3231.1,
+      "latency_ci95_ms": [
+        2720.7,
+        11093.2
+      ],
+      "p95_latency_ms": 5662.5,
+      "avg_tool_latency_ms": 2.6,
+      "cache_hit_rate": 0.0,
+      "cache_hit_avg_cost_usd": 0.0,
+      "cache_hit_avg_tool_latency_ms": 0.0,
+      "cache_miss_avg_cost_usd": 0.00111606,
+      "cache_miss_avg_tool_latency_ms": 2.6,
+      "budget_errors": 0,
+      "errors": 0,
+      "model_calls": {
+        "maas-api-antdigital/qwen4-max": 24
+      },
+      "required_n_for_20pct_latency": 1927
+    },
+    "cache": {
+      "tasks": 24,
+      "accuracy": 0.9167,
+      "avg_cost_usd": 0.00114857,
+      "median_cost_usd": 0.00094681,
+      "avg_latency_ms": 2700.7,
+      "median_latency_ms": 2020.3,
+      "latency_ci95_ms": [
+        2117.4,
+        3450.5
+      ],
+      "p95_latency_ms": 5908.9,
+      "avg_tool_latency_ms": 1.0,
+      "cache_hit_rate": 0.5,
+      "cache_hit_avg_cost_usd": 0.00118284,
+      "cache_hit_avg_tool_latency_ms": 0.0,
+      "cache_miss_avg_cost_usd": 0.00111429,
+      "cache_miss_avg_tool_latency_ms": 2.0,
+      "budget_errors": 0,
+      "errors": 0,
+      "model_calls": {
+        "maas-api-antdigital/qwen4-max": 24
+      },
+      "required_n_for_20pct_latency": 155
+    },
+    "cache+route": {
+      "tasks": 24,
+      "accuracy": 0.9167,
+      "avg_cost_usd": 0.00049747,
+      "median_cost_usd": 8.415e-05,
+      "avg_latency_ms": 7120.7,
+      "median_latency_ms": 1702.2,
+      "latency_ci95_ms": [
+        1623.8,
+        17730.4
+      ],
+      "p95_latency_ms": 7120.8,
+      "avg_tool_latency_ms": 1.2,
+      "cache_hit_rate": 0.5,
+      "cache_hit_avg_cost_usd": 0.00045017,
+      "cache_hit_avg_tool_latency_ms": 0.0,
+      "cache_miss_avg_cost_usd": 0.00054478,
+      "cache_miss_avg_tool_latency_ms": 2.3,
+      "budget_errors": 0,
+      "errors": 0,
+      "model_calls": {
+        "maas-api-antdigital/deepseek-v4.1-flash-1214": 20,
+        "maas-api-antdigital/qwen4-max": 4
+      },
+      "required_n_for_20pct_latency": 4759
+    },
+    "cache+route+context": {
+      "tasks": 24,
+      "accuracy": 0.9167,
+      "avg_cost_usd": 0.00040781,
+      "median_cost_usd": 7.11e-05,
+      "avg_latency_ms": 2063.7,
+      "median_latency_ms": 1787.4,
+      "latency_ci95_ms": [
+        1605.7,
+        2620.3
+      ],
+      "p95_latency_ms": 4741.6,
+      "avg_tool_latency_ms": 0.9,
+      "cache_hit_rate": 0.5,
+      "cache_hit_avg_cost_usd": 0.00042292,
+      "cache_hit_avg_tool_latency_ms": 0.0,
+      "cache_miss_avg_cost_usd": 0.0003927,
+      "cache_miss_avg_tool_latency_ms": 1.9,
+      "budget_errors": 0,
+      "errors": 0,
+      "model_calls": {
+        "maas-api-antdigital/deepseek-v4.1-flash-1214": 20,
+        "maas-api-antdigital/qwen4-max": 4
+      },
+      "required_n_for_20pct_latency": 152
+    },
+    "cache+route+context+budget-retry": {
+      "tasks": 24,
+      "accuracy": 0.9167,
+      "avg_cost_usd": 0.00039258,
+      "median_cost_usd": 7.883e-05,
+      "avg_latency_ms": 2018.2,
+      "median_latency_ms": 1365.6,
+      "latency_ci95_ms": [
+        1547.2,
+        2561.3
+      ],
+      "p95_latency_ms": 4650.8,
+      "avg_tool_latency_ms": 1.4,
+      "cache_hit_rate": 0.5,
+      "cache_hit_avg_cost_usd": 0.00042143,
+      "cache_hit_avg_tool_latency_ms": 0.0,
+      "cache_miss_avg_cost_usd": 0.00036374,
+      "cache_miss_avg_tool_latency_ms": 2.9,
+      "budget_errors": 0,
+      "errors": 0,
+      "model_calls": {
+        "maas-api-antdigital/deepseek-v4.1-flash-1214": 20,
+        "maas-api-antdigital/qwen4-max": 4
+      },
+      "required_n_for_20pct_latency": 170
+    }
+  },
+  "cache": {
+    "arm": "cache",
+    "cache_hit_rate": 0.5,
+    "effective": true
+  },
+  "routing": {
+    "effective": true,
+    "small_model_calls": 20,
+    "large_model_calls": 4,
+    "simple_questions": 10,
+    "complex_questions": 2
+  },
+  "qualified": true,
+  "blockers": []
+}
