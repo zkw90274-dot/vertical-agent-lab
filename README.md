@@ -282,3 +282,10 @@ week12/final_report.md        # 最终报告
 - 填好 `.env`，跑通 `python scripts/check_env.py`。
 - 在 `docs/LOG.md` 写下你的选题和目标用户。
 - 开始 Week 1。
+
+---
+
+## 9. 许可（License）
+
+- 代码与文档采用 [MIT License](LICENSE)。
+- 维护者：`zkw90274-dot`。仓库中的现有产物由 AI 协作生成与整理（如实记录见 `docs/LOG.md`）；样例 Datasheet / 日志为合成数据，仅用于教学与评测演示。
