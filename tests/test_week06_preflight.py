@@ -118,10 +118,7 @@ def test_render_warns_when_coverage_low():
     assert "q1" in report
 
 
-def test_main_runs():
-    assert main(["--report", "week06/_preflight_test.md"]) == 0
-    from pathlib import Path
-
-    path = Path("week06/_preflight_test.md")
-    assert path.exists()
-    path.unlink()
+def test_main_runs(tmp_path):
+    report = tmp_path / "_preflight_test.md"
+    assert main(["--report", str(report)]) == 0
+    assert report.exists()

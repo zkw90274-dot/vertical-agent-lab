@@ -5,8 +5,8 @@
 
 **版本**：v4.0（重做版，2026-12-12）
 **面向对象**：电子信息工程专业本科生
-**调研方法**：用 Agent Reach（本地 CLI，14 个渠道）做一手抓取 + 只读本地语料做事实提取。本轮共发起 81 次检索/阅读请求，成功 68 次，落盘 146 个不同 URL、约 157.8 万字符正文；所有引文均可回溯到 `research_v4/sources/` 下的本地文件。
-**与 v3 的关系**：v4 不是 v3 的增补，而是**重新取证**。v3 的 10 处事实性问题在附录 B 逐条列出并给出正确写法。
+**调研方法**：用 Agent Reach（本地 CLI，14 个渠道）做一手抓取 + 只读本地语料做事实提取。本轮共发起 81 次检索/阅读请求，成功 68 次，落盘 146 个不同 URL；按 URL 去重后的正文合计约 111.1 万字符（`research_v4/sources/_index.tsv` 合计 1,111,272 字符，含 12 个正文为 0 的 URL），抓取返回累计约 157.8 万字符（`research_v4/raw/ledger.jsonl` 合计 1,577,807，含跨查询重复命中）；所有引文均可回溯到 `research_v4/sources/` 下的本地文件。
+**与 v3 的关系**：v4 不是 v3 的增补，而是**重新取证**。附录 B 逐条列出 v3 → v4 的 10 处更正及依据（其中部分为补充/细化而非 v3 的事实错误；第 6 条是 v4 起草期自查，不对应 v3 原文）。
 
 > **标记说明**
 > `【事实】`：有本次抓取的一手页面直接支持，附引文。
@@ -188,11 +188,11 @@ Anthropic 在其工程博客里把 agentic systems 分成两类，这是目前�
 - 正方："in prod, you're going to need RAG, proper memory, tools, and orchestration anyway. Without standards you'll just end up writing your own janky framework on top of requests."
 - 厂商/官方立场（Anthropic）："Frameworks can help you get started quickly, but don't hesitate to reduce abstraction layers and build with basic components as you move to production."
 
-来源：[HN 44303599](https://news.ycombinator.com/item?id=44303599)、[HN 47070455](https://news.ycombinator.com/item?id=47070455)、[Anthropic](https://www.anthropic.com/research/building-effective-agents)
+来源：[HN 44303865](https://news.ycombinator.com/item?id=44303865)（"literally worthless"）、[HN 47070455](https://news.ycombinator.com/item?id=47070455)（"durability and checkpoints" 与 "janky framework"）、[Anthropic](https://www.anthropic.com/research/building-effective-agents)
 
 `【推断】` 分歧的实质不是"框架好不好"，而是**团队规模与人员经验**。一个人做原型，框架的抽象层是净负担；十个人协作、需要持久化和可观测性时，自研框架的成本会迅速超过学习成本。**判断依据应该是"你要不要自己实现 checkpoint 和重放"，而不是"别人都在用"。**
 
-`【经验值】` 一个具体的框架成本信号（评论者自述，非测量）："the state of every graph is a stupid JSON blob with very minimal typing, and it's so hard figuring out how data moves through the system." —— 这是选择图编排框架时最该先验证的一点：**状态结构有没有类型**。
+`【经验值】` 一个具体的框架成本信号（评论者自述，非测量）："the state of every graph is a stupid JSON blob with very minimal typing, and it's so hard figuring out how data moves through the system." —— 这是选择图编排框架时最该先验证的一点：**状态结构有没有类型**。来源：[HN 44303599](https://news.ycombinator.com/item?id=44303599)
 
 ### 2.4 部署形态
 
@@ -328,7 +328,7 @@ Harness = 循环控制 + 上下文构造 + 工具路由 + 状态持久化 + 预�
 | 结构化查询（SQL/API） | 参数、状态、工单 | 需要 schema | 非结构化文本 |
 | 知识图谱 | 多跳关系 | 构建成本高 | 单跳问答 |
 
-`【推断】` 表里最重要的一行是"混合检索"后面的代价。混合检索几乎总是比单一方式好，但**两套索引的一致性是长期负担**——文档更新时要同步，权重还要按查询类型调。本仓库 Week 6 的实测就撞在这上面：文档级召回 100%，但含答案的 **chunk** 只有 95%（top-5）——**索引进去了，答案段落没进去**。
+`【推断】` 表里最重要的一行是"混合检索"后面的代价。混合检索几乎总是比单一方式好，但**两套索引的一致性是长期负担**——文档更新时要同步，权重还要按查询类型调。本仓库 Week 6 的实测就撞在这上面：文档级召回 100%，但含答案的 **chunk** 只有 85%（top-5，34/40）——**索引进去了，答案段落没进去**。
 
 ### 4.2 数据源分类
 
@@ -364,7 +364,7 @@ Harness = 循环控制 + 上下文构造 + 工具路由 + 状态持久化 + 预�
 | 拒答准确率 | 100.0% | 100.0% |
 | 引用有效率 | 82.5% | 97.5% |
 
-`【推断】` 这组数字的价值不在绝对值（数据量太小），而在**它暴露了一个指标口径问题**：预检报"期望文档 top-5 覆盖率 100%"，但端到端准确率只有 82.5%。差异来自**文档级召回 ≠ chunk 级召回**。补算 chunk 级：top-5 95%（38/40）、top-10 100%（40/40）。**任何 RAG 评测都必须报 chunk 级召回，否则会系统性高估。**
+`【推断】` 这组数字的价值不在绝对值（数据量太小），而在**它暴露了一个指标口径问题**：预检报"期望文档 top-5 覆盖率 100%"，但端到端准确率只有 82.5%。差异来自**文档级召回 ≠ chunk 级召回**。补算 chunk 级（口径：40 条可答题 = 30 条 answerable + 10 条 multi-hop 中，期望关键词所在 chunk 全部进入 top-k 的题数）：top-5 **85%（34/40）**（q18、q31、q32、q33、q36、q37 共 6 题的期望 chunk 未进 top-5，见 `week06/README.md` 逐条核对）、top-10 100%（40/40；上述 6 题证据补齐后全部通过，top-10 唯一失败 q12 是概率性引用格式错误，不是检索缺失）。**任何 RAG 评测都必须报 chunk 级召回，否则会系统性高估。**
 
 ### 4.4 GraphRAG 与知识图谱
 
@@ -404,6 +404,10 @@ Harness = 循环控制 + 上下文构造 + 工具路由 + 状态持久化 + 预�
 来源：[Transports 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)、[Authorization 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
 `【推断】` 这解释了一个常见困惑：**本地 stdio 型 MCP Server 不该走 OAuth，靠环境变量拿凭据；只有 HTTP 型才走 OAuth 2.1**。把两者混为一谈会让"我的 MCP Server 要不要做鉴权"变成无解的问题。
+
+`【事实】` 同页 "Security and Trust & Safety → Key Principles" 中两条相关要求用的是**小写 must**（"Hosts must obtain explicit user consent before invoking any tool"、"Tools represent arbitrary code execution and must be treated with appropriate caution."）；该页开头同时声明：关键词只有在**全大写**出现时才按 BCP 14 解释。因此这两条不是规范级 MUST 要求，应作为**指导性原则**引用（§3.4 的引用即按此口径）。
+
+来源：[MCP 2025-11-25 规范](https://modelcontextprotocol.io/specification/2025-11-25)
 
 `【事实】` v3 里写的"2026 年与 MCP 一同纳入 Agentic AI Foundation（AAIF）生态"——**本轮语料中零命中**，无法证实。标注为 `【未证实】`，不应继续引用。
 
@@ -648,6 +652,8 @@ baseline.py      # 退化基线：不调模型，把输入原样喂给 grade
 | 原样输出整份日志 | **95.0%** | 95.0% |
 | 只输出 `symptom` 字段 | 45.0% | 45.0% |
 | 输出 `expected_keywords` 本身 | 100% | 100% |
+
+> **口径注记（2026-12-19 核对）**：本表是 v1 评测集（20 条）时期的记录，**原始基线输出未归档**。仓库现存可核对的证据只有：① 第一版「复印日志」top-1 = 95.0% 与「20 条里 19 条日志逐字含期望关键词」见 `README.md`、`week07/README.md` 的事后记述（无原始输出文件）；② 第一轮真跑日志 `logs/week07_eval.log`（20 例、top-1 100%、平均 4.05 步）。「只输出 `symptom` 字段 = 45.0%」一行**无任何归档产物可复核**，按早期未归档运行保留，不作为可复现数字引用。现行 v2（24 例）的退化基线实测：`copy_log` 0.0%、`symptom_only` 0.0%、`kb_oracle` 100.0%（`week07/baseline_report.md`）。
 
 **根因**：评分规则是"结论里是否包含全部 `expected_keywords`"，而这些关键词在日志里本来就有。20 条里 19 条的日志逐字包含全部期望关键词。
 
@@ -1099,13 +1105,13 @@ doctor                 PARSE_FAIL（该命令输出纯文本，非 JSON）
 | 3 | "2026 年与 MCP 一同纳入 Agentic AI Foundation（AAIF）" | **本轮语料零命中，标为 `【未证实】`** | 全文检索无 AAIF |
 | 4 | 未提 MCP 修订版差异 | **current 是 2026-07-28**，相对 2025-11-25 有 8 项破坏性变更（含移除 `initialize` 握手） | MCP versioning + changelog |
 | 5 | 未提 MCP 传输与授权 | 补充：stdio + Streamable HTTP；授权**可选**，HTTP 型走 OAuth 2.1 resource server，stdio 型从环境变量取凭据 | MCP transports / authorization |
-| 6 | 把 MCP Security 段的 must 当作规范级要求 | 原文为**小写 must**；该页自己声明只有全大写才按 BCP 14 解释。应表述为"指导性原则" | MCP 2025-11-25 规范页 |
+| 6 | （v3 原文无此说法：v3 全文未涉及 MCP Security/Key Principles 的 must；属 v4 起草期自查）曾把规范 Key Principles 中的小写 must 当作规范级要求 | 原文为**小写 must**；同页声明只有全大写才按 BCP 14 解释，应表述为"指导性原则"（v4 §3.4 按此口径引用，§4.5 给出说明） | MCP 2025-11-25 规范页（Security and Trust & Safety → Key Principles） |
 | 7 | τ-bench 引用未说明仓库已过时 | 官方仓库写明任务已过时，要求改用 **τ³-bench**（新增 banking 域与 voice 模态） | tau-bench README |
 | 8 | 未区分 pass@k 与 pass^k | 补充两者公式与用途差异（能力上限 vs 可靠性），并给出衰减对照表 | τ-bench 论文 + agent-evals |
-| 9 | 市场数据只引 CIDC/CIDC 白皮书 | 补充 Gartner / G2 / Anthropic / Dataiku 四组不同口径，并拆解 MIT 95% 的四重总体 | 见 §7.1、§10.1 |
-| 10 | Klarna 案例只写"AI 优先→人工兜底" | 补齐完整时间线、官方原话、以及"AI 仍处理 2/3 咨询"这一关键事实 | CX Dive × 2 + Fast Company |
+| 9 | 市场数据以 Gartner（>40% 项目取消、约 130 家真厂商）、MIT NANDA 95%（经 VentureBeat 转引）与 CIDC 白皮书为主；未引 G2、Anthropic《2026 State of AI Agents》与 Dataiku 三组调研口径，未拆解 MIT 95% 的总体 | 保留 Gartner、MIT；新增 G2、Anthropic《2026 State of AI Agents》、Dataiku 三组口径，并把 MIT 95% 拆为组织/试点/工具/解决方案四重总体 | 见 §7.1、§10.1 |
+| 10 | Klarna 案例已写 2024-02 官方首月数据（230 万次、约 700 名全职、11→2 分钟）与 2025-09 Reuters 的"过度押注 AI、重招人工、AI 优先 + 人工兜底"，止于 2025-09 | 补齐 2024-02 → 2026-02 完整时间线：加入 CX Dive 2025-05 / 2026-02 两篇（含发言人原话与"AI 仍处理 2/3 咨询、响应时间改善 82%、重复问题下降 25%"）与 Fast Company 2026-01 的媒体评述 | CX Dive × 2 + Fast Company |
 
-`【推断】` 这十处里，**第 4、5、6 条最值得警惕**：它们不是"漏了"，而是"写错了方向"——照 v3 的理解去写 MCP 代码，会写出已被规范移除的握手流程。
+`【推断】` 这十处里，**第 4、5 条最值得警惕**：它们不是"漏了"，而是"写错了方向"——照 v3 的理解去写 MCP 代码，会写出已被规范移除的握手流程。第 6 条不是 v3 的误写，而是 v4 起草期自查：即便面对一手原文，也要核对大小写这类版式信号。
 
 ---
 
