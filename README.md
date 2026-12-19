@@ -233,6 +233,16 @@ round 8 修好 `hard05`/`hard10` 夹具、放宽判分词后，两臂均 **90.0%
 `hard18` 从 0/3 稳定到 3/3（定向验证 18/18）。详见 `week08/README.md` 与
 `week08/hard/audit/statistics_audit.md`。
 
+## 文章与工具
+
+- 文章：[`docs/articles/statistics-audit.md`](docs/articles/statistics-audit.md) —— Week 8 同一批 20 条难例多轮迭代的统计审计：伪重复（ICC / 设计效应 / 有效样本量）、自查出的 2 处硬数字错误、多重比较与研究者自由度，以及“增加独立用例而不是重复次数”的结论。
+- 工具：[`tools/stats_audit.py`](tools/stats_audit.py) —— 仅标准库、离线、无副作用的统计审计脚本：每臂成功率、Fisher 精确检验、case 层配对表与 McNemar 精确 p、ICC / 设计效应 / 有效样本量、基于观测效应的功效与所需样本量。
+
+```bash
+python tools/stats_audit.py week08/hard/archive/round11_kb107_clock/trials.csv
+python tools/stats_audit.py week08/hard/archive/round4_refusal_only/trials.csv week08/hard/archive/round5_replication/trials.csv week08/hard/archive/round7_final_cases/trials.csv
+```
+
 ## 6. 项目产出（运行后）
 
 ```text
