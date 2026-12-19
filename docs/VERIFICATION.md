@@ -154,3 +154,13 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 署名 | `week12/final_report.md` 作者改为 `zkw90274-dot（AI 协作生成，见 docs/LOG.md）`；`docs/LOG.md` 披露保留 |
 | 仍 blocked | Docker 实测（U5，本机无 Docker）；Week 11 `metrics_report` 仍为合成样例；W6 默认 top-k=5 引用 82.5% < 95% 保留未达标事实 |
 
+## 6. 第三轮复核（会话 E/F：N4 / N5 / N6，2026-12-19）
+
+| 项 | 结果 |
+|---|---|
+| N4 统计审计外化 | 新增 `tools/stats_audit.py`（纯标准库：Fisher / McNemar 精确 p、ICC(1)、设计效应、有效 n、精确功效与所需样本量）、`tests/test_stats_audit.py`（9 条，含真实归档复算）、`docs/articles/statistics-audit.md`（约 1800 字）；README 增「文章与工具」入口。复算与 `statistics_audit.md` 一致：ICC 0.4064/0.3055、有效 n≈42/52、round 11 1 修好/4 弄坏/2 两臂都失败、McNemar p=0.375 |
+| N5 报告勘误 | v4（并同步 `docs/REPORT.md`）：§4.3 chunk 级 top-5 召回 95% → **85%（34/40，口径写明）**；附录 B #6/#9/#10 归因修正（#6 属 v4 起草期自查，非 v3 说法）；§4.5 补小写 must 说明；§2.3 引文、§6.7 45% 基线、素材统计核对修正；未改章节编号 |
+| N6 收尾 | `tests/test_week06_preflight.py` 临时文件改 `tmp_path`；`week12/交付检查清单.md` 按证据勾选 39/59（余下为 Docker、Demo、tag、陌生人走查等未验证项，如实未勾）；§0 FastAPI 状态更新为 TestClient 10 passed |
+| 验收 | `.venv` 全量 pytest **364 passed**；`scripts/verify_docs_consistency.py` **14/14 PASS**；提交 `387f079`（N4）、`bab5311`（N5/N6） |
+| 仍未闭环 | Docker 实测（U5）；Demo 录屏（用户决定不做）；`v1.0` tag（本轮打）；陌生人走查未做 |
+
