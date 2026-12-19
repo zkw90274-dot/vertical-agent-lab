@@ -119,13 +119,17 @@ RAG / 诊断管线
 - 难例集 round 17（KB v6：回退 KB-102 作用域，消除 `hard14` 回归）：原始 top-3 baseline 91.7%（55/60） vs improved **96.7%（58/60）**，Fisher p=0.439；**有效 top-3（剔除 LLM 错误）94.8%（55/58） vs 96.7%（58/60），p=0.677**。baseline 有 2 次 LLM 超时（`hard13`），原始 +5.0pp 被基础设施错误放大，有效口径只有 +1.9pp。裁决 4 次、4 翻、0 错误。`hard14` 回归消失：两臂均 3/3（`sufficient=false`）；`hard18` 两臂 3/3 KB-107；`hard10` 两臂均 2/3（trial 3 均选 KB-102），槽位错误仍在，说明它与 KB-102 措辞无关。有效失败：baseline 3 次（`hard10` t3、`hard13` t2、`hard15` t2），improved 2 次（`hard10` t3、`hard13` t3）。case 层 baseline 3 条 vs improved 2 条（McNemar p=1.0）。round 8–11、13–17 九轮都没有显著净改进。
 - 口径：难例集是另一套 20 例；v1 七轮、round 8、round 9、round 10（判分 v3）不可直接相减。试验层 n=60 来自 20 例 × 3 次，存在伪重复（case 层 ICC≈0.31–0.41）；v1 case 层总体 13/20 vs 9/20（p=0.344）、拒答 4/6 vs 2/6（p=0.567）；round 9 case 层 5/20 vs 4/20（McNemar p=1.0）、拒答 5/6 vs 0/6（p=0.0625）；round 10 case 层 2/20 vs 3/20（McNemar p=1.0）、拒答 2/6 vs 0/6（p=0.5）、可诊断 0/14 vs 3/14（p=0.25）；round 11 case 层失败 3/20 vs 6/20（1 修好 / 4 弄坏 / 2 两臂都失败，McNemar p=0.375）、拒答 2/6 vs 1/6（p=1.0）、可诊断 1/14 vs 5/14（p=0.125）；round 13（判分 v4）case 层 5/20 vs 3/20（McNemar p=0.625）、拒答 4/6 vs 1/6（p=0.25）、可诊断 1/14 vs 2/14（p=1.0）；round 14（hard01 夹具 v3）case 层 4/20 vs 3/20（McNemar p=1.0）、拒答 3/6 vs 1/6（p=0.5）、可诊断 1/14 vs 2/14（p=1.0）；round 15（KB v5）case 层 5/20 vs 3/20（McNemar p=0.688）、拒答 5/6 vs 1/6（p=0.177）、可诊断 1/14 vs 2/14（p=1.0）；round 16（hard17 夹具 v4）case 层 2/20 vs 2/20（McNemar p=1.0）、拒答 2/6 vs 2/6（p=1.0）、可诊断 0/14 vs 0/14（p=1.0）；round 17（KB v6）case 层 3/20 vs 2/20（McNemar p=1.0）、拒答 2/6 vs 1/6（试验层原始 4/18 vs 1/18，p=0.338）、可诊断 1/14 vs 1/14（试验层 1/42 vs 1/42，p=1.0）。详见 `week08/hard/audit/statistics_audit.md`、`kb107_hard06_fix.md`、`kb107_case10_fix.md`、`grader_v3.md`、`grading_v4_semantic.md`、`hard01_fixture_fix.md`、`kb102_scope.md` 与 `hard17_fixture_fix.md`。
 
-**Week 10：成本/延迟消融（仍待真实运行）**
+**Week 10：成本/延迟消融（真实运行，2026-12-19）**
 
-| 项目 | 状态 |
-|---|---|
-| 命令 | `python week10/experiment.py` |
-| 产物 | `week10/integration.md`、`week10/cost_latency.csv` |
-| 当前阻塞 | 输入/输出单价为 0（成本恒 0）；`WEEK10_SMALL_MODEL` / `WEEK10_LARGE_MODEL` 未配置，small == large；10 题全部被判为 simple，大模型从不使用；每个配置新建 pipeline，cache 结构上 0 命中；full 一次改 5 个变量，无法归因；n=10 时 P95 就是最大值。 |
+| 配置 | n | 准确率 | 平均成本 | 延迟均值 [bootstrap 95% CI] | 延迟中位数 | 缓存命中率 |
+|---|---:|---:|---:|---|---:|---:|
+| baseline | 24 | 91.7% | $0.001116 | 5745.2 ms [2720.7, 11093.2] | 3231.1 ms | 0.0% |
+| cache | 24 | 91.7% | $0.001149 | 2700.7 ms [2117.4, 3450.5] | 2020.3 ms | 50.0% |
+| cache+route | 24 | 91.7% | $0.000497 | 7120.7 ms [1623.8, 17730.4] | 1702.2 ms | 50.0% |
+| cache+route+context | 24 | 91.7% | $0.000408 | 2063.7 ms [1605.7, 2620.3] | 1787.4 ms | 50.0% |
+| cache+route+context+budget-retry | 24 | 91.7% | $0.000393 | 2018.2 ms [1547.2, 2561.3] | 1365.6 ms | 50.0% |
+
+> 口径：12 题 × 5 配置 × 2 轮 = 120 次真实调用（errors=0）。small=`maas-api-antdigital/deepseek-v4.1-flash-1214`（$0.15/$0.60 per 1M tokens），large=`maas-api-antdigital/qwen4-max`（$1.413/$4.24 per 1M），单价取自 Magpie `/v1/models` 的 `pricing` 元数据。`week10/experiment_meta.json`：qualified=true、cache 0.5、路由 small 20 / large 4。baseline → 最终配置：平均成本 −64.8%、平均延迟 −64.9%，准确率不变（22/24，失分均为 q11）；baseline 有一次 65 s 长尾拉高均值与 CI；预算上限本轮未触发（120 次总成本 < $0.05）。详见 `week10/integration.md`、`week10/cost_latency.csv`。
 
 **评测集构成**：常规 / 边界 / 对抗 / 应拒答；Week 6 为 30 可答 + 10 多跳 + 10 不可答。
 
@@ -166,7 +170,7 @@ RAG / 诊断管线
 
 - 检索使用离线哈希向量，不是语义模型；同义改写召回差。
 - 诊断与 QA 的问题集是合成的，不代表真实业务分布。
-- 成本数字依赖 `.env` 单价，未做多模型对比。
+- Week 6/7/8 的成本记录为 $0（当时未配置单价，未计价）；Week 10 使用两模型真实单价（见 §4.2），其余配置未做多模型对比。
 - 未接真实设备；写操作只模拟。
 - 服务未做鉴权、TLS、多租户隔离，不能直接公网部署。
 - MCP 客户端（`week10/mcp_client.py`）按 2024-11-05 握手（`initialize`）编写并在此协议下验证；v4 报告 §4.5 指出现行规范修订版 2026-07-28 已移除该握手与协议级会话，迁移到新规范列入下一轮，本轮未改代码。

@@ -18,9 +18,9 @@
 
 ## 参考实现（建议先自己写一遍，再看）
 
-- `eval_summary.py`：汇总 Week 5/11 的已有数字，标记 Week 10 的待运行项（Week 6/7/8 已有产物），生成 `eval_summary.md` + `eval_table.csv`
+- `eval_summary.py`：汇总 Week 5/11/10 的数字（Week 10 真实运行 2026-12-19，已 ready），生成 `eval_summary.md` + `eval_table.csv`
 - `worst_case_drill.py`：五类最坏情况演练（提示注入、工具失败、模型超时、预算超支、未确认写操作），生成 `worst_case_drill.md`
-- `final_report.md`：2 页最终报告模板，已填入 Week 5/11 合成样例数字与 Week 6/7/8 真实评测数字，Week 10 明确标注“待真实运行”
+- `final_report.md`：2 页最终报告模板，已填入 Week 5/11 合成样例数字、Week 6/7/8 与 Week 10 真实评测数字
 - `交付检查清单.md`：交付前逐项勾选
 - `preflight.py` + `preflight.md`：交付包自洽性的离线预检
 - `tests/test_week12_final.py`：10 条测试，不联网

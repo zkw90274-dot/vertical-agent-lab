@@ -336,8 +336,9 @@
 - 最终评测 + 作品集
 
 ### 实际完成
-- `week12/final_report.md`（2 页最终报告，含 Week 6/7/8 真实数字与 Week 10 待运行项）
-- `week12/eval_summary.py` / `eval_summary.md` / `eval_table.csv`（仅 Week 10 pending）
+- `week12/final_report.md`（2 页最终报告，含 Week 6/7/8 与 Week 10 真实数字；作者按 U3 如实署名为 `zkw90274-dot（AI 协作生成）`）
+- `week12/eval_summary.py` / `eval_summary.md` / `eval_table.csv`（Week 10 ready，pending 清零）
+- `week10` 真实运行（2026-12-19，Magpie 网关 · 蚂蚁数科模型）：12 题 × 5 配置 × 2 轮 = 120 次；`week10/integration.md`、`cost_latency.csv`、`experiment_meta.json`
 - `week12/worst_case_drill.py` / `worst_case_drill.md`（5/5 通过）
 - `week12/preflight.py` / `preflight.md`（8/8 通过）、`week12/交付检查清单.md`
 - 审计记录：`week12/audit/pending_audit.md`、`statistics_audit.md`、`doc_fix_report.md`
@@ -345,21 +346,20 @@
 ### 评测/测试结果
 - 最坏情况演练 5/5：提示注入、工具失败、模型超时、预算超支、未确认写操作
 - 全量 pytest 通过（0 failed / 0 error；`fastapi` 未安装时 1 skipped，条数以实际输出为准）
-- `eval_summary.md` 中仅 Week 10 为 pending
+- `eval_summary.md`：pending 清零（Week 10 为 ready）
+- Week 10：5 配置准确率均 91.7%；平均成本 $0.001116 → $0.000393（−64.8%），延迟均值 5745.2 → 2018.2 ms（−64.9%）；cache 命中 0.5；路由 small 20 / large 4（见 `week10/integration.md`）
 
 ### 卡点与未完成
-- Week 10 真实运行（pending，待 U2）
 - FastAPI 端点与 Docker 全链路未实测（U5）
 - 3–5 分钟 Demo 未录制；`git tag v1.0` 未打
-- `week12/final_report.md` 作者署名 `YOUR_NAME_HERE` 待本人填写（U3）
 
 ### 下周只改一件事
-- 完成 U2/U3/U5 中的阻塞项，再按 `交付检查清单.md` 逐项勾选
+- 完成 U5 中的阻塞项（Docker 实测），再按 `交付检查清单.md` 逐项勾选
 
 ### 时间花费
 - 未记录
 
-**状态**：真实运行汇总已完成；Week 10 pending；Demo/tag/部署实测未完成
+**状态**：真实运行汇总已完成（含 Week 10 真实运行）；Demo/tag/部署实测未完成
 
 ---
 
@@ -370,4 +370,4 @@
 | M1：CLI Agent + 评测 | 2026-12-12～12-16（AI 协作重建；非个人投入记录） | 代码 + 离线测试；无真实 API 运行产物 | `week01/`–`week04/`、`tests/` |
 | M2：Datasheet RAG | 同上 | Week 5 sample 运行；Week 6 真实运行（默认 top-k=5 引用有效率 82.5%，未达 95%） | `week05/retrieval_eval.md`、`week06/qa_eval_report.md`、`week06/qa_eval_report_topk10.md` |
 | M3：串口诊断 Agent | 同上 | Week 7 真实运行；Week 8 两轮 + 难例集未证明改进有效 | `week07/diagnosis_eval.md`、`week07/pass_k.md`、`week08/README.md` |
-| M4：部署 + 最终报告 | 部分完成 | Week 11 仅 sample 指标、部署未实测；Week 12 报告与汇总已出，Week 10 pending、Demo/tag 未完成 | `week12/final_report.md`、`week12/eval_summary.md`、`week12/交付检查清单.md` |
+| M4：部署 + 最终报告 | 部分完成 | Week 11 仅 sample 指标、部署未实测；Week 12 报告与汇总已出，Week 10 已真实运行（蚂蚁数科两模型），Demo/tag 未完成 | `week12/final_report.md`、`week12/eval_summary.md`、`week12/交付检查清单.md`、`week10/integration.md` |

@@ -138,3 +138,19 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 - 提交：`8d40da4`（docs，14 文件）· `e220ec3`（fix(week10)，16 文件）· `30e5f13`（chore(ci)，4 文件）；基线 `bd7505e`。
 - 仍未闭环：Docker 实测（U5，本机无 Docker）；Week 10 真实运行（U2，需两个模型+真实单价）；`docs/LOG.md` 的时间栏按设计为「未记录」；`week06` 默认 `top-k=5` 引用有效率 82.5% < 95% 验收线保留未达标事实。
 
+## 5. 第二轮复核（会话 D：Week 10 蚂蚁数科真跑，2026-12-19）
+
+> 用户答复：目标 = 开源 / 能力练习；授权使用 Magpie 的蚂蚁数科模型；署名如实。
+
+| 项 | 结果 |
+|---|---|
+| 网关与模型 | Magpie `http://127.0.0.1:3424/v1`；small=`maas-api-antdigital/deepseek-v4.1-flash-1214`（$0.15/$0.60 per 1M tokens），large=`maas-api-antdigital/qwen4-max`（$1.413/$4.24 per 1M tokens）；单价取自 `GET /v1/models/<id>` 的 `pricing.prompt/completion`（每 token × 1e6） |
+| 小试 | 2 题（q01 simple + q11 complex）× 5 配置 × 2 轮 = 20 次；`qualified=true`、cache 0.5、双模型各 2 次、无错误（`logs/week10_trial/`，gitignored） |
+| 正式运行 | 12 题 × 5 配置 × 2 轮 = **120 次**，errors=0、budget_errors=0；第一次正式运行被 Kettu 重启中断（无产物），以 `python -u` 重跑完成（22:10:13→22:18:20，EXIT=0） |
+| 结果 | 5 配置准确率均 **91.7%**（22/24，q11 两轮失分）；baseline → 最终配置：平均成本 $0.001116 → $0.000393（**−64.8%**），延迟均值 5745.2 → 2018.2 ms（**−64.9%**）；baseline 一次 65 s 长尾拉高均值/CI；预算上限本轮未触发（120 次总成本 < $0.05） |
+| meta | `week10/experiment_meta.json`：qualified=true、blockers=[]、cache.cache_hit_rate=0.5、routing small 20 / large 4、pricing.models 记录两模型单价与来源 |
+| eval_summary | 重跑后 Week 10 行 `已生成 | ready`，pending 0 条；`eval_table.csv` 同步 |
+| 测试 / 一致性 | `.venv` 全量 pytest **355 passed**（347 + 8 新测试）；`scripts/verify_docs_consistency.py` **14/14 PASS**（`check_eval_summary_state` / `check_final_report` 已随新状态更新） |
+| 署名 | `week12/final_report.md` 作者改为 `zkw90274-dot（AI 协作生成，见 docs/LOG.md）`；`docs/LOG.md` 披露保留 |
+| 仍 blocked | Docker 实测（U5，本机无 Docker）；Week 11 `metrics_report` 仍为合成样例；W6 默认 top-k=5 引用 82.5% < 95% 保留未达标事实 |
+

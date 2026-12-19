@@ -257,7 +257,7 @@ week12/final_report.md        # 最终报告
 
 ## 7. 这个模板没有替你完成的事
 
-- **真实运行**：Week 6/7/8 已用本地网关真实跑过（见下）；Week 10 仍未跑（阻塞点见 `week10/README.md`），模板不预填假数据。
+- **真实运行**：Week 6/7/8 与 Week 10 已用本地网关真实跑过（Week 10 用 Magpie 的蚂蚁数科两模型与真实单价，见 `week10/integration.md`）；模板不预填假数据。
 - **真实数据**：样例 Datasheet 与日志是合成的；换成你的文档/日志后需要重新标注评测集。
 - **真实 Docker 验证**：当前环境无 Docker，`docker compose up` 需在有 Docker 的机器上执行一次全链路验证。
 - **真实设备**：`device_command` 只模拟，不控硬件；接真实设备必须另加急停/联锁。
