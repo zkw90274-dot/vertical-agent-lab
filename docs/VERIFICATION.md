@@ -122,3 +122,19 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | `python scripts/verify_docs_consistency.py`（G1） | **pending（依赖会话 A）** | 脚本尚未存在，运行 exit 2；CI 步骤已加 |
 | 会话 A/B 完成后的全量 pytest 复跑（G0/G2/G3） | **pending（编排者执行）** | 本记录 320 passed 为 A/B 改动前的实测 |
 | `tests/test_week06_preflight.py` 相对路径临时文件 | 观察项（未改） | 测试内创建并删除，正常结束无残留；不属会话 C 所有权 |
+
+## 4. 编排者最终复核（2026-12-19，会话 A/B/C 全部完成后）
+
+> 本节为最终状态；与 §2.6 第 5 步、§3 的 pending 行冲突时以本节为准。
+
+| 门 | 命令（`.venv/Scripts/python.exe`，Python 3.11.14） | 结果 |
+|---|---|---|
+| G0/G4 | `python -m pytest -q` | **347 passed in 1.82s**（0 failed / 0 skipped；A/B 改动后） |
+| G1 | `python scripts/verify_docs_consistency.py` | **SUMMARY: 14 passed, 0 failed**（exit 0；§2.6 第 5 步现已通过） |
+| G2 | `python week10/experiment.py --dry-run`；`python week10/preflight.py`；`python week12/eval_summary.py` | 三条均 exit 0；preflight 12/12；`eval_summary.md` 中 Week 10 仍 `pending`；`week10/cost_latency.csv` 仅表头 1 行 |
+| G3 | `tests/test_week12_eval_summary_guard.py`（11 条守卫）+ 测试集整体 | 通过 |
+| G5 | 重复执行 G1/G2 与 pytest 前后对比 `git ls-files` 哈希；`git status --porcelain` | 受控文件哈希一致；状态为空 |
+
+- 提交：`8d40da4`（docs，14 文件）· `e220ec3`（fix(week10)，16 文件）· `30e5f13`（chore(ci)，4 文件）；基线 `bd7505e`。
+- 仍未闭环：Docker 实测（U5，本机无 Docker）；Week 10 真实运行（U2，需两个模型+真实单价）；`docs/LOG.md` 的时间栏按设计为「未记录」；`week06` 默认 `top-k=5` 引用有效率 82.5% < 95% 验收线保留未达标事实。
+
