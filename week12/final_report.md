@@ -1,9 +1,9 @@
 # 垂类智能体项目最终报告
 
 **项目**：Datasheet 检索问答 + 串口日志诊断
-**作者**：YOUR_NAME_HERE
+**作者**：YOUR_NAME_HERE（待本人填写（U3））
 **日期**：2026-12-12
-**版本**：v1.0
+**版本**：v1.0（版本号；`git tag v1.0` 待最终提交后由发布者执行）
 
 ---
 
@@ -111,13 +111,13 @@ RAG / 诊断管线
 - 难例集 v2（20 例 × 3 次 × 2 配置，round 8）：两臂均 **90.0%（54/60）**，Fisher p=1.0；pass^3 80% vs 70%。v1 round 7 的 75.0% → 90.0%（p=0.053）**没有复现**：修好 `hard05`/`hard10` 夹具、放宽判分词后，baseline 从 75.0% 升到 90.0%，improved 保持 90.0%。
 - 难例集 round 9（KB-107 补上写保护支路）：baseline 88.3%（53/60） vs improved 91.7%（55/60），Fisher **p=0.762**；pass^3 75% vs 80%。失败结构是**错误转移**：baseline 7 次全在 6 条应拒答用例，improved 5 次全在可诊断用例（`hard01`/`hard03`/`hard11`/`hard17`）；case 层 5 条拒答修好、4 条可诊断弄坏（McNemar p=1.0）。`hard06`/`hard18` 两臂均 3/3。
 - 难例集 round 10（判分 v3：`hard03`/`hard11` 各加 1 条等价短语）：两臂均 **93.3%（56/60）**，Fisher **p=1.0**；pass^3 90% vs 85%。baseline 4 次失败全在应拒答（`hard13`×3、`hard19`×1），improved 4 次全在可诊断（`hard01`×2、`hard08`、`hard17`）；case 层 2 条修好、3 条弄坏（McNemar p=1.0）。连续两轮都是错误转移，净准确率没有提升。
-- 难例集 round 11（KB-107 补时钟支路，case10）：baseline 91.7%（55/60） vs improved 90.0%（54/60），Fisher **p=1.0**；pass^3 85% vs 70%。baseline 5 次失败中 4 次在应拒答，improved 6 次全在可诊断；case 层 3 修好 / 6 弄坏（McNemar p=0.375）。round 8–11 四轮都没有净改进；round 11 有 3 次字面判分误杀（`hard01`×2、`hard11`×1），未事后加词。
+- 难例集 round 11（KB-107 补时钟支路，case10）：baseline 91.7%（55/60） vs improved 90.0%（54/60），Fisher **p=1.0**；pass^3 85% vs 70%。baseline 5 次失败中 4 次在应拒答、1 次在可诊断，improved 6 次中 1 次在应拒答、5 次在可诊断；case 层 1 修好 / 4 弄坏 / 2 两臂都失败（McNemar p=0.375）。round 8–11 四轮都没有净改进；round 11 有 3 次字面判分误杀（`hard01`×2、`hard11`×1），未事后加词。
 - 难例集 round 13（判分 v4 语义裁决）：最终 top-3 baseline 88.3%（53/60） vs improved **93.3%（56/60）**，Fisher **p=0.529**；机械口径 86.7% vs 90.0%（p=0.777）。裁决 3 次、翻为通过 3 次、0 错误；`hard08`/`hard05` 的 3 次真误杀被捞回。case 层 baseline 5 条 vs improved 3 条（McNemar p=0.625）。方向首次转正 +5.0pp，但仍不显著；round 8–11、13 五轮都没有显著净改进。
 - 难例集 round 14（`hard01` 夹具 v3：排除 not-configured 支）：最终 top-3 baseline 90.0%（54/60） vs improved **95.0%（57/60）**，Fisher **p=0.491**；机械口径 90.0% vs 93.3%（p=0.743）。裁决 1 次、1 翻、0 错误；`hard01` 两臂均 3/3，过度拒答消失。case 层 baseline 4 条 vs improved 3 条（McNemar p=1.0）。点估计为 v2/v4 以来最大（+5.0pp），但仍不显著；截至该轮，round 8–11、13、14 六轮都没有显著净改进。
 - 难例集 round 15（KB v5：KB-102 作用域限定为「无 earlier fault 的 boot 超时」）：最终 top-3 baseline 90.0%（54/60） vs improved **95.0%（57/60）**，Fisher **p=0.491**；机械口径 86.7% vs 93.3%（p=0.362）。裁决 3 次、3 翻、0 错误；`hard10` 两臂结果对调（round 14 是 improved 2/3，round 15 是 improved 3/3、baseline 2/3），总失败数不变，不能证明 KB 改动修好了槽位错误。case 层 baseline 5 条 vs improved 3 条（McNemar p=0.688）；+5.0pp 连续两轮出现，但仍不显著；截至该轮，round 8–11、13–15 七轮都没有显著净改进。
 - 难例集 round 16（`hard17` 夹具 v4：去掉 `SCL = 0.00 V` 这个第二故障，写明 PB6/PB7）：最终 top-3 两臂均 **93.3%（56/60）**，Fisher **p=1.0**；机械口径 90.0% vs 93.3%（p=0.743）。裁决 2 次、2 翻、0 错误（均在 baseline）。`hard17` 定向 9/9、全量两臂 3/3，过度拒答消失；两臂剩余失败**全部落在拒答边界**（`hard13`/`hard14`），42 次可诊断试验两臂 0 失败。case 层两臂失败集合相同（McNemar p=1.0）。round 8–11、13–16 八轮都没有显著净改进。
 - 难例集 round 17（KB v6：回退 KB-102 作用域，消除 `hard14` 回归）：原始 top-3 baseline 91.7%（55/60） vs improved **96.7%（58/60）**，Fisher p=0.439；**有效 top-3（剔除 LLM 错误）94.8%（55/58） vs 96.7%（58/60），p=0.677**。baseline 有 2 次 LLM 超时（`hard13`），原始 +5.0pp 被基础设施错误放大，有效口径只有 +1.9pp。裁决 4 次、4 翻、0 错误。`hard14` 回归消失：两臂均 3/3（`sufficient=false`）；`hard18` 两臂 3/3 KB-107；`hard10` 两臂均 2/3（trial 3 均选 KB-102），槽位错误仍在，说明它与 KB-102 措辞无关。有效失败：baseline 3 次（`hard10` t3、`hard13` t2、`hard15` t2），improved 2 次（`hard10` t3、`hard13` t3）。case 层 baseline 3 条 vs improved 2 条（McNemar p=1.0）。round 8–11、13–17 九轮都没有显著净改进。
-- 口径：难例集是另一套 20 例；v1 七轮、round 8、round 9、round 10（判分 v3）不可直接相减。试验层 n=60 来自 20 例 × 3 次，存在伪重复（case 层 ICC≈0.31–0.41）；v1 case 层总体 13/20 vs 9/20（p=0.344）、拒答 4/6 vs 2/6（p=0.567）；round 9 case 层 5/20 vs 4/20（McNemar p=1.0）、拒答 5/6 vs 0/6（p=0.0625）；round 10 case 层 2/20 vs 3/20（McNemar p=1.0）、拒答 2/6 vs 0/6（p=0.5）、可诊断 0/14 vs 3/14（p=0.25）；round 11 case 层 3/20 vs 6/20（McNemar p=0.375）、拒答 2/6 vs 1/6（p=1.0）、可诊断 1/14 vs 5/14（p=0.125）；round 13（判分 v4）case 层 5/20 vs 3/20（McNemar p=0.625）、拒答 4/6 vs 1/6（p=0.25）、可诊断 1/14 vs 2/14（p=1.0）；round 14（hard01 夹具 v3）case 层 4/20 vs 3/20（McNemar p=1.0）、拒答 3/6 vs 1/6（p=0.5）、可诊断 1/14 vs 2/14（p=1.0）；round 15（KB v5）case 层 5/20 vs 3/20（McNemar p=0.688）、拒答 5/6 vs 1/6（p=0.177）、可诊断 1/14 vs 2/14（p=1.0）；round 16（hard17 夹具 v4）case 层 2/20 vs 2/20（McNemar p=1.0）、拒答 2/6 vs 2/6（p=1.0）、可诊断 0/14 vs 0/14（p=1.0）；round 17（KB v6）case 层 3/20 vs 2/20（McNemar p=1.0）、拒答 2/6 vs 1/6（试验层原始 4/18 vs 1/18，p=0.338）、可诊断 1/14 vs 1/14（试验层 1/42 vs 1/42，p=1.0）。详见 `week08/hard/audit/statistics_audit.md`、`kb107_hard06_fix.md`、`kb107_case10_fix.md`、`grader_v3.md`、`grading_v4_semantic.md`、`hard01_fixture_fix.md`、`kb102_scope.md` 与 `hard17_fixture_fix.md`。
+- 口径：难例集是另一套 20 例；v1 七轮、round 8、round 9、round 10（判分 v3）不可直接相减。试验层 n=60 来自 20 例 × 3 次，存在伪重复（case 层 ICC≈0.31–0.41）；v1 case 层总体 13/20 vs 9/20（p=0.344）、拒答 4/6 vs 2/6（p=0.567）；round 9 case 层 5/20 vs 4/20（McNemar p=1.0）、拒答 5/6 vs 0/6（p=0.0625）；round 10 case 层 2/20 vs 3/20（McNemar p=1.0）、拒答 2/6 vs 0/6（p=0.5）、可诊断 0/14 vs 3/14（p=0.25）；round 11 case 层失败 3/20 vs 6/20（1 修好 / 4 弄坏 / 2 两臂都失败，McNemar p=0.375）、拒答 2/6 vs 1/6（p=1.0）、可诊断 1/14 vs 5/14（p=0.125）；round 13（判分 v4）case 层 5/20 vs 3/20（McNemar p=0.625）、拒答 4/6 vs 1/6（p=0.25）、可诊断 1/14 vs 2/14（p=1.0）；round 14（hard01 夹具 v3）case 层 4/20 vs 3/20（McNemar p=1.0）、拒答 3/6 vs 1/6（p=0.5）、可诊断 1/14 vs 2/14（p=1.0）；round 15（KB v5）case 层 5/20 vs 3/20（McNemar p=0.688）、拒答 5/6 vs 1/6（p=0.177）、可诊断 1/14 vs 2/14（p=1.0）；round 16（hard17 夹具 v4）case 层 2/20 vs 2/20（McNemar p=1.0）、拒答 2/6 vs 2/6（p=1.0）、可诊断 0/14 vs 0/14（p=1.0）；round 17（KB v6）case 层 3/20 vs 2/20（McNemar p=1.0）、拒答 2/6 vs 1/6（试验层原始 4/18 vs 1/18，p=0.338）、可诊断 1/14 vs 1/14（试验层 1/42 vs 1/42，p=1.0）。详见 `week08/hard/audit/statistics_audit.md`、`kb107_hard06_fix.md`、`kb107_case10_fix.md`、`grader_v3.md`、`grading_v4_semantic.md`、`hard01_fixture_fix.md`、`kb102_scope.md` 与 `hard17_fixture_fix.md`。
 
 **Week 10：成本/延迟消融（仍待真实运行）**
 
@@ -169,6 +169,7 @@ RAG / 诊断管线
 - 成本数字依赖 `.env` 单价，未做多模型对比。
 - 未接真实设备；写操作只模拟。
 - 服务未做鉴权、TLS、多租户隔离，不能直接公网部署。
+- MCP 客户端（`week10/mcp_client.py`）按 2024-11-05 握手（`initialize`）编写并在此协议下验证；v4 报告 §4.5 指出现行规范修订版 2026-07-28 已移除该握手与协议级会话，迁移到新规范列入下一轮，本轮未改代码。
 
 ---
 

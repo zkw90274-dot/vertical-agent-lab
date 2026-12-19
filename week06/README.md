@@ -6,7 +6,7 @@
 
 - ask.py：基于检索回答 + 引用校验
 - week06/qa_questions.jsonl：50 题（30 可答/10 多跳/10 不可答）
-- eval_report.md：正确率/引用/拒答/成本
+- qa_eval_report.md：正确率/引用/拒答/成本（top-k=10 报告见 `qa_eval_report_topk10.md`）
 - 3 分钟 Demo
 
 ## 验收标准

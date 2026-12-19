@@ -67,7 +67,7 @@ vertical-agent-lab/
 ├── pyproject.toml
 ├── docs/
 │   ├── PLAN.md                 # 12 周检查清单
-│   ├── REPORT.md               # 调研报告 v3
+│   ├── REPORT.md               # 调研报告 v4（2026-12-12 重新取证版）
 │   ├── LOG.md                  # 每周复盘
 │   ├── architecture.md         # 架构图与设计说明
 │   └── final_report.md         # 最终报告模板
@@ -151,7 +151,7 @@ vertical-agent-lab/
 | 6 | `python week06/preflight.py` | 50 题覆盖 | 30 可答 / 10 多跳 / 10 不可答，标注完整 |
 | 7 | `python week07/preflight.py` | 122 项 | 日志行数、帧长度/校验和、标注与关键词一致、**关键词泄漏**、KB 可检索、状态机边界 |
 | 8 | `python week08/preflight.py` | 6 项 | 单变量消融、prompt 是超集、pass^k 数学、9 类失败分类、三份报告 |
-| 10 | `python week10/preflight.py` | 10 项 | 三步消融单变量、缓存/预算/重试/路由、指标与差值符号 |
+| 10 | `python week10/preflight.py` | 12 项 | 五段单步消融（baseline→cache→+route→+context→+budget/retry）、缓存冷/热命中、路由、预算/重试、指标（均值/中位数/CI）与差值符号 |
 | 11 | `python week11/preflight.py` | 9 项 | 指标口径、trace 往返、成功/拒答/异常路径、降级启动、部署文件 |
 | 12 | `python week12/preflight.py` | 8 项 | pending 不伪造、演练覆盖、报告章节、清单路径、仓库卫生 |
 
@@ -257,7 +257,7 @@ week12/final_report.md        # 最终报告
 
 ## 7. 这个模板没有替你完成的事
 
-- **真实运行**：Week 6/7/8 已用本地网关真实跑过（见下）；Week 10 仍未跑，需要你的 API key，模板不预填假数据。
+- **真实运行**：Week 6/7/8 已用本地网关真实跑过（见下）；Week 10 仍未跑（阻塞点见 `week10/README.md`），模板不预填假数据。
 - **真实数据**：样例 Datasheet 与日志是合成的；换成你的文档/日志后需要重新标注评测集。
 - **真实 Docker 验证**：当前环境无 Docker，`docker compose up` 需在有 Docker 的机器上执行一次全链路验证。
 - **真实设备**：`device_command` 只模拟，不控硬件；接真实设备必须另加急停/联锁。

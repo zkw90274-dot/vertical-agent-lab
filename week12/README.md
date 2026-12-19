@@ -67,7 +67,7 @@ python week12/worst_case_drill.py
 
 ### 交付前必须做
 
-1. 在 `week12/final_report.md` 填入 `YOUR_NAME_HERE`，并补上 Week 10 的真实数字（Week 6/7/8 已回填）。
+1. 在 `week12/final_report.md` 填入 `YOUR_NAME_HERE`（待本人填写（U3）），并补上 Week 10 的真实数字（Week 6/7/8 已回填）。
 2. 检查 `git status`，确认没有 `.env`、`logs/`、`data/raw/`、`*.pdf`。
 3. 录制 3–5 分钟 Demo：`/health` → `/run` → `/trace` → `/metrics`。
 4. 打 tag：`git tag v1.0`（需要你明确要求后再执行）。

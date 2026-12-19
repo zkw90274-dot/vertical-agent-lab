@@ -25,7 +25,7 @@
   - `eval_report.md`
   - `before_after.csv`
   - `failure_analysis.md`
-- `tests/test_week08_experiment.py`：15 条离线测试，不联网
+- `tests/test_week08_experiment.py`：19 条离线测试，不联网
 
 ```bash
 # 只算会跑多少次，不调用模型
@@ -82,7 +82,7 @@ week08/
 
 ### 结论 2：成本是唯一稳定的效应
 
-- 平均步数两轮都是 improved 更高：**+0.58**（run1）、**+0.42**（run2），约 **+14%**。
+- 平均步数两轮都是 improved 更高：**+0.58**（run1，3.49→4.07）、**+0.42**（run2，3.64→4.06），两轮合计 **+1.00 步 / +14.0%**（7.13→8.13）。
 - 「conclude 前交叉验证两条证据 / 重新查询」的直接代价就是多一步工具调用；
   在 baseline 已经 98%+ 的用例上，这一步没有换回任何可测收益。
 - 工具成功率方向不一致（run1 improved 更低、run2 更高），属于噪声。
@@ -625,7 +625,7 @@ Fisher 精确检验：**p = 1.0**。
 
 case 层（任一 trial 失败）：baseline 3 条（`hard01`、`hard13`、`hard15`），
 improved 6 条（`hard01`、`hard05`、`hard08`、`hard11`、`hard13`、`hard17`）；
-3 修好 / 6 弄坏，McNemar p=0.375。
+1 修好（`hard15`）/ 4 弄坏（`hard05`、`hard08`、`hard11`、`hard17`）/ 2 两臂都失败（`hard01`、`hard13`），McNemar p=0.375。
 
 **结论：连续第四轮没有净改进，这次 improved 的点估计反而低 1.7pp。**
 错误结构仍是转移，但 improved 的可诊断失败（5）多于 baseline 的拒答失败（4）。
@@ -924,7 +924,7 @@ round 8–11、13–17 九轮都没有显著净改进。剩余失败仍集中在
    case 层是 5 条拒答修好、4 条可诊断弄坏（McNemar p=1.0）。round 10 上试验层
    4/18 → 0/18（p=0.104），可诊断 0/42 → 4/42（p=0.116），case 层 2 条修好、3 条弄坏
    （McNemar p=1.0）。round 11 上试验层 4/18 → 1/18（p=0.338），可诊断 1/42 → 5/42
-   （p=0.202），case 层 3 条修好、6 条弄坏（McNemar p=0.375）。round 13（v4）上试验层
+   （p=0.202），case 层 1 条修好、4 条弄坏、2 条两臂都失败（McNemar p=0.375）。round 13（v4）上试验层
    6/18 → 1/18（p=0.088），可诊断 1/42 → 3/42（p=0.616），case 层 3 条拒答修好、
    1 条可诊断弄坏（McNemar p=0.625）。round 14 上试验层 5/18 → 1/18（p=0.177），
    可诊断 1/42 → 2/42（p=1.0），case 层 4 条 vs 3 条（McNemar p=1.0）。
@@ -948,7 +948,7 @@ round 8–11、13–17 九轮都没有显著净改进。剩余失败仍集中在
 - **round 8–11、13–17 九轮都没有显著净改进**：
   round 9 baseline 7 次失败全在应拒答、improved 5 次全在可诊断，case 层 5 修好 / 4 弄坏；
   round 10 baseline 4 次全在应拒答、improved 4 次全在可诊断，case 层 2 修好 / 3 弄坏；
-  round 11 baseline 5 次里有 4 次在应拒答、improved 6 次全在可诊断，case 层 3 修好 / 6 弄坏；
+  round 11 baseline 5 次失败中 4 次在应拒答、1 次在可诊断，improved 6 次中 1 次在应拒答、5 次在可诊断；case 层 1 修好 / 4 弄坏 / 2 两臂都失败；
   round 13（v4）case 层 3 条拒答修好、1 条可诊断弄坏（McNemar p=0.625）；
   round 14（hard01 夹具）case 层 4 条 vs 3 条（McNemar p=1.0）；
   round 15（KB v5）case 层 5 条 vs 3 条（McNemar p=0.688）；

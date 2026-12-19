@@ -1,6 +1,6 @@
 # 垂类智能体 12 周学习检查清单
 
-**配套报告**：本仓库的 `docs/REPORT.md`（原始文件名：`垂类智能体设计与落地调研报告_v3.md`）  
+**配套报告**：本仓库的 `docs/REPORT.md`（原始文件名：`垂类智能体设计与落地调研报告_v4.md`；v4.0，2026-12-12 重新取证版）  
 **适用对象**：电子信息工程本科生，想自己动手做一个垂类 Agent  
 **默认时间预算**：每周 6–8 小时，共 12 周（约 80–100 小时）  
 **核心原则**：项目驱动、每周有交付物、每阶段有验收标准；**研究时间 : 动手时间 ≈ 1 : 5**
@@ -51,8 +51,8 @@
 ### 阅读
 
 - [ ] 报告 1.6（六个 EE 切入口）
-- [ ] 报告 9.1–9.2（能力地图与 12 周计划）
-- [ ] 报告 3.3–3.6（规划/工具/记忆/HITL 规则）
+- [ ] 报告 9.1–9.2（能力地图与 12 周建议路径）
+- [ ] 报告 2.2–2.3、3.2–3.4（循环与编排/工具/记忆/HITL 规则）
 - [ ] 报告 6.4（评测 harness）
 
 ### 产出
@@ -118,7 +118,7 @@
 
 - [ ] 所选厂商的 structured output / JSON mode 文档
 - [ ] Pydantic 或 JSON Schema 基础
-- [ ] 报告 3.3（规划策略）
+- [ ] 报告 2.3（编排模式）
 
 **动手（4–6 小时）**
 
@@ -154,7 +154,7 @@
 
 - [ ] ReAct 论文摘要与图 1（https://arxiv.org/abs/2210.03629）
 - [ ] Hugging Face Agents Course Unit 1–2（https://huggingface.co/learn/agents-course/unit1/introduction）
-- [ ] 报告 2.2、3.3、3.4
+- [ ] 报告 2.2、2.3、3.2（循环/编排/工具设计）
 
 **动手（4–6 小时）**
 
@@ -288,8 +288,8 @@
 
 **交付物**
 
-- `week06/ask.py`、`week06/eval_set.jsonl`
-- `week06/eval_report.md`
+- `week06/ask.py`、`week06/qa_questions.jsonl`
+- `week06/qa_eval_report.md`
 - `week06/demo.md` 或录屏
 
 **验收标准**
@@ -320,7 +320,7 @@
 
 **阅读（1–2 小时）**
 
-- [ ] 报告 2.2、3.5、3.6、8.9–8.11
+- [ ] 报告 2.2、3.3–3.4、8.4（循环/记忆/HITL/失败模式）
 - [ ] 你所用串口协议/帧格式的文档（UART/Modbus/自定义均可）
 
 **动手（5–7 小时）**
@@ -354,7 +354,7 @@
 
 **阅读（1–2 小时）**
 
-- [ ] 报告 6.5–6.6、8.8–8.10
+- [ ] 报告 6.5–6.7、8.4（Harness 效应/Trace/退化基线/失败模式）
 
 **动手（5–7 小时）**
 
@@ -398,8 +398,8 @@
 
 **阅读（1–2 小时）**
 
-- [ ] MCP 官方文档（https://modelcontextprotocol.io）
-- [ ] OWASP Agentic Top 10（https://genai.owasp.org/top-10-for-agentic-applications-2026/）
+- [ ] MCP 官方文档（https://modelcontextprotocol.io；当前规范修订版 2026-07-28，见报告 §4.5）
+- [ ] OWASP Agentic Top 10（https://genai.owasp.org/download/52117/）
 - [ ] 报告 4.5、7.2
 
 **动手（4–6 小时）**
@@ -500,7 +500,7 @@
 
 **阅读（1–2 小时）**
 
-- [ ] 报告 8.11、10
+- [ ] 报告 8.4、10（失败模式与不确定性）
 
 **动手（5–7 小时）**
 
@@ -647,8 +647,8 @@ vertical-agent-lab/
 - Hugging Face Agents Course：https://huggingface.co/learn/agents-course/unit1/introduction
 - ReAct 论文：https://arxiv.org/abs/2210.03629
 - τ-bench 论文：https://arxiv.org/abs/2406.12045
-- MCP 文档：https://modelcontextprotocol.io
-- OWASP Agentic Top 10：https://genai.owasp.org/top-10-for-agentic-applications-2026/
+- MCP 文档：https://modelcontextprotocol.io（当前规范修订版 2026-07-28，见报告 §4.5）
+- OWASP Agentic Top 10：https://genai.owasp.org/download/52117/
 - LangGraph 文档：https://docs.langchain.com/oss/python/langgraph/checkpointers
 - FastAPI：https://fastapi.tiangolo.com
 - 完整资料列表见报告第 11 节
