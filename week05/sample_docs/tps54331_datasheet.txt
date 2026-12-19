@@ -1,0 +1,22 @@
+--- PAGE 1 ---
+TPS54331 3-A Step-Down Converter
+Features
+- 3.5-V to 28-V input voltage range
+- 3-A continuous output current
+- 570-kHz switching frequency
+- SOIC-8 package
+Description
+The TPS54331 is a 28-V, 3-A synchronous step-down converter with an integrated high-side MOSFET.
+--- PAGE 2 ---
+Electrical Characteristics
+- Input voltage range: 3.5 V to 28 V
+- Output current: up to 3 A
+- Operating junction temperature: -40 C to 150 C
+- Quiescent current: 1.5 mA typical
+Pin Configuration
+1 BOOT, 2 VIN, 3 EN, 4 SS, 5 FB, 6 COMP, 7 GND, 8 SW
+--- PAGE 3 ---
+Application Information
+Use a 10-uF input capacitor and a 22-uH inductor for a 5-V output.
+Keep the feedback trace short and away from the switch node.
+Connect the exposed pad to ground for thermal performance.

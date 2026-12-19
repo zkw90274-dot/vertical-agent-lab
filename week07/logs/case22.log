@@ -1,0 +1,3 @@
+[00.000] boot: firmware v1.0
+[00.010] uart: rx AA 04
+[00.020] uart: no further output

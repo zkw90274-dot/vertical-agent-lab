@@ -1,0 +1,20 @@
+--- PAGE 1 ---
+STM32F103C8T6 Microcontroller
+Features
+- ARM Cortex-M3 core up to 72 MHz
+- 64 KB flash, 20 KB SRAM
+- 2 x 12-bit ADC, 3 USARTs
+- LQFP-48 package
+Description
+The STM32F103 is a 32-bit MCU for motor control and industrial applications.
+--- PAGE 2 ---
+UART Interface
+USART1 supports baud rates up to 4.5 Mbit/s.
+Connect TX to RX and RX to TX; share ground.
+ADC Characteristics
+12-bit resolution, up to 1 MSPS conversion rate.
+--- PAGE 3 ---
+Package and Thermal
+LQFP-48 package; operating temperature -40 C to 85 C.
+Debug Interface
+SWD uses SWDIO and SWCLK; keep traces short.

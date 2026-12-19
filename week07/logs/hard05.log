@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.2
+[00.010] rtc: 32.768 kHz oscillator measured 32.770 kHz
+[00.020] rtc: allowed tolerance is plus/minus 20 ppm
+[00.030] rtc: fitted load caps = 3 pF each
+[00.040] rtc: crystal specification CL = 6 pF
+[00.050] rtc: temperature 25 C, supply 3.30 V

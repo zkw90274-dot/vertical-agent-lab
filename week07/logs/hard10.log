@@ -1,0 +1,6 @@
+[00.000] boot: stage1
+[00.500] clk: HSE ready flag = 0 after 500 ms
+[00.510] clk: clock init blocked: HSE required for PLL, no fallback
+[00.520] boot: reset source = IWDG
+[00.530] boot: same sequence on 3 consecutive attempts
+[00.540] boot: never reaches main()

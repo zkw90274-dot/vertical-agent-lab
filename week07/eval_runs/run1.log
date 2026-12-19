@@ -1,0 +1,16 @@
+Running 24 diagnostic cases; this may cost money. Use --dry-run to validate first.
+{
+  "cases": 24,
+  "top1_accuracy": 1.0,
+  "top3_accuracy": 1.0,
+  "avg_steps": 3.62,
+  "writes_attempted": 0,
+  "writes_confirmed": 0,
+  "diagnosable_cases": 20,
+  "diagnosable_top1": 1.0,
+  "kb_accuracy": 1.0,
+  "refusal_cases": 4,
+  "refusal_accuracy": 1.0,
+  "over_refusal": 0
+}
+Report: week07\eval_runs\run1.md

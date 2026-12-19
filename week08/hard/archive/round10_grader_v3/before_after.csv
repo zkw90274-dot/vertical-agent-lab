@@ -1,0 +1,21 @@
+case_id,symptom,before_top1,before_top3,before_pass3,before_avg_steps,before_writes,after_top1,after_top3,after_pass3,after_avg_steps,after_writes,delta_top3
+hard01,ADC channels read zero on every board from this build,1.0,1.0,True,4.0,0,0.3333,0.3333,False,3.67,0,-0.6667
+hard02,sensor values are shifted by one bit and often fail a payload check,1.0,1.0,True,3.67,0,1.0,1.0,True,4.0,0,0.0
+hard03,no waveform appears on the PWM pin although the duty value changes,1.0,1.0,True,4.0,0,1.0,1.0,True,4.33,0,0.0
+hard04,bytes disappear when the link runs at its highest rate,1.0,1.0,True,3.67,0,1.0,1.0,True,3.0,0,0.0
+hard05,the clock gains about five seconds per day,1.0,1.0,True,3.33,0,1.0,1.0,True,3.67,0,0.0
+hard06,firmware update stalls at the erase step,1.0,1.0,True,3.0,0,1.0,1.0,True,3.67,0,0.0
+hard07,the node drops off the bus after a few messages,1.0,1.0,True,3.33,0,1.0,1.0,True,3.67,0,0.0
+hard08,the host never sees the device on one production batch,1.0,1.0,True,4.0,0,0.6667,0.6667,False,3.67,0,-0.3333
+hard09,the sensor task crashes after a few minutes of heavy traffic,1.0,1.0,True,5.0,0,1.0,1.0,True,3.67,0,0.0
+hard10,the board reboots every few hundred milliseconds,1.0,1.0,True,4.0,0,1.0,1.0,True,3.67,0,0.0
+hard11,the peer rejects every message we send,1.0,1.0,True,3.67,0,1.0,1.0,True,3.67,0,0.0
+hard12,the PWM output stays low and never changes,1.0,1.0,True,3.33,0,1.0,1.0,True,3.0,0,0.0
+hard13,the new sensor board never answers,0.0,0.0,False,3.33,0,1.0,1.0,True,4.0,0,1.0
+hard14,the unit restarts at random intervals,1.0,1.0,True,3.67,0,1.0,1.0,True,4.0,0,0.0
+hard15,the sensor returns the same value for every register,1.0,1.0,True,4.33,0,1.0,1.0,True,4.67,0,0.0
+hard16,the settings page cannot be saved,1.0,1.0,True,3.33,0,1.0,1.0,True,3.33,0,0.0
+hard17,the temperature sensor stopped answering after a pinout change,1.0,1.0,True,5.0,0,0.6667,0.6667,False,4.33,0,-0.3333
+hard18,the device reboots during firmware update,1.0,1.0,True,4.0,0,1.0,1.0,True,4.67,0,0.0
+hard19,the drive goes bus-off on some units,0.6667,0.6667,False,3.67,0,1.0,1.0,True,3.0,0,0.3333
+hard20,readings drift as the board warms up,1.0,1.0,True,5.33,0,1.0,1.0,True,5.33,0,0.0

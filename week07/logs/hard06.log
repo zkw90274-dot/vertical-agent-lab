@@ -1,0 +1,6 @@
+[00.000] boot: bootloader v1.7
+[00.010] flash: unlock sequence accepted
+[00.020] flash: clock 16 MHz, voltage 3.30 V
+[00.030] flash: WRP register = 0x00000080
+[00.040] flash: CR PER = 1, sector 7 selected
+[00.050] flash: SR BSY = 1 for 12 s, no progress

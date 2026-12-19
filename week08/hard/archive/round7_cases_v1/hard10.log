@@ -1,0 +1,6 @@
+[00.000] boot: stage1
+[00.010] clk: HSE ready flag = 0 after 500 ms
+[00.020] clk: falling back to internal oscillator
+[00.030] boot: reset source = IWDG
+[00.040] boot: same sequence on 3 consecutive attempts
+[00.050] boot: never reaches main()

@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] i2c: start condition sent
+[00.020] i2c: address 0x48 -> no acknowledge
+[00.030] i2c: address 0x49 -> no acknowledge
+[00.040] i2c: bus released, no clock stretching observed

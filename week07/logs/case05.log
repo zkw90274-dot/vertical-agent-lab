@@ -1,0 +1,7 @@
+[00.000] boot: stage1
+[00.010] reset: RCC_CSR = 0x20000000
+[00.020] boot: stage1
+[00.030] reset: RCC_CSR = 0x20000000
+[00.040] boot: stage1
+[00.050] reset: RCC_CSR = 0x20000000
+[00.060] note: main() never reached

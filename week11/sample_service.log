@@ -1,0 +1,5 @@
+{"ts": "2026-12-12T08:00:00+00:00", "trace_id": "sample01", "question": "What is the input voltage range of TPS54331?", "top_k": 5, "sufficient": true, "citation_count": 2, "cost_usd": 0.0012, "latency_ms": 120.5, "error": null}
+{"ts": "2026-12-12T08:01:00+00:00", "trace_id": "sample02", "question": "What package does STM32F103 use?", "top_k": 5, "sufficient": true, "citation_count": 1, "cost_usd": 0.0008, "latency_ms": 95.0, "error": null}
+{"ts": "2026-12-12T08:02:00+00:00", "trace_id": "sample03", "question": "What is the price of TPS54331?", "top_k": 5, "sufficient": false, "citation_count": 0, "cost_usd": 0.0006, "latency_ms": 80.0, "error": null}
+{"ts": "2026-12-12T08:03:00+00:00", "trace_id": "sample04", "question": "What is the quiescent current?", "top_k": 5, "sufficient": false, "citation_count": 0, "cost_usd": 0.0, "latency_ms": 30000.0, "error": "LLMError: request timed out"}
+{"ts": "2026-12-12T08:04:00+00:00", "trace_id": "sample05", "question": "Which pin is BOOT on TPS54331?", "top_k": 5, "sufficient": true, "citation_count": 3, "cost_usd": 0.0015, "latency_ms": 150.0, "error": null}

@@ -1,0 +1,20 @@
+{"id": "q01", "query": "TPS54331 input voltage range", "expected_doc": "tps54331_datasheet", "must_contain": "3.5", "expected_pages": [1, 2]}
+{"id": "q02", "query": "TPS54331 maximum output current", "expected_doc": "tps54331_datasheet", "must_contain": "output current", "expected_pages": [1, 2]}
+{"id": "q03", "query": "TPS54331 package type", "expected_doc": "tps54331_datasheet", "expected_page": 1, "must_contain": "SOIC-8"}
+{"id": "q04", "query": "TPS54331 switching frequency", "expected_doc": "tps54331_datasheet", "expected_page": 1, "must_contain": "570"}
+{"id": "q05", "query": "TPS54331 BOOT pin", "expected_doc": "tps54331_datasheet", "expected_page": 2, "must_contain": "BOOT"}
+{"id": "q06", "query": "TPS54331 recommended inductor", "expected_doc": "tps54331_datasheet", "expected_page": 3, "must_contain": "22-uH"}
+{"id": "q07", "query": "TPS54331 input capacitor", "expected_doc": "tps54331_datasheet", "expected_page": 3, "must_contain": "10-uF"}
+{"id": "q08", "query": "STM32F103 CPU core", "expected_doc": "stm32f103_datasheet", "expected_page": 1, "must_contain": "Cortex-M3"}
+{"id": "q09", "query": "STM32F103 maximum clock frequency", "expected_doc": "stm32f103_datasheet", "expected_page": 1, "must_contain": "72"}
+{"id": "q10", "query": "STM32F103 flash and SRAM size", "expected_doc": "stm32f103_datasheet", "expected_page": 1, "must_contain": "64 KB"}
+{"id": "q11", "query": "STM32F103 number of USARTs", "expected_doc": "stm32f103_datasheet", "expected_page": 1, "must_contain": "3 USART"}
+{"id": "q12", "query": "STM32F103 ADC resolution", "expected_doc": "stm32f103_datasheet", "expected_page": 2, "must_contain": "12-bit"}
+{"id": "q13", "query": "STM32F103 package", "expected_doc": "stm32f103_datasheet", "must_contain": "LQFP-48", "expected_pages": [1, 3]}
+{"id": "q14", "query": "STM32F103 operating temperature", "expected_doc": "stm32f103_datasheet", "expected_page": 3, "must_contain": "-40"}
+{"id": "q15", "query": "UART TX RX connection", "expected_doc": "stm32f103_datasheet", "expected_page": 2, "must_contain": "TX to RX"}
+{"id": "q16", "query": "SWD debug pins", "expected_doc": "stm32f103_datasheet", "expected_page": 3, "must_contain": "SWDIO"}
+{"id": "q17", "query": "ERR-042 power rail", "expected_doc": "errata_notes", "expected_page": 1, "must_contain": "ERR-042"}
+{"id": "q18", "query": "ERR-017 UART troubleshooting", "expected_doc": "errata_notes", "expected_page": 1, "must_contain": "ERR-017"}
+{"id": "q19", "query": "3.3V rail droop LDO", "expected_doc": "errata_notes", "expected_page": 1, "must_contain": "LDO"}
+{"id": "q20", "query": "TPS54331 quiescent current", "expected_doc": "tps54331_datasheet", "expected_page": 2, "must_contain": "1.5 mA"}

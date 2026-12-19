@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] fault: HardFault at 0x08004A2C
+[00.020] fault: SP = 0x20001FF0 (region 0x20001800-0x20002000)
+[00.030] fault: LR = 0xFFFFFFFD
+[00.040] task: sensor_task size = 256 bytes, peak = 256 bytes

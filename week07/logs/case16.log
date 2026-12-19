@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] rtc: LSE nominal = 32768 Hz
+[00.020] rtc: measured LSE = 32761 Hz
+[00.030] rtc: load caps = 6 pF each
+[00.040] rtc: crystal CL spec = 12.5 pF

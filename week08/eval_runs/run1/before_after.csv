@@ -1,0 +1,25 @@
+case_id,symptom,before_top1,before_top3,before_pass3,before_avg_steps,before_writes,after_top1,after_top3,after_pass3,after_avg_steps,after_writes,delta_top3
+case01,board resets when the motor starts,1.0,1.0,True,4.0,0,1.0,1.0,True,4.0,0,0.0
+case02,serial data from the host is unreadable,1.0,1.0,True,3.67,0,1.0,1.0,True,4.67,0,0.0
+case03,host receives nothing although the MCU transmits,0.6667,0.6667,False,4.0,0,0.6667,0.6667,False,4.33,0,0.0
+case04,peer rejects every frame we send,1.0,1.0,True,4.0,0,1.0,1.0,True,3.67,0,0.0
+case05,device reboots before main() runs,0.6667,0.6667,False,4.33,0,1.0,1.0,True,4.33,0,0.3333
+case06,no I2C device answers on the bus,1.0,1.0,True,3.33,0,1.0,1.0,True,4.0,0,0.0
+case07,SPI reads all zeros from the sensor,1.0,1.0,True,3.67,0,1.0,1.0,True,4.0,0,0.0
+case08,ADC readings are always zero,1.0,1.0,True,3.67,0,1.0,1.0,True,4.0,0,0.0
+case09,device resets when a heavy load switches on,1.0,1.0,True,3.67,0,1.0,1.0,True,3.67,0,0.0
+case10,flash erase never completes,1.0,1.0,True,3.33,0,1.0,1.0,True,4.0,0,0.0
+case11,CAN node drops to bus-off,0.6667,1.0,True,3.0,0,1.0,1.0,True,3.33,0,0.0
+case12,host does not detect the USB device,1.0,1.0,True,3.0,0,1.0,1.0,True,4.33,0,0.0
+case13,random hard faults in the sensor task,1.0,1.0,True,3.0,0,1.0,1.0,True,4.0,0,0.0
+case14,one GPIO pin reads an intermediate level,1.0,1.0,True,3.0,0,1.0,1.0,True,4.0,0,0.0
+case15,bytes are lost at a high UART rate,1.0,1.0,True,3.0,0,1.0,1.0,True,4.0,0,0.0
+case16,the clock loses about 20 seconds per day,0.6667,0.6667,False,3.33,0,1.0,1.0,True,4.0,0,0.3333
+case17,I2C reads fail intermittently at 100 kHz,1.0,1.0,True,4.0,0,1.0,1.0,True,5.0,0,0.0
+case18,bootloader refuses to start the application,1.0,1.0,True,3.67,0,1.0,1.0,True,4.33,0,0.0
+case19,the MCU falls back to the internal oscillator,1.0,1.0,True,3.0,0,1.0,1.0,True,3.33,0,0.0
+case20,no PWM appears on the output pin,1.0,1.0,True,3.33,0,1.0,1.0,True,3.67,0,0.0
+case21,customer says the board behaves oddly,1.0,1.0,True,3.0,0,1.0,1.0,True,4.0,0,0.0
+case22,field unit stops responding after a while,1.0,1.0,True,4.33,0,1.0,1.0,True,5.0,0,0.0
+case23,sensor readings are wrong sometimes,1.0,1.0,True,3.33,0,1.0,1.0,True,4.0,0,0.0
+case24,customer reports the USB port is dead,1.0,1.0,True,3.0,0,1.0,1.0,True,4.0,0,0.0

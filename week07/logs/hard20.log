@@ -1,0 +1,5 @@
+[00.000] boot: firmware v3.0
+[00.010] adc: ch3 raw = 2048 at 25 C
+[00.020] adc: ch3 raw = 2110 at 60 C
+[00.030] adc: sample time = 12 cycles for all channels
+[00.040] adc: calibration factor loaded = 0x7F

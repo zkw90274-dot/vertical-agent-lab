@@ -1,0 +1,6 @@
+[00.000] boot: firmware v5.0
+[00.010] fault: CFSR = 0x00000082, BFAR = 0x20004FFC
+[00.020] fault: SP at fault = 0x20004FF0
+[00.030] linker: RAM region ends at 0x20005000
+[00.040] task sensor: stack high-water mark leaves 8 bytes
+[00.050] task sensor: peak depth 1016 of 1024 bytes

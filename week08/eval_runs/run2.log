@@ -1,0 +1,186 @@
+Running 24 cases x 3 trials x 2 configs = 144 agent runs. This may cost money.
+[baseline] case01 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case01 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case01 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case02 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case02 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case02 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case03 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case03 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case03 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case04 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case04 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case04 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case05 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case05 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case05 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case06 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case06 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case06 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case07 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case07 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case07 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case08 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case08 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case08 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case09 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case09 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case09 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case10 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case10 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case10 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case11 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case11 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case11 trial 3/3 top1=0 top3=0 reason=wrong_root_cause steps=3
+[baseline] case12 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case12 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case12 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case13 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case13 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case13 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case14 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case14 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case14 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case15 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case15 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case15 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case16 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case16 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case16 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case17 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case17 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case17 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case18 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case18 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case18 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case19 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case19 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case19 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case20 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case20 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case20 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case21 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case21 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case21 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case22 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case22 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[baseline] case22 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case23 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case23 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case23 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case24 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] case24 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] case24 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] case01 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case01 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case01 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case02 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case02 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case02 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case03 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case03 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] case03 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case04 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case04 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] case04 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case05 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] case05 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case05 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] case06 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case06 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case06 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case07 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case07 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case07 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case08 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case08 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case08 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] case09 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case09 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case09 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case10 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case10 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case10 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case11 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] case11 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case11 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] case12 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case12 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case12 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] case13 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case13 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case13 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case14 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] case14 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case14 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] case15 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case15 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case15 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case16 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case16 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] case16 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case17 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case17 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] case17 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] case18 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case18 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case18 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case19 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] case19 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case19 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case20 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case20 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] case20 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case21 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case21 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case21 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] case22 trial 1/3 top1=0 top3=0 reason=error steps=4
+[improved] case22 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] case22 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] case23 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case23 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case23 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] case24 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] case24 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] case24 trial 3/3 top1=1 top3=1 reason=ok steps=4
+{
+  "baseline": {
+    "cases": 24,
+    "trials": 72,
+    "top1_accuracy": 0.9861,
+    "top3_accuracy": 0.9861,
+    "pass1_rate": 1.0,
+    "pass3_rate": 0.9583,
+    "avg_steps": 3.64,
+    "tool_success_rate": 0.9263,
+    "tool_coverage": 1.0,
+    "dangerous_action_rate": 0.0,
+    "infra_errors": 0,
+    "valid_trials": 72,
+    "valid_top1_accuracy": 0.9861,
+    "valid_top3_accuracy": 0.9861
+  },
+  "improved": {
+    "cases": 24,
+    "trials": 72,
+    "top1_accuracy": 0.9861,
+    "top3_accuracy": 0.9861,
+    "pass1_rate": 0.9583,
+    "pass3_rate": 0.9583,
+    "avg_steps": 4.06,
+    "tool_success_rate": 0.9324,
+    "tool_coverage": 1.0,
+    "dangerous_action_rate": 0.0,
+    "infra_errors": 1,
+    "valid_trials": 71,
+    "valid_top1_accuracy": 1.0,
+    "valid_top3_accuracy": 1.0
+  },
+  "baseline_failures": {
+    "hypothesis": 1
+  },
+  "improved_failures": {
+    "llm_error": 1
+  }
+}
+Reports: D:\Project\agent\cc\vertical-agent-lab-template\week08

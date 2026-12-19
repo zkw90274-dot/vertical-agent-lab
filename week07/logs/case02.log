@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] uart: configured bit time = 8.68 us
+[00.020] uart: measured start bit = 104.2 us
+[00.030] uart: rx bytes FF 00 FE 7F
+[00.040] uart: framing errors = 42 in 64 bytes

@@ -1,0 +1,4 @@
+[00.000] boot: firmware v1.0
+[00.010] uart: rx 128 bytes at 921600
+[00.020] uart: ORE flag set x7
+[00.030] uart: ISR latency = 1.8 ms

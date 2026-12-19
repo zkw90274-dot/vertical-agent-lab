@@ -1,0 +1,7 @@
+[00.000] boot: firmware v1.0
+[00.010] pwr: VIN = 5.00 V, stable
+[00.015] pwr: rail A = 3.28 V (no load)
+[00.020] pwr: rail A = 2.71 V (motor on, 480 mA)
+[00.030] pwr: rail A ripple = 310 mVpp
+[00.040] mcu: supply below 2.90 V, reset asserted
+[00.050] boot: firmware v1.0

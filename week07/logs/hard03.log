@@ -1,0 +1,6 @@
+[00.000] boot: firmware v2.0
+[00.010] tim3: PSC = 79, ARR = 999, CCR1 = 500
+[00.020] tim3: CNT increments 0 -> 1 -> 2 -> 3
+[00.030] gpio: PA6 direction = output, output mode = push-pull
+[00.040] gpio: PA6 AFR = 0
+[00.050] gpio: PA6 ODR = 0, measured 0.00 V

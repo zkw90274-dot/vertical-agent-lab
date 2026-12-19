@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] flash: erase sector 3 start
+[00.020] flash: busy flag stuck 5000 ms
+[00.030] flash: controller timeout
+[00.040] flash: AHB bus = 8 MHz, datasheet requires >= 24 MHz

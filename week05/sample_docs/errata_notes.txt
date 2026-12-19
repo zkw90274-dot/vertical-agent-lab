@@ -1,0 +1,4 @@
+--- PAGE 1 ---
+Errata Notes
+ERR-042: 3.3-V rail droop at startup; check LDO output capacitor and load current.
+ERR-017: UART no output; check TX/RX crossover and baud rate.

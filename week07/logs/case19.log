@@ -1,0 +1,4 @@
+[00.000] boot: firmware v1.0
+[00.010] clk: HSE ready flag = 0 after 100 ms
+[00.020] clk: HSE load caps fitted = 0 pF
+[00.030] clk: fallback to HSI = 16 MHz

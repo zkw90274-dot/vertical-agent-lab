@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.0
+[00.010] pwr: VIN = 4.80 V
+[00.020] pwr: VIN = 2.90 V (20 ms)
+[00.030] pwr: VIN = 4.79 V
+[00.040] reset: cause register = 0x00000002
+[00.050] note: bulk cap = 10 uF

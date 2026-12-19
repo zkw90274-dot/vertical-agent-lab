@@ -1,0 +1,11 @@
+.env
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+logs/
+week05/index/
+week09/audit.log
+data/raw/
+*.pdf

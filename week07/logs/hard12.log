@@ -1,0 +1,6 @@
+[00.000] boot: firmware v2.1
+[00.010] tim3: PSC = 79, ARR = 999, CCR1 = 500
+[00.020] tim3: CEN = 1 but CNT stays 0 after 10 ms
+[00.030] rcc: APB1ENR bit 1 = 0
+[00.040] gpio: PA6 AFR = 2
+[00.050] gpio: PA6 measured 0.00 V

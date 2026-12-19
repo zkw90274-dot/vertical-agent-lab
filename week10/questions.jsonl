@@ -1,0 +1,10 @@
+{"id": "q01", "question": "What is the minimum input voltage of TPS54331?", "expected_keywords": ["3.5"]}
+{"id": "q02", "question": "What is the maximum input voltage of TPS54331?", "expected_keywords": ["28"]}
+{"id": "q03", "question": "What is the input voltage range of TPS54331?", "expected_keywords": ["3.5", "28"]}
+{"id": "q04", "question": "What is the output current of TPS54331?", "expected_keywords": ["3", "output current"]}
+{"id": "q05", "question": "What is the switching frequency of TPS54331?", "expected_keywords": ["570"]}
+{"id": "q06", "question": "What package does TPS54331 use?", "expected_keywords": ["soic-8"]}
+{"id": "q07", "question": "What is the junction temperature range of TPS54331?", "expected_keywords": ["150"]}
+{"id": "q08", "question": "What is the quiescent current of TPS54331?", "expected_keywords": ["1.5"]}
+{"id": "q09", "question": "Which pin is BOOT on TPS54331?", "expected_keywords": ["boot"]}
+{"id": "q10", "question": "Which pin is VIN on TPS54331?", "expected_keywords": ["vin"]}

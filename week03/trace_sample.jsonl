@@ -1,0 +1,5 @@
+{"ts": "2026-12-12T06:56:04.531712+00:00", "step": "llm_call", "iteration": 1, "message_count": 2}
+{"ts": "2026-12-12T06:56:04.532019+00:00", "step": "tool_call", "iteration": 1, "tool": "calculator", "args": {"expression": "2+2"}}
+{"ts": "2026-12-12T06:56:04.532295+00:00", "step": "tool_result", "iteration": 1, "tool": "calculator", "ok": true, "result": {"ok": true, "value": 4.0}}
+{"ts": "2026-12-12T06:56:04.532660+00:00", "step": "llm_call", "iteration": 2, "message_count": 4}
+{"ts": "2026-12-12T06:56:04.532943+00:00", "step": "final", "iteration": 2, "content": "2+2 等于 4。"}

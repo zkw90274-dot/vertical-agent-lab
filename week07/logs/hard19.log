@@ -1,0 +1,5 @@
+[00.000] boot: firmware v2.9
+[00.010] bus: bus-off entered after 3 messages
+[00.020] bus: TEC reached 256
+[00.030] bus: bit rate configured 500 kbit/s
+[00.040] bus: no termination or wiring measurement captured

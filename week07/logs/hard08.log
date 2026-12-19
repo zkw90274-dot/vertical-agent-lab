@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.1
+[00.010] usb: VBUS = 5.01 V
+[00.020] usb: D+ idle = 0.00 V, D- idle = 3.29 V
+[00.030] usb: host connect event = none
+[00.040] usb: PHY clock = 48 MHz locked
+[00.050] usb: DP pull-up control = 0

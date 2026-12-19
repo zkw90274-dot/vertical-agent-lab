@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.0
+[00.010] i2c: driver probing 0x48
+[00.020] i2c: 0x48 no acknowledge
+[00.030] i2c: full scan 0x08..0x77 found device at 0x49
+[00.040] i2c: SDA=1 SCL=1 idle, 4.7k pull-ups fitted
+[00.050] i2c: sensor VDD = 3.30 V

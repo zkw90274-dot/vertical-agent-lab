@@ -1,0 +1,4 @@
+[00.000] boot: firmware v1.0
+[00.010] gpio: PA5 configured as output by app
+[00.020] gpio: PA5 also claimed by TIM2 CH1
+[00.030] gpio: PA5 reads 1.65 V

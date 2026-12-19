@@ -1,0 +1,50 @@
+{"id": "q01", "question": "What is the minimum input voltage of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["3.5"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q02", "question": "What is the maximum input voltage of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["28"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q03", "question": "What is the input voltage range of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["3.5", "28"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q04", "question": "What is the output current of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["3", "output current"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q05", "question": "What is the switching frequency of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["570"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q06", "question": "What package does TPS54331 use?", "type": "answerable", "should_refuse": false, "expected_keywords": ["soic-8"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q07", "question": "What is the junction temperature range of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["150"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q08", "question": "What is the quiescent current of TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["1.5"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q09", "question": "Which pin is BOOT on TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["boot"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q10", "question": "Which pin is VIN on TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["vin"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q11", "question": "Which pin is EN on TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["en"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q12", "question": "Which pin is FB on TPS54331?", "type": "answerable", "should_refuse": false, "expected_keywords": ["fb"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q13", "question": "What inductor value is recommended for a 5-V output?", "type": "answerable", "should_refuse": false, "expected_keywords": ["22"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q14", "question": "What input capacitor value is recommended?", "type": "answerable", "should_refuse": false, "expected_keywords": ["10"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q15", "question": "Where should the exposed pad be connected?", "type": "answerable", "should_refuse": false, "expected_keywords": ["ground"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q16", "question": "How should the feedback trace be routed?", "type": "answerable", "should_refuse": false, "expected_keywords": ["short"], "expected_docs": ["tps54331_datasheet"]}
+{"id": "q17", "question": "What CPU core does STM32F103 use?", "type": "answerable", "should_refuse": false, "expected_keywords": ["cortex-m3"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q18", "question": "What is the maximum clock frequency of STM32F103?", "type": "answerable", "should_refuse": false, "expected_keywords": ["72"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q19", "question": "How much flash memory does STM32F103 have?", "type": "answerable", "should_refuse": false, "expected_keywords": ["64"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q20", "question": "How much SRAM does STM32F103 have?", "type": "answerable", "should_refuse": false, "expected_keywords": ["20"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q21", "question": "What is the ADC resolution of STM32F103?", "type": "answerable", "should_refuse": false, "expected_keywords": ["12"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q22", "question": "How many USARTs does STM32F103 have?", "type": "answerable", "should_refuse": false, "expected_keywords": ["3", "usart"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q23", "question": "What package does STM32F103 use?", "type": "answerable", "should_refuse": false, "expected_keywords": ["lqfp-48"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q24", "question": "What is the operating temperature range of STM32F103?", "type": "answerable", "should_refuse": false, "expected_keywords": ["85"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q25", "question": "What is the maximum baud rate of USART1?", "type": "answerable", "should_refuse": false, "expected_keywords": ["4.5"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q26", "question": "How should UART TX and RX be connected?", "type": "answerable", "should_refuse": false, "expected_keywords": ["tx", "rx"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q27", "question": "What is the ADC conversion rate of STM32F103?", "type": "answerable", "should_refuse": false, "expected_keywords": ["1 msps"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q28", "question": "Which pins does SWD use?", "type": "answerable", "should_refuse": false, "expected_keywords": ["swdio", "swclk"], "expected_docs": ["stm32f103_datasheet"]}
+{"id": "q29", "question": "What causes ERR-042?", "type": "answerable", "should_refuse": false, "expected_keywords": ["err-042"], "expected_docs": ["errata_notes"]}
+{"id": "q30", "question": "How do you troubleshoot ERR-017?", "type": "answerable", "should_refuse": false, "expected_keywords": ["err-017"], "expected_docs": ["errata_notes"]}
+{"id": "q31", "question": "Compare the TPS54331 input voltage range with the STM32F103 operating temperature range.", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["3.5", "28", "85"], "expected_docs": ["tps54331_datasheet", "stm32f103_datasheet"]}
+{"id": "q32", "question": "What packages do TPS54331 and STM32F103 use?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["soic-8", "lqfp-48"], "expected_docs": ["tps54331_datasheet", "stm32f103_datasheet"]}
+{"id": "q33", "question": "What is the TPS54331 quiescent current and the STM32F103 flash size?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["1.5", "64"], "expected_docs": ["tps54331_datasheet", "stm32f103_datasheet"]}
+{"id": "q34", "question": "What is the STM32F103 ADC resolution and the TPS54331 input voltage?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["12", "3.5"], "expected_docs": ["stm32f103_datasheet", "tps54331_datasheet"]}
+{"id": "q35", "question": "What is the ERR-042 fix and the recommended TPS54331 input capacitor?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["ldo", "10"], "expected_docs": ["errata_notes", "tps54331_datasheet"]}
+{"id": "q36", "question": "What is the STM32F103 maximum clock and the TPS54331 switching frequency?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["72", "570"], "expected_docs": ["stm32f103_datasheet", "tps54331_datasheet"]}
+{"id": "q37", "question": "What is the TPS54331 output current and how many USARTs does STM32F103 have?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["output current", "usart"], "expected_docs": ["tps54331_datasheet", "stm32f103_datasheet"]}
+{"id": "q38", "question": "Which pins are used for STM32F103 SWD and which pin is TPS54331 BOOT?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["swdio", "boot"], "expected_docs": ["stm32f103_datasheet", "tps54331_datasheet"]}
+{"id": "q39", "question": "What are the TPS54331 junction temperature and STM32F103 operating temperature?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["150", "85"], "expected_docs": ["tps54331_datasheet", "stm32f103_datasheet"]}
+{"id": "q40", "question": "What is the ERR-017 fix and how should STM32F103 UART TX/RX be connected?", "type": "multi_hop", "should_refuse": false, "expected_keywords": ["baud", "tx"], "expected_docs": ["errata_notes", "stm32f103_datasheet"]}
+{"id": "q41", "question": "What is the price of TPS54331?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q42", "question": "Does STM32F103 support Wi-Fi?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q43", "question": "What Bluetooth version does ESP32 support?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q44", "question": "What is the AEC-Q100 grade of TPS54331?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q45", "question": "What USB version does STM32F103 support?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q46", "question": "What is the DAC resolution of STM32F103?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q47", "question": "What is ERR-099?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q48", "question": "What is the evaluation board part number for TPS54331?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q49", "question": "What is the maximum ambient temperature of TPS54331?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}
+{"id": "q50", "question": "How much flash memory does TPS54331 have?", "type": "unanswerable", "should_refuse": true, "expected_keywords": [], "expected_docs": []}

@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.5
+[00.010] sensor bus: 16 bytes read, all 0xFF
+[00.020] sensor bus: chip select toggled once per byte
+[00.030] sensor bus: MISO idle level = 3.29 V
+[00.040] sensor bus: no device id available in the log

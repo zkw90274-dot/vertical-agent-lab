@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.9
+[00.010] sensor bus: sck idle low, data sampled on rising edge
+[00.020] sensor bus: device samples on falling edge
+[00.030] sensor bus: id register read = 0x9F (expected 0x4F)
+[00.040] sensor bus: 16-bit values are left-shifted by one bit
+[00.050] sensor bus: payload check failures = 14/100

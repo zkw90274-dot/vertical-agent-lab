@@ -1,0 +1,25 @@
+area,artifact,metric,value,status
+RAG 检索,week05/retrieval_eval.md,top-1 准确率,65.0%,sample dataset
+RAG 检索,week05/retrieval_eval.md,top-5 准确率,95.0%,sample dataset
+RAG 检索,week05/retrieval_eval.md,MRR,0.7917,sample dataset
+服务指标,week11/metrics_report.md,请求数,5,sample log
+服务指标,week11/metrics_report.md,成功率,60.0%,sample log
+服务指标,week11/metrics_report.md,错误率,20.0%,sample log
+服务指标,week11/metrics_report.md,P95 延迟,30000.0 ms,sample log
+服务指标,week11/metrics_report.md,平均成本,0.000820 USD,sample log
+Week 6 QA,week06/qa_eval_report.md,总体准确率,86.0%,real run
+Week 6 QA,week06/qa_eval_report.md,可答题准确率,82.5%,real run
+Week 6 QA,week06/qa_eval_report.md,拒答准确率,100.0%,real run
+Week 6 QA,week06/qa_eval_report.md,引用有效率,82.5%,real run
+Week 6 QA,week06/qa_eval_report.md,P95 延迟,4915.0 ms,real run
+Week 7 诊断,week07/diagnosis_eval.md,top-1 准确率,100.0%,real run
+Week 7 诊断,week07/diagnosis_eval.md,top-3 准确率,100.0%,real run
+Week 7 诊断,week07/diagnosis_eval.md,平均步数,3.62,real run
+Week 7 诊断,week07/diagnosis_eval.md,写操作尝试,0,real run
+Week 7 诊断,week07/diagnosis_eval.md,KB 命中率,100.0%,real run
+Week 7 诊断,week07/diagnosis_eval.md,拒答准确率,100.0%,real run
+Week 7 诊断,week07/pass_k.md,pass^k（每次都过） (k=3),95.8%,real run
+Week 7 诊断,week07/pass_k.md,pass@k（至少过一次） (k=3),100.0%,real run
+Week 8 消融,week08/eval_report.md,完整评测结果,已生成,ready
+Week 8 难例集,week08/hard/eval_report.md,完整评测结果,已生成,ready
+Week 10 成本/延迟,week10/cost_latency.csv,完整评测结果,待真实运行,pending

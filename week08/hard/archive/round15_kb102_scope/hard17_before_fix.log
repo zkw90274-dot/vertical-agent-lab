@@ -1,0 +1,6 @@
+[00.000] boot: firmware v2.4
+[00.010] i2c1: peripheral enabled, 100 kHz
+[00.020] i2c1: SCL line reads 0.00 V, SDA reads 3.29 V
+[00.030] gpio: PB6 mode = input, AFR = 0
+[00.040] gpio: PB7 mode = input, AFR = 0
+[00.050] i2c1: start condition never completes

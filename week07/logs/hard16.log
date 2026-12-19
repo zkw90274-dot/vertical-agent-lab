@@ -1,0 +1,5 @@
+[00.000] boot: firmware v2.6
+[00.010] storage: write request at 0x08010000, length 1024
+[00.020] storage: operation returned error
+[00.030] storage: retry 1 failed, retry 2 failed
+[00.040] storage: no status register captured

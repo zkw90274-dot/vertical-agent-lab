@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] i2c: 8 devices on bus, trace length 40 cm
+[00.020] i2c: pull-ups = 4.7 kOhm
+[00.030] i2c: SCL rise time = 2.4 us (spec max 1.0 us at 100 kHz)
+[00.040] i2c: sensor read fails intermittently

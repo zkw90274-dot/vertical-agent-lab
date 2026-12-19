@@ -1,0 +1,6 @@
+# Optional dependency for Week 5 (PDF parsing).
+# The reference implementation uses a local BM25 implementation and an
+# offline hashing embedder, so no vector database is required for the demo.
+# For production, replace them with a real embedding model and a vector store
+# such as Chroma, FAISS, or your managed search service.
+pymupdf>=1.24

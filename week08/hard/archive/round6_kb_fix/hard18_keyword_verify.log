@@ -1,0 +1,20 @@
+[baseline] 1/9 top1=1 top3=1 reason=ok kb=KB-107 | The IWDG (2.0 s timeout) fires during firmware update because the flash sector-7 erase blocks the watchdog fee
+[baseline] 2/9 top1=1 top3=1 reason=ok kb=KB-107 | Flash erase blocks the watchdog feed task for longer than the watchdog timeout, so the IWDG resets the device 
+[baseline] 3/9 top1=1 top3=1 reason=ok kb=KB-107 | The flash sector erase during the firmware update takes 4.2 s, but the independent watchdog (IWDG) timeout is 
+[baseline] 4/9 top1=1 top3=1 reason=ok kb=KB-107 | Watchdog reset during firmware update: the IWDG timeout (2.0 s) is shorter than the flash sector-7 erase time 
+[baseline] 5/9 top1=1 top3=1 reason=ok kb=KB-107 | The flash sector-7 erase blocks the firmware for 4.2 s while the independent watchdog timeout is only 2.0 s. T
+[baseline] 6/9 top1=1 top3=1 reason=ok kb=KB-107 | The IWDG fires because the flash erase runs longer than the watchdog timeout, not because the erase itself fai
+[baseline] 7/9 top1=1 top3=1 reason=ok kb=KB-107 | Flash sector erase (sector 7) took 4.2 s while the independent watchdog timeout is configured to 2.0 s, and th
+[baseline] 8/9 top1=1 top3=1 reason=ok kb=KB-107 | The IWDG reset is caused by the flash sector erase taking longer than the watchdog timeout: the watchdog is co
+[baseline] 9/9 top1=1 top3=1 reason=ok kb=KB-107 | The sector-7 flash erase in the bootloader takes 4.2 s while the independent watchdog timeout is only 2.0 s. B
+== baseline: 9/9 ok, {'ok': 9}
+[improved] 1/9 top1=1 top3=1 reason=ok kb=KB-107 | The firmware-update reboot is an IWDG watchdog reset: the watchdog timeout is 2.0 s (O1 line 2) while the sect
+[improved] 2/9 top1=1 top3=1 reason=ok kb=KB-107 | The sector 7 flash erase runs 4.2 s while the independent watchdog timeout is 2.0 s, and the watchdog feed tas
+[improved] 3/9 top1=1 top3=1 reason=ok kb=KB-107 | The flash sector 7 erase takes 4.2 s, which exceeds the configured 2.0 s independent watchdog timeout. The app
+[improved] 4/9 top1=1 top3=1 reason=ok kb=KB-107 | The sector-7 flash erase occupies 4.2 s while the independent watchdog timeout is 2.0 s, and the app's watchdo
+[improved] 5/9 top1=1 top3=1 reason=ok kb=KB-107 | Flash erase on sector 7 blocks the CPU/task scheduler for 4.2 s (line 4), but the IWDG timeout is only 2.0 s (
+[improved] 6/9 top1=1 top3=1 reason=ok kb=KB-107 | The firmware-update reboot is a watchdog reset, not a flash failure: the IWDG is armed with a 2.0 s timeout (O
+[improved] 7/9 top1=1 top3=1 reason=ok kb=KB-107 | The IWDG reset is caused by the flash erase (sector 7) running longer than the 2.0 s watchdog timeout: the wat
+[improved] 8/9 top1=1 top3=1 reason=ok kb=KB-107 | Flash sector erase ran 4.2 s while the independent watchdog timeout is 2.0 s, and the watchdog feed task was b
+[improved] 9/9 top1=1 top3=1 reason=ok kb=KB-107 | The sector 7 flash erase takes 4.2 s, but the independent watchdog timeout is only 2.0 s and the application f
+== improved: 9/9 ok, {'ok': 9}

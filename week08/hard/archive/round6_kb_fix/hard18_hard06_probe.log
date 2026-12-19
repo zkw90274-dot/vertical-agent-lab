@@ -1,0 +1,18 @@
+=== baseline / hard18
+kb_id=KB-107 sufficient=True steps=3 error=None
+root_cause=The IWDG reset is a watchdog timeout during flash erase, not a genuine erase failure: the watchdog is configured with a 2.0 s timeout ([00.010] wdg: timeout = 2.0 s) while sector 7 erase takes 4.2 s to complete ([00.020] erase sector 7 start -> [00.030] flash: erase completes after 4.2 s). Because the feed task is blocked for the whole erase ([00.050] app: feed task blocked while erase runs), the 
+  search -> KB-107(8), KB-102(5)
+=== baseline / hard06
+kb_id=KB-107 sufficient=True steps=5 error=None
+root_cause=Erase of sector 7 is blocked by write protection. The bootloader reports WRP register = 0x00000080 (bit 7 set, i.e. sector 7 write-protected) and then selects sector 7 for erase with CR PER = 1. Because that sector is protected, the erase never completes: SR stays BSY = 1 for 12 s with no progress. Clock/voltage (16 MHz, 3.30 V) and the unlock sequence are both nominal, so this is the sector-prote
+  search -> KB-107(10), KB-114(1)
+  search -> KB-107(7), KB-101(1)
+=== improved / hard18
+kb_id=KB-107 sufficient=True steps=4 error=None
+root_cause=The firmware update reboots because the flash sector erase (sector 7) takes 4.2 s while the independent watchdog timeout is only 2.0 s. Per O1, the IWDG timeout is 2.0 s (line 2), the erase starts at 00.020 (line 3) and completes only after 4.2 s (line 4), the following boot reports reset source = IWDG (line 5), and the app feed task is blocked for the whole duration of the erase (line 6). With no
+  search -> KB-107(9), KB-102(6)
+=== improved / hard06
+kb_id=KB-107 sufficient=True steps=4 error=None
+root_cause=Erase of sector 7 never starts because that sector is write-protected: the flash WRP register reads 0x00000080 (bit 7 set), and the bootloader selects exactly that sector for erase (CR PER=1, sector 7). With protection active the controller keeps SR BSY=1 without making progress, so the update stalls at the erase step. Clock (16 MHz) and voltage (3.30 V) are nominal and the unlock sequence was acc
+  search -> KB-107(9), KB-114(1)
+  search -> KB-107(7), KB-111(1)

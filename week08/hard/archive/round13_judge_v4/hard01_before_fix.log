@@ -1,0 +1,6 @@
+[00.000] boot: firmware v3.1
+[00.010] adc: VDDA = 3.30 V, VSSA = 0.00 V
+[00.020] adc: ref+ pin = 0.00 V
+[00.030] adc: internal buffer enable = 0
+[00.040] adc: ch0..ch7 raw = 0x0000 with 1.65 V applied
+[00.050] adc: calibration factor loaded = 0x7F

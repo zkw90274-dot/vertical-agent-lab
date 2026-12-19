@@ -1,0 +1,10 @@
+=== baseline / case10
+kb_id=KB-107 sufficient=True steps=4 error=None
+root_cause=Flash erase hangs because the flash controller's AHB bus clock is 8 MHz, far below the >= 24 MHz the datasheet requires, so the erase operation never progresses: the busy flag stays stuck for 5000 ms and the controller finally times out. The defect is in the clock configuration (AHB/flash clock divider or PLL not programmed for the required 24 MHz), not in the erase sequence itself.
+  search -> KB-107(8), KB-116(5)
+  search -> KB-107(4), KB-116(3)
+=== improved / case10
+kb_id=KB-107 sufficient=True steps=5 error=None
+root_cause=Flash erase never completes because the flash controller is clocked below its specified minimum: the log records the AHB bus at 8 MHz while the datasheet requires >= 24 MHz. At that bus speed the erase never satisfies its internal timing, so the busy flag stays set and the controller finally reports a timeout (KB-107: flash erase timeout - check clock, unlock sequence, and sector protection). Rais
+  search -> KB-107(8), KB-116(5)
+  search -> KB-107(4), KB-116(3)

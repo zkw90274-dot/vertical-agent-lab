@@ -1,0 +1,7 @@
+[00.000] boot: firmware v1.0
+[00.010] uart: PA9 idle level = 1
+[00.020] uart: PA10 idle level = 1
+[00.030] uart: 12 bytes queued to peripheral, TC flag set
+[00.040] uart: internal loopback ok (12/12 bytes)
+[00.050] uart: host reports 0 bytes received
+[00.060] uart: host reports its own transmitted bytes echoed back

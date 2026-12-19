@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.0
+[00.010] uart: rx AA 04 01 02 03 00
+[00.020] frame: len=4 cmd=0x01 payload=02 03 sum=0x00
+[00.030] frame: computed sum = 0x06
+[00.040] frame: peer replied NAK x4
+[00.050] frame: retry limit reached

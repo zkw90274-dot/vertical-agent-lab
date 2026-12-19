@@ -1,0 +1,6 @@
+[00.000] boot: firmware v1.0
+[00.010] can: node bit timing = 500 kbit/s
+[00.020] can: bus traffic decoded at 250 kbit/s
+[00.030] can: TEC = 255, REC = 0
+[00.040] can: state -> bus-off
+[00.050] can: termination resistor present = yes

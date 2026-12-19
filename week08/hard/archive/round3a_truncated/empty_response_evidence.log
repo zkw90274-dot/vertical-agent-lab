@@ -1,0 +1,15 @@
+--- improved / hard01
+    sufficient=True kb_id=KB-105 steps=5 error=None
+    ruled_out='VREF not powered'
+    rejections=['INVALID_ARGUMENTS_JSON']
+    root_cause=ADC reference is missing because it was not configured in firmware: the internal reference buffer is disabled (O1 line 4: "internal buffer enable = 0"), so the ref+ pin sits at 0.00 V (O1 line 3) and every channel conver
+--- improved / hard01
+    sufficient=True kb_id=None steps=4 error=llm_error: API returned empty content: [{'index': 0, 'finish_reason': 'length', 'message': {'role': 'assistant', 'content': '', 'reasoning_content': 'KB-105 cause is a disjunction: "VREF not powered or not configured". I need to rule out one branch with evidence.\n\nEvidence: line 2 says VDDA = 3.30 V, VSSA = 0.00 V — the analog supply is fine. Line 3: "ref+ pin = 0.00 V" — external reference pin unpowered. But is it "not powered" or "not configured"? The internal buffer enable = 0 suggests configuration not done. Hmm — 0.00 V on ref
+    ruled_out=None
+    rejections=[]
+    root_cause=
+--- improved / hard01
+    sufficient=True kb_id=None steps=4 error=llm_error: API returned empty content: [{'index': 0, 'finish_reason': 'length', 'message': {'role': 'assistant', 'content': '', 'reasoning_content': 'Now: the log shows VDDA = 3.30 V, VSSA = 0.00 V — so the analog supply is fine (rules out KB-042 3.3V rail droop). ref+ pin = 0.00 V — so VREF+ pin has no voltage, despite the supply being good. Internal buffer enable = 0 — so the internal reference buffer is not enabled.\n\nSo KB-105\'s cause is "VREF not powered or not configured". Which branch does the log rule out? VDDA is 3.30V fin
+    ruled_out=None
+    rejections=[]
+    root_cause=

@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] adc: channel 0 raw = 0
+[00.020] adc: channel 1 raw = 0
+[00.030] adc: net ADC_REF+ = 0.00 V
+[00.040] adc: VDDA = 3.30 V

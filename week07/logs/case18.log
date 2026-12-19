@@ -1,0 +1,5 @@
+[00.000] boot: bootloader v2
+[00.010] image: size = 131072, expected = 131072
+[00.020] image: crc32 stored = 0x1A2B3C4D
+[00.030] image: crc32 computed = 0x9F8E7D6C
+[00.040] image: first mismatch byte = 0x0000

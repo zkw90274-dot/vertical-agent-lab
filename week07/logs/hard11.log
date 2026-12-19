@@ -1,0 +1,6 @@
+[00.000] boot: firmware v2.2
+[00.010] link: 12 messages sent, 12 rejected
+[00.020] link: payload length 4, header length 3
+[00.030] link: our check value = 0x0D (computed over payload only)
+[00.040] link: peer expectation = 0x1A
+[00.050] link: 0x1A equals the check over header plus payload

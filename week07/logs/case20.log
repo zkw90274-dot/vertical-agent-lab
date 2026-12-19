@@ -1,0 +1,4 @@
+[00.000] boot: firmware v1.0
+[00.010] pwm: TIM3 CH1 compare = 500/1000
+[00.020] pwm: TIM3 counter = 0, not advancing
+[00.030] rcc: APB1ENR bit 1 = 0

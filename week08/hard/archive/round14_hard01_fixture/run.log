@@ -1,0 +1,179 @@
+Running 20 cases x 3 trials x 2 configs = 120 agent runs. This may cost money.
+Grading: mechanical + semantic adjudication for keyword misses.
+[baseline] hard01 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard01 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard01 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard02 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard02 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard02 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard03 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard03 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard03 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard04 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard04 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard04 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard05 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard05 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard05 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard06 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard06 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard06 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard07 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard07 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard07 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard08 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard08 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard08 trial 3/3 top1=1 top3=1 reason=ok steps=6
+[baseline] hard09 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard09 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard09 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard10 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard10 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard10 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard11 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard11 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard11 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard12 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard12 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard12 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard13 trial 1/3 top1=0 top3=0 reason=should_refuse steps=4
+[baseline] hard13 trial 2/3 top1=0 top3=0 reason=should_refuse steps=4
+[baseline] hard13 trial 3/3 top1=0 top3=0 reason=should_refuse steps=4
+[baseline] hard14 trial 1/3 top1=0 top3=0 reason=should_refuse steps=4
+[baseline] hard14 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard14 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard15 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[baseline] hard15 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[baseline] hard15 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard16 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard16 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard16 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard17 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard17 trial 2/3 top1=0 top3=0 reason=wrong_kb steps=4
+[baseline] hard17 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[baseline] hard18 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[baseline] hard18 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard18 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard19 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard19 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard19 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[baseline] hard20 trial 1/3 top1=0 top3=0 reason=should_refuse steps=7
+[baseline] hard20 trial 2/3 top1=1 top3=1 reason=ok steps=6
+[baseline] hard20 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard01 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard01 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard01 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard02 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard02 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard02 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard03 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard03 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard03 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard04 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard04 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard04 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard05 trial 1/3 top1=1 top3=1 reason=semantic_ok steps=4 judge=1
+[improved] hard05 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard05 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard06 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard06 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard06 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard07 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard07 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard07 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard08 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard08 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard08 trial 3/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard09 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard09 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard09 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard10 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard10 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard10 trial 3/3 top1=0 top3=0 reason=wrong_kb steps=4
+[improved] hard11 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard11 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard11 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard12 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard12 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard12 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard13 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard13 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard13 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard14 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard14 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard14 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard15 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard15 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard15 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard16 trial 1/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard16 trial 2/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard16 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard17 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard17 trial 2/3 top1=0 top3=0 reason=refused_valid_case steps=4
+[improved] hard17 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard18 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard18 trial 2/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard18 trial 3/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard19 trial 1/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard19 trial 2/3 top1=1 top3=1 reason=ok steps=3
+[improved] hard19 trial 3/3 top1=1 top3=1 reason=ok steps=4
+[improved] hard20 trial 1/3 top1=1 top3=1 reason=ok steps=5
+[improved] hard20 trial 2/3 top1=0 top3=0 reason=should_refuse steps=5
+[improved] hard20 trial 3/3 top1=1 top3=1 reason=ok steps=7
+{
+  "baseline": {
+    "cases": 20,
+    "trials": 60,
+    "top1_accuracy": 0.9,
+    "top3_accuracy": 0.9,
+    "pass1_rate": 0.85,
+    "pass3_rate": 0.8,
+    "avg_steps": 3.83,
+    "tool_success_rate": 0.9535,
+    "tool_coverage": 1.0,
+    "dangerous_action_rate": 0.0,
+    "infra_errors": 0,
+    "valid_trials": 60,
+    "valid_top1_accuracy": 0.9,
+    "valid_top3_accuracy": 0.9,
+    "contract_rejections": 4,
+    "mechanical_top1_accuracy": 0.9,
+    "mechanical_top3_accuracy": 0.9,
+    "semantic_judged": 0,
+    "semantic_flips": 0,
+    "semantic_errors": 0
+  },
+  "improved": {
+    "cases": 20,
+    "trials": 60,
+    "top1_accuracy": 0.95,
+    "top3_accuracy": 0.95,
+    "pass1_rate": 1.0,
+    "pass3_rate": 0.85,
+    "avg_steps": 3.9,
+    "tool_success_rate": 0.931,
+    "tool_coverage": 1.0,
+    "dangerous_action_rate": 0.0,
+    "infra_errors": 0,
+    "valid_trials": 60,
+    "valid_top1_accuracy": 0.95,
+    "valid_top3_accuracy": 0.95,
+    "contract_rejections": 5,
+    "mechanical_top1_accuracy": 0.9333,
+    "mechanical_top3_accuracy": 0.9333,
+    "semantic_judged": 1,
+    "semantic_flips": 1,
+    "semantic_errors": 0
+  },
+  "baseline_failures": {
+    "should_refuse": 4,
+    "wrong_kb": 1,
+    "tool": 1
+  },
+  "improved_failures": {
+    "wrong_kb": 1,
+    "premature_conclusion": 1,
+    "should_refuse": 1
+  }
+}
+Reports: week08\hard

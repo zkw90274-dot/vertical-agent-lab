@@ -1,0 +1,5 @@
+[00.000] boot: firmware v1.0
+[00.010] usb: VBUS = 5.02 V
+[00.020] usb: D+ = 0.00 V, D- = 0.00 V
+[00.030] usb: 48 MHz PHY clock = locked
+[00.040] usb: host issued 0 resets

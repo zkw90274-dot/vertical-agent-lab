@@ -1,0 +1,6 @@
+[00.000] boot: firmware v2.8
+[00.010] bus: 500 kbit/s, sample point 87.5 %
+[00.020] bus: TEC 0 -> 128 -> 256, bus-off entered
+[00.030] bus: measured resistance across the pair = 120 ohm
+[00.040] bus: two ends required, 60 ohm expected
+[00.050] bus: stub length 5 cm

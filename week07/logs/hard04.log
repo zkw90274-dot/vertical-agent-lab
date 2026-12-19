@@ -1,0 +1,6 @@
+[00.000] boot: firmware v4.2
+[00.010] usart1: 921600 8N1, measured bit rate error = 0.08 %
+[00.020] usart1: framing errors = 0, parity errors = 0
+[00.030] usart1: ORE flag = 1, RX FIFO dropped 37 bytes
+[00.040] usart1: one byte every 10.8 us
+[00.050] isr: longest handler = 1.8 ms, interrupts disabled 1.2 ms

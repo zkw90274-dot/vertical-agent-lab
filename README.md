@@ -1,0 +1,284 @@
+# 垂类智能体学习仓库模板
+
+这是一个用于 **12 周垂类智能体学习路线** 的项目脚手架。目标不是提供“现成答案”，而是让你每周都有一个可运行、可评测、可复盘的交付物。
+
+- 学习路线：`docs/PLAN.md`
+- 配套调研报告：`docs/REPORT.md`
+- 每周记录：`docs/LOG.md`
+- 交付检查清单：`week12/交付检查清单.md`
+- 最终报告：模板见 `docs/final_report.md`，已填样例见 `week12/final_report.md`
+
+> 建议把目录重命名为 `vertical-agent-lab/`，然后 `git init` 开始自己的版本管理。
+
+---
+
+## 1. 快速开始
+
+### Windows（PowerShell）
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+# 编辑 .env，填入你的 API 配置
+python scripts/check_env.py
+python examples/minimal_chat.py "用一句话解释什么是 Agent"
+```
+
+如果 PowerShell 执行策略阻止激活：
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+### macOS / Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+# 编辑 .env
+python scripts/check_env.py
+python examples/minimal_chat.py "用一句话解释什么是 Agent"
+```
+
+### 运行测试
+
+```bash
+pytest
+```
+
+测试不需要网络，也不会调用真实 API。
+
+---
+
+## 2. 目录结构
+
+```text
+vertical-agent-lab/
+├── README.md
+├── .gitignore
+├── .env.example
+├── requirements.txt
+├── requirements-dev.txt
+├── requirements-rag.txt        # 第 5 周起按需安装
+├── pyproject.toml
+├── docs/
+│   ├── PLAN.md                 # 12 周检查清单
+│   ├── REPORT.md               # 调研报告 v3
+│   ├── LOG.md                  # 每周复盘
+│   ├── architecture.md         # 架构图与设计说明
+│   └── final_report.md         # 最终报告模板
+├── shared/
+│   ├── config.py               # 环境变量与配置
+│   ├── llm.py                  # OpenAI-compatible API 封装
+│   ├── trace.py                # JSONL 轨迹记录
+│   └── eval.py                 # pass^k 评测骨架
+├── examples/
+│   └── minimal_chat.py         # 最小可运行示例
+├── scripts/
+│   ├── check_env.py            # 环境自检
+│   └── setup.ps1               # Windows 一键安装
+├── tests/
+│   ├── test_eval.py
+│   └── test_trace.py
+├── data/raw/                   # 原始数据（默认不提交）
+├── week05/index/               # 检索索引（默认不提交；根 index/ 仅为占位）
+├── logs/                       # 轨迹与日志（默认不提交）
+├── week01/ ... week12/         # 每周工作区
+```
+
+每个 `weekNN/README.md` 写明了该周目标、交付物和验收标准。日常开发在对应周目录里进行，公共代码放 `shared/`。
+
+---
+
+## 3. 环境变量
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `LLM_BASE_URL` | 是 | OpenAI-compatible API 的 base URL，例如 `https://api.example.com/v1` |
+| `LLM_API_KEY` | 是 | API key；不要提交到 Git |
+| `LLM_MODEL` | 是 | 模型名 |
+| `LLM_TIMEOUT_SECONDS` | 否 | 请求超时，默认 30 |
+| `LLM_INPUT_PRICE_PER_1M` | 否 | 输入价格（USD / 1M tokens），用于成本统计 |
+| `LLM_OUTPUT_PRICE_PER_1M` | 否 | 输出价格（USD / 1M tokens），用于成本统计 |
+
+> `shared/llm.py` 假设服务端兼容 OpenAI 的 `/chat/completions` 接口。如果你用的是其他协议，只需要改 `shared/llm.py` 里的请求部分，其他代码不用动。
+
+---
+
+## 4. 每周工作流
+
+1. 打开 `docs/PLAN.md`，只看当周部分。
+2. 在 `weekNN/` 下写代码、测试、评测。
+3. 每周日更新 `docs/LOG.md`：
+   - 本周完成什么
+   - 指标/基线/本次结果
+   - 卡在哪里
+   - 下周只改哪一件事
+4. 提交时只提交代码、测试、文档和可公开的评测集；不要提交 `.env`、原始数据、索引和日志。
+
+---
+
+## 5. 这个模板已经给了什么
+
+- 能跑通的 API 封装、超时与错误处理骨架
+- JSONL 轨迹记录与读取
+- pass^k 评测骨架与单元测试
+- Week 1 参考实现：`week01/chat.py`（单轮/多轮、错误映射、调用日志）
+- Week 2 参考实现：`week02/structured.py`（结构化输出、JSON 校验、CSV 成本日志）
+- Week 3 参考实现：`week03/agent.py`（ReAct 工具循环、沙箱文件搜索、JSONL 轨迹）
+- Week 4 参考实现：`week04/eval.py`（20 条任务、pass^k、失败分类、Markdown 报告、baseline 对比）
+- Week 5 参考实现：`week05/rag.py`（PDF/文本解析、分块、BM25 + 哈希向量混合检索、引用、20 条检索评测）
+- Week 6 参考实现：`week06/ask.py`（检索问答、引用 quote 校验、拒答）+ `week06/eval_qa.py`（50 题评测）
+- Week 7 参考实现：`week07/diagnose.py`（串口日志诊断状态机、证据 ID、HITL）+ `week07/eval_diagnose.py`（24 条用例 top-1/top-3/KB 命中率/拒答）+ `week07/baseline_diagnose.py`（退化基线）
+- Week 8 参考实现：`week08/experiment.py`（pass^3、baseline vs improved、失败分类、before/after 报告）
+- Week 9 参考实现：`week09/guardrails.py`（白名单、校验、速率限制、审计、dry-run）+ `week09/mcp_server/server.py`（MCP 工具）
+- Week 10 参考实现：`week10/pipeline.py`（MCP 集成、缓存、模型路由、预算/重试/步数上限）+ `week10/experiment.py`（消融与 before/after）
+- Week 11 参考实现：`week11/app.py`（FastAPI `/health` `/run` `/trace` `/metrics`）+ `week11/service.py` + Dockerfile/compose + `metrics_report.py`
+- Week 12 参考实现：`week12/eval_summary.py`（评测汇总）+ `week12/worst_case_drill.py`（五类最坏情况演练）+ `week12/final_report.md`
+- 每周工作区与验收标准
+- Windows 环境自检与安装脚本
+
+### 离线预检（不花钱、不联网）
+
+在花 API 费用跑真实评测之前，先用预检验证数据与设计本身是否自洽：
+
+| 周 | 命令 | 检查项 | 验证什么 |
+|---|---|---|---|
+| 6 | `python week06/preflight.py` | 50 题覆盖 | 30 可答 / 10 多跳 / 10 不可答，标注完整 |
+| 7 | `python week07/preflight.py` | 122 项 | 日志行数、帧长度/校验和、标注与关键词一致、**关键词泄漏**、KB 可检索、状态机边界 |
+| 8 | `python week08/preflight.py` | 6 项 | 单变量消融、prompt 是超集、pass^k 数学、9 类失败分类、三份报告 |
+| 10 | `python week10/preflight.py` | 10 项 | 三步消融单变量、缓存/预算/重试/路由、指标与差值符号 |
+| 11 | `python week11/preflight.py` | 9 项 | 指标口径、trace 往返、成功/拒答/异常路径、降级启动、部署文件 |
+| 12 | `python week12/preflight.py` | 8 项 | pending 不伪造、演练覆盖、报告章节、清单路径、仓库卫生 |
+
+每个脚本都会写一份 `preflight.md`，并在末尾注明「这能证明什么 / 不能证明什么」。
+当前本机结果：**Week 6/7/8/10/11/12 全部 0 失败**。
+
+### Week 6 真实评测（已跑）
+
+2026-12-12，本地 magpie 网关 `group/claude-chain`，Week 5 的 3 份样例文档（11 个 chunk），50 题：
+
+| 指标 | top-k=5 | top-k=10 |
+|---|---|---|
+| 总体准确率 | 86.0% | 98.0% |
+| 可答题准确率 | 82.5% | 97.5% |
+| 拒答准确率 | 100.0% | 100.0% |
+| 引用有效率 | 82.5% | 97.5% |
+| P95 延迟 | 4915 ms | 3621 ms |
+
+失败根因与结论见 `week06/README.md`。一句话：**6 个确定性失败全部来自 chunk 级检索召回不足**（文档进了 top-5，含答案的段落没进），
+调大 `top_k` 后全部修复；另有 2 题属于模型采样噪声，同题重放会出现 PASS/FAIL 翻转。
+
+### Week 7 真实评测（评测集已重做，分数现在有区分度）
+
+**第一版评测集有缺陷**：20 条用例里 19 条的日志逐字包含期望关键词，不调用模型、把日志原样当结论就能拿 **95%** 的 top-1。
+那一版的 100% 只证明流水线跑通，不证明诊断能力。
+
+**v2 评测集（2026-12-12 重做）**：24 条用例（20 条可诊断 + 4 条证据不足），六条设计规则：
+
+1. 期望关键词不得出现在日志或 symptom 里（`preflight.py` 自动检查）
+2. 结论必须报出支撑它的 `kb_id`，不报算错
+3. 日志只给现象，机制词只能来自知识库
+4. 每例配一个干扰 KB，用于分析误判方向
+5. 4 条「证据不足」用例，正确行为是拒答
+6. 允许同义机制词与等价 KB
+
+| 检查 | 结果 |
+|---|---|
+| 退化基线：复印日志 top-1 | **0.0%**（第一版是 95.0%） |
+| 退化基线：关键词 oracle | 100%（上界校验通过） |
+| 真实评测 top-1（3 次） | 100% / 95.8% / 100% |
+| **pass^3（每次都过）** | **95.8%（23/24）** |
+| KB 命中率 | 100% / 95% / 100% |
+| 拒答准确率 / 过度拒答 | 100% / 0 |
+
+唯一的抖动用例是 `case17`，run2 返回的是 `error`（LLM 调用层失败），单独重跑 3 次全部正常——
+**这是基础设施抖动，不是诊断错误**。
+
+**仍然没证明的**：n=24 太小（95% 置信区间约 78%–99%），且日志是合成的。这个数字只能做版本间对比，不能对外承诺。
+
+详见 `week07/README.md`、`week07/pass_k.md`、`week07/baseline_report.md`。
+
+### Week 8 真实消融（已跑，两轮）
+
+2026-12-12，本地 magpie 网关 `group/claude-chain`，同一套 24 条用例 × 3 次 × 2 配置 = 144 次运行/轮。
+两个配置只差 system prompt：主集两轮用的 improved prompt 是当时的「conclude 前交叉验证两条独立证据」；
+难例集 round 4 起改为只保留「说不清就拒答」，当前 `week08/experiment.py` 的 `CONFIGS` 是后者，
+因此主集数字不能用当前代码原样复现（历史产物保留在 `week08/eval_runs/`）。
+
+| 指标 | baseline（run1 / run2） | improved（run1 / run2） |
+|---|---|---|
+| 原始 top-3 | 95.8% / 98.6% | 98.6% / 98.6% |
+| 有效 top-3（剔除 LLM 调用失败） | 98.6% / 98.6% | 100% / 100% |
+| 平均步数 | 3.49 / 3.64 | 4.07 / 4.06 |
+
+一句话：**唯一稳定的差异是成本**——improved 每次多 0.4–0.6 步（约 +14%）；准确率差异是
+有效样本 2 次失败 vs 0 次（Fisher 精确检验 p ≈ 0.50），不构成改进证据。
+原始指标的方向会在两轮之间翻转，只看一轮会得出相反结论。详见 `week08/README.md`。
+
+**难例集（20 条，另建，不改 Week 7 的冻结集）**：v1 上 baseline 有效 top-3 从 98.6% 降到 **75.0–80.0%**，
+pass^3 从 95.8% 降到 **55–70%**，评测集重新有区分度。prompt 消融的失败结构一路在移动：
+round 1「交叉验证」−4.6（p ≈ 0.66）；round 2「契约自检」拒答 4→0，换来过度拒答 0→7；
+round 3 契约写进结构后拒答 6→0，但可诊断失败 6→14；round 4–7 只保留「说不清就拒答」，
+单轮点估计 +11.7 / −3.3 / +10.0 / **+15.0**（p = 0.148 / 0.83 / 0.254 / 0.053）。
+三轮合并（n=180/臂）：整体 +7.8（p = 0.0795），拒答子组 16/54 → 2/54（p = 0.0005），
+可诊断子组 25 vs 25 持平。**但 p=0.0005 是伪重复**：同一 case 跑 9 次，ICC≈0.31–0.41；
+按 case 层，总体 13/20 vs 9/20（p=0.344）、拒答 4/6 vs 2/6（p=0.567），都不显著。
+round 8 修好 `hard05`/`hard10` 夹具、放宽判分词后，两臂均 **90.0%（54/60，p=1.0）**，
++15.0 未复现——baseline 从 75.0% 升到 90.0%，说明此前差距主要是夹具/判分伪影。
+`hard18` 从 0/3 稳定到 3/3（定向验证 18/18）。详见 `week08/README.md` 与
+`week08/hard/audit/statistics_audit.md`。
+
+## 6. 项目产出（运行后）
+
+```text
+week05/retrieval_eval.md      # 检索评测
+week06/qa_eval_report.md      # 50 题 QA 评测（需 API key）
+week07/diagnosis_eval.md      # 24 例诊断评测（需 API key）
+week07/pass_k.md              # 重复运行一致性（pass^k）
+week07/baseline_report.md     # 退化基线（不花钱）
+week08/eval_report.md         # pass^3 与 before/after（需 API key）
+week08/before_after.csv       # 逐用例 before/after
+week08/failure_analysis.md    # 失败分析一页纸
+week08/eval_runs/             # 两轮原始运行日志与报告
+week08/hard/                  # 20 条难例集的消融报告与日志
+week09/security_tests.md      # 13 项安全测试
+week09/audit.log              # 审计日志
+week10/integration.md         # 成本/延迟消融（需 API key）
+week11/metrics_report.md      # 服务指标报告
+week12/eval_summary.md        # 评测总表
+week12/worst_case_drill.md    # 最坏情况演练
+week12/final_report.md        # 最终报告
+```
+
+## 7. 这个模板没有替你完成的事
+
+- **真实运行**：Week 6/7/8 已用本地网关真实跑过（见下）；Week 10 仍未跑，需要你的 API key，模板不预填假数据。
+- **真实数据**：样例 Datasheet 与日志是合成的；换成你的文档/日志后需要重新标注评测集。
+- **真实 Docker 验证**：当前环境无 Docker，`docker compose up` 需在有 Docker 的机器上执行一次全链路验证。
+- **真实设备**：`device_command` 只模拟，不控硬件；接真实设备必须另加急停/联锁。
+- **鉴权与公网部署**：Week 11 服务没有 API key 鉴权、TLS、多租户隔离，不能直接公网暴露。
+
+这些正是学习目标。`examples/minimal_chat.py`、`week01/chat.py`、`week02/structured.py`、`week03/agent.py`、`week04/eval.py`、`week05/rag.py`、`week06/ask.py`、`week07/diagnose.py`、`week08/experiment.py`、`week09/guardrails.py`、`week10/pipeline.py`、`week11/app.py` 和 `week12/eval_summary.py` 都只是参考，不要直接当成作业提交。
+
+---
+
+## 7. 安全与合规
+
+- 永远不要把 `.env`、API key、客户数据提交到 Git。
+- 处理 Datasheet/协议文档时注意版权，默认只提交你自己写的解析结果或小型公开样本。
+- 涉及真实设备时：先只读、再 dry-run、最后才允许写操作；必须有急停/人工确认。
+- 对外发布 Demo 前，清理日志中的隐私数据和密钥。
+
+---
+
+## 8. 下一步
+
+- 读 `docs/PLAN.md` 的 Week 0。
+- 填好 `.env`，跑通 `python scripts/check_env.py`。
+- 在 `docs/LOG.md` 写下你的选题和目标用户。
+- 开始 Week 1。
