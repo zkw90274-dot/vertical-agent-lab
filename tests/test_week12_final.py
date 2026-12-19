@@ -143,6 +143,8 @@ def test_render_drill_report():
     assert "FAIL" in report
 
 
-def test_drill_cli():
-    assert drill_main() == 0
-    assert (ROOT / "week12" / "worst_case_drill.md").exists()
+def test_drill_cli(tmp_path):
+    out = tmp_path / "worst_case_drill.md"
+    assert drill_main(out) == 0
+    assert out.exists()
+    assert "# Week 12 最坏情况演练" in out.read_text(encoding="utf-8")

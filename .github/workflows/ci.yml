@@ -13,6 +13,15 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: >-
+          pip install
+          -r requirements-dev.txt
+          -r requirements-rag.txt
+          -r requirements-mcp.txt
+          -r requirements-web.txt
+      - name: Build Week 5 index
+        run: python week05/ingest.py
+      - name: Verify docs consistency
+        run: python scripts/verify_docs_consistency.py
       - name: Run tests
-        run: pytest
+        run: python -m pytest -q

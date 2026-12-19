@@ -1,0 +1,124 @@
+# 本轮实测验证记录（VERIFICATION）
+
+> 记录日期：2026-12-19
+> 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
+> 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
+> 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
+
+## 1. 环境
+
+| 项 | 实测值 |
+|---|---|
+| 操作系统 | Windows 11 Pro 10.0.26300 |
+| Shell | Git Bash |
+| 系统 `python` | Python 3.14.6（`D:\Path\python\python.exe`） |
+| 本机 3.11 | 未预装（`py -3.11 --version` → `No suitable Python runtime found`） |
+| 项目虚拟环境 | `.venv/`（已被 `.gitignore` 忽略），经 `uv venv --python 3.11 --seed .venv` 创建 → **CPython 3.11.14**（与 CI `python-version: "3.11"`、`pyproject.toml` 的 `requires-python = ">=3.11"` 对齐） |
+| Docker | 未安装：`docker --version` → `bash: line 1: docker: command not found`（exit 127） |
+| `.env` 自检 | `python scripts/check_env.py` → `OK: environment looks ready.`（exit 0，仅校验，不打印值） |
+
+venv 中关键依赖版本（`pip list`）：
+
+- pytest 9.2.0、ruff 0.17.8
+- fastapi 0.168.3、uvicorn 0.58.0、starlette 1.11.1
+- mcp 2.4.0
+- pymupdf 2.3、pymupdf4llm 2.3
+- httpx 0.29.0、python-dotenv 1.2.4、pydantic 2.14.4
+
+## 2. 实际命令与输出摘要
+
+### 2.1 安装四组依赖
+
+```bash
+.venv/Scripts/python.exe -m pip install \
+  -r requirements-dev.txt -r requirements-rag.txt \
+  -r requirements-mcp.txt -r requirements-web.txt
+```
+
+结果：exit 0，全部从 PyPI 正常下载/安装（网络可用，`curl -sI https://pypi.org/simple/pytest/` → HTTP 200）。
+
+### 2.2 构建 Week 5 索引
+
+```bash
+.venv/Scripts/python.exe week05/ingest.py
+```
+
+结果：exit 0
+
+```
+Documents: 3
+  - errata_notes (pages=1, version=unknown)
+  - stm32f103_datasheet (pages=3, version=unknown)
+  - tps54331_datasheet (pages=3, version=unknown)
+Chunks: 11
+Index: D:\Project\agent\cc\vertical-agent-lab-template\week05\index
+Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.json
+```
+
+产物：`week05/index/chunks.jsonl`（4533 B）、`week05/index/manifest.json`（946 B）——均在 `.gitignore` 排除范围内，不进入版本控制。
+
+### 2.3 全量测试（venv）
+
+```bash
+.venv/Scripts/python.exe -m pytest -q
+```
+
+结果：exit 0，**320 passed in 2.66s**（墙钟约 4 s），**0 failed / 0 error / 0 skipped**。
+
+> 说明：本次运行发生在会话 A/B 尚未落盘改动时；A/B 完成后的最终全量复跑由编排者执行（任务书 §5）。
+
+### 2.4 `test_week11_service` 由 skipped 变为 passed
+
+```bash
+.venv/Scripts/python.exe -m pytest -q tests/test_week11_service.py tests/test_week12_final.py -v
+```
+
+结果：**20 passed in 0.56s**（`test_week11_service.py` 10 passed，`test_week12_final.py` 10 passed）。
+
+- 先前 skipped 的原因：`tests/test_week11_service.py:173` 有 `pytest.importorskip("fastapi")`。
+- 安装 `requirements-web.txt`（含 fastapi）后该模块正常收集并全部通过。
+
+### 2.5 测试副作用修复与哈希验证
+
+- 修改 `week12/worst_case_drill.py`：`main(out_path: Path | None = None)`，无参时仍写 `DEFAULT_REPORT`（保持原 CLI 行为）；测试 `test_drill_cli(tmp_path)` 改为写入 `tmp_path`。
+- 受控文件 `week12/worst_case_drill.md` 的 SHA-256（pytest 前 / 后 / 默认 CLI 运行后）：
+
+```
+713d4e85d8628fbe34026dc64b84ab056af001a7b15fc38338c812e67a3c3afc  (三次完全一致)
+```
+
+- `git diff --name-only -- week12/worst_case_drill.md` → 空输出。
+- pytest 前后对全部 336 个受控文件做 `sha256sum` 快照并 `diff`：**IDENTICAL**（无任何受控文件被测试改写）。
+- 默认 CLI 复核：`.venv/Scripts/python.exe week12/worst_case_drill.py` → exit 0，5 个场景全 PASS，生成内容与原有 `week12/worst_case_drill.md` 逐字节相同。
+- 其它测试写盘核查：
+  - 其余写入均落 `tmp_path`（如 `eval_summary`、`audit.log`、各 preflight `--report`）。
+  - `tests/test_week06_preflight.py:122` 会向仓库相对路径写 `week06/_preflight_test.md`，随后 `unlink()`；全量 pytest 后 `git status` 无未跟踪文件。不属会话 C 所有权，未修改，仅记录为残余风险（若测试中断可能残留未跟踪文件）。
+
+### 2.6 CI 静态核对（`.github/workflows/ci.yml`）
+
+步骤顺序：
+
+1. `actions/checkout@v4`
+2. `actions/setup-python@v5`，`python-version: "3.11"`
+3. `pip install -r requirements-dev.txt -r requirements-rag.txt -r requirements-mcp.txt -r requirements-web.txt`
+4. `python week05/ingest.py`
+5. `python scripts/verify_docs_consistency.py`
+6. `python -m pytest -q`
+
+本机按同等命令（venv 内 Python 3.11.14）逐条复跑：第 1–4、6 步均通过。第 5 步当前受阻：`scripts/verify_docs_consistency.py` 由会话 A 新建，截至本记录时文件尚不存在（运行报 `can't open file ... [Errno 2]`, exit 2）；CI 步骤已按要求写入，待会话 A 产出后即可执行。
+
+### 2.7 仓库卫生（G5 相关实测）
+
+- `git check-ignore -q .env && echo OK` → `OK`
+- `git ls-files | grep -Ei '(^|/)\.env$|\.pdf$'` → 无匹配
+- `git log --oneline` → 仅 `bd7505e chore: import vertical-agent-lab-template snapshot as baseline`（本轮提交由编排者统一执行，会话 C 未执行任何 git 写命令）
+- 全量 pytest 后 `git status --short` 仅含会话 C 的 3 个已修改文件，无未跟踪文件。
+
+## 3. blocked / pending 项
+
+| 项 | 状态 | 证据 / 说明 |
+|---|---|---|
+| Docker 容器化实测（任务书 U5） | **blocked** | 本机无 Docker：`docker --version` exit 127 |
+| `python scripts/verify_docs_consistency.py`（G1） | **pending（依赖会话 A）** | 脚本尚未存在，运行 exit 2；CI 步骤已加 |
+| 会话 A/B 完成后的全量 pytest 复跑（G0/G2/G3） | **pending（编排者执行）** | 本记录 320 passed 为 A/B 改动前的实测 |
+| `tests/test_week06_preflight.py` 相对路径临时文件 | 观察项（未改） | 测试内创建并删除，正常结束无残留；不属会话 C 所有权 |

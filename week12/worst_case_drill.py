@@ -243,20 +243,21 @@ def render_report(results: list[DrillResult]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
+def main(out_path: Path | None = None) -> int:
     import tempfile
 
     with tempfile.TemporaryDirectory() as directory:
         results = run_drill(Path(directory))
 
     report = render_report(results)
-    DEFAULT_REPORT.parent.mkdir(parents=True, exist_ok=True)
-    DEFAULT_REPORT.write_text(report, encoding="utf-8")
+    report_path = DEFAULT_REPORT if out_path is None else Path(out_path)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report, encoding="utf-8")
 
     for result in results:
         status = "PASS" if result.passed else "FAIL"
         print(f"[{status}] {result.name}: {result.actual}")
-    print(f"Report: {DEFAULT_REPORT}")
+    print(f"Report: {report_path}")
     return 0 if all(result.passed for result in results) else 1
 
 
