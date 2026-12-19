@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import re
 import sys
 from pathlib import Path
@@ -138,7 +139,159 @@ def _week7_passk_rows(text: str) -> list[dict[str, Any]]:
     return rows
 
 
-def collect(root: str | Path = ROOT) -> list[dict[str, Any]]:
+def _read_json(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _float(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _csv_data_rows(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    try:
+        with path.open(encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if not reader.fieldnames:
+                return []
+            return [
+                row
+                for row in reader
+                if any((value or "").strip() for value in row.values())
+            ]
+    except OSError:
+        return []
+
+
+def week10_eligibility(
+    base: Path,
+    *,
+    allow_zero_cost: bool = False,
+) -> tuple[bool, list[str]]:
+    """Decide whether Week 10 artifacts may flip from pending to ready.
+
+    Having data rows in cost_latency.csv is NOT enough. The experiment must
+    also carry experiment_meta.json with distinct small/large models,
+    non-zero pricing/cost (unless allow_zero_cost), non-zero cache hit rate,
+    and effective routing (both small and large models actually called).
+    """
+    reasons: list[str] = []
+    rows = _csv_data_rows(base / "week10" / "cost_latency.csv")
+    if not rows:
+        return False, ["CSV 无数据行，未真实运行"]
+
+    meta = _read_json(base / "week10" / "experiment_meta.json")
+    if meta is None:
+        return False, ["缺 week10/experiment_meta.json"]
+
+    meta_blockers = [
+        str(item).strip()
+        for item in meta.get("blockers", []) or []
+        if str(item).strip()
+    ]
+    if allow_zero_cost:
+        meta_blockers = [
+            item
+            for item in meta_blockers
+            if "成本" not in item and "单价" not in item
+        ]
+    reasons.extend(meta_blockers)
+
+    models = meta.get("models") or {}
+    small_model = str(models.get("small") or "").strip()
+    large_model = str(models.get("large") or "").strip()
+    if not small_model or not large_model:
+        reasons.append("未配置双模型（small/large 缺失）")
+    elif small_model == large_model or not models.get("distinct", True):
+        reasons.append("未配置两个不同模型（small == large）")
+
+    metrics = meta.get("metrics") or {}
+    pricing = meta.get("pricing") or {}
+    input_price = _float(pricing.get("input_price_per_1m"))
+    output_price = _float(pricing.get("output_price_per_1m"))
+    csv_cost_total = sum(
+        _float(row.get("baseline_cost_usd"))
+        + _float(row.get("optimized_cost_usd"))
+        for row in rows
+    )
+    meta_avg_costs = [
+        _float(item.get("avg_cost_usd"))
+        for item in metrics.values()
+        if isinstance(item, dict)
+    ]
+    if not allow_zero_cost:
+        if input_price <= 0 and output_price <= 0:
+            reasons.append("单价为 0（成本恒为 0）")
+        elif input_price <= 0 or output_price <= 0:
+            reasons.append("输入或输出单价为 0（成本估算不完整）")
+        if csv_cost_total <= 0:
+            reasons.append("平均成本为 0（CSV 成本列全为 0）")
+        if meta_avg_costs and not any(cost > 0 for cost in meta_avg_costs):
+            reasons.append("平均成本为 0（experiment_meta 所有配置均为 0）")
+
+    cache = meta.get("cache") or {}
+    cache_hit_rate = _float(cache.get("cache_hit_rate"))
+    cache_metrics = metrics.get("cache") if isinstance(metrics, dict) else None
+    metric_hit_rate = (
+        _float(cache_metrics.get("cache_hit_rate"))
+        if isinstance(cache_metrics, dict)
+        else 0.0
+    )
+    if cache_hit_rate <= 0 or metric_hit_rate <= 0:
+        reasons.append("缓存命中率为 0 或缺失")
+
+    routing = meta.get("routing") or {}
+    small_calls = int(_float(routing.get("small_model_calls")))
+    large_calls = int(_float(routing.get("large_model_calls")))
+    routing_metrics = (
+        metrics.get("cache+route") if isinstance(metrics, dict) else None
+    )
+    route_model_calls = (
+        routing_metrics.get("model_calls", {})
+        if isinstance(routing_metrics, dict)
+        else {}
+    )
+    metrics_show_both = (
+        isinstance(route_model_calls, dict)
+        and bool(small_model)
+        and bool(large_model)
+        and int(_float(route_model_calls.get(small_model))) > 0
+        and int(_float(route_model_calls.get(large_model))) > 0
+    )
+    if (
+        not routing.get("effective")
+        or small_calls <= 0
+        or large_calls <= 0
+        or not metrics_show_both
+    ):
+        reasons.append("模型路由未生效（未同时调用 small 与 large 模型）")
+
+    if (
+        meta.get("qualified") is False
+        and not reasons
+        and not allow_zero_cost
+    ):
+        reasons.append("experiment_meta.qualified=false")
+
+    unique_reasons = list(dict.fromkeys(reasons))
+    return not unique_reasons, unique_reasons
+
+
+def collect(
+    root: str | Path = ROOT,
+    *,
+    allow_zero_cost: bool = False,
+) -> list[dict[str, Any]]:
     base = Path(root)
     rows: list[dict[str, Any]] = []
     rows.extend(
@@ -167,22 +320,26 @@ def collect(root: str | Path = ROOT) -> list[dict[str, Any]]:
     for area, relative in pending:
         path = base / relative
         ready = False
-        if path.exists():
-            text = path.read_text(encoding="utf-8").strip()
-            # Week 10 CSV: header only means not run yet.
-            if relative.endswith(".csv"):
-                ready = len(text.splitlines()) > 1
-            else:
-                ready = bool(text)
+        reason = ""
+        if relative == "week10/cost_latency.csv":
+            ready, reasons = week10_eligibility(
+                base, allow_zero_cost=allow_zero_cost
+            )
+            reason = "；".join(reasons)
+        elif path.exists():
+            ready = bool(path.read_text(encoding="utf-8").strip())
         # Already reported row-by-row above; do not repeat the same artifact.
         if ready and any(row["artifact"] == relative for row in rows):
             continue
+        value = "已生成" if ready else "待真实运行"
+        if not ready and reason:
+            value = f"待真实运行（{reason}）"
         rows.append(
             {
                 "area": area,
                 "artifact": relative,
                 "metric": "完整评测结果",
-                "value": "已生成" if ready else "待真实运行",
+                "value": value,
                 "status": "ready" if ready else "pending",
             }
         )
@@ -247,8 +404,10 @@ def render_markdown(rows: list[dict[str, Any]]) -> str:
         "round 16 case 层 2/20 vs 2/20（McNemar p=1.0）；"
         "round 17 case 层 3/20 vs 2/20（McNemar p=1.0）。"
         "见 `week08/hard/audit/statistics_audit.md` 与 `kb107_hard06_fix.md`。",
-        "> Week 10 未跑：不是缺 API key，而是单价为 0、small/large 未配置、10 题全 simple、"
-        "cache 0 命中、full 多变量；先解决 `week10/README.md` 的阻塞点。",
+        "> Week 10 保持 pending：真实运行尚未完成（前置条件见 `week10/README.md` 的 U2："
+        "两个不同模型、真实非零输入/输出单价）。即使 `week10/cost_latency.csv` 有数据行，"
+        "若缺少 `week10/experiment_meta.json`、单价或平均成本为 0、缓存命中率为 0、"
+        "模型路由未同时调用 small/large，`week12/eval_summary.py` 仍判 pending。",
         "",
     ]
     return "\n".join(lines)
@@ -268,6 +427,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="Collect Week 5-11 evaluation artifacts."
     )
     parser.add_argument("--out", default=str(DEFAULT_OUT))
+    parser.add_argument(
+        "--allow-zero-cost",
+        action="store_true",
+        help="Allow zero-cost Week 10 data to count as ready (off by default).",
+    )
     parser.add_argument("--dry-run", action="store_true")
     return parser
 
@@ -275,7 +439,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    rows = collect(ROOT)
+    rows = collect(ROOT, allow_zero_cost=args.allow_zero_cost)
     if args.dry_run:
         for row in rows:
             print(

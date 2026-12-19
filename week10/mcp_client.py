@@ -3,6 +3,13 @@
 This is intentionally small: newline-delimited JSON-RPC, one reader thread,
 request/response matching by id. It is enough to call tools/list and
 tools/call from the Week 10 pipeline.
+
+Protocol note (D8): this client implements the legacy 2024-11-05 MCP
+handshake (`initialize` request, then the initialized notification, before
+tools/list and tools/call). The v4 report §4.5 points out that the current
+2026-07-28 revision has removed this `initialize` handshake; migrating the
+client is scheduled for the next round and is intentionally NOT attempted
+here (no first-hand check of the new specification yet).
 """
 
 from __future__ import annotations

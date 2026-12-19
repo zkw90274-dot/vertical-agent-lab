@@ -2,13 +2,16 @@
 
 Checks:
 1. Each step changes only the documented dimensions.
-2. The "full" config moves every optimization in the right direction.
-3. Cache actually avoids a second tool call.
+2. The last config moves every optimization in the right direction.
+3. Cache actually avoids a second tool call across cold/hot repeats.
 4. Budget cap stops spending.
 5. Retry recovers from one transient tool failure.
 6. Routing sends simple/complex questions to different models.
-7. Metrics math (accuracy, p95, cache hit rate) is correct.
+7. Metrics math (accuracy, mean/median/bootstrapped CI, cache hit/miss,
+   p95 kept only for reference) is correct.
 8. before/after rows compute signed deltas.
+9. The question set contains both simple and complex questions so the
+   routing arm is testable.
 
 Run:
     python week10/preflight.py
@@ -36,6 +39,7 @@ from week10.pipeline import (  # noqa: E402
     before_after_rows,
     evaluate,
     is_simple_question,
+    load_questions,
 )
 
 DEFAULT_REPORT = ROOT / "week10" / "preflight.md"
@@ -101,35 +105,21 @@ def _changed(a: PipelineConfig, b: PipelineConfig) -> set[str]:
 
 
 def check_step_changes() -> list[Check]:
-    baseline, cache, route, full = CONFIGS
     checks = []
-
-    expected = [
-        ("baseline->cache", baseline, cache, {"use_cache"}),
-        (
-            "cache->cache+route",
-            cache,
-            route,
-            {"route_small_model"},
-        ),
-        (
-            "cache+route->full",
-            route,
-            full,
-            {
-                "context_top_k",
-                "context_char_limit",
-                "max_budget_usd",
-                "max_retries",
-                "max_tool_calls",
-            },
-        ),
+    expected_diffs = [
+        {"use_cache"},
+        {"route_small_model"},
+        {"context_top_k", "context_char_limit"},
+        {"max_budget_usd", "max_retries", "max_tool_calls"},
     ]
-    for name, before, after, want in expected:
+    for index in range(1, len(CONFIGS)):
+        before = CONFIGS[index - 1]
+        after = CONFIGS[index]
+        want = expected_diffs[index - 1] if index - 1 < len(expected_diffs) else set()
         got = _changed(before, after)
         checks.append(
             Check(
-                f"ablation:{name}",
+                f"ablation:{before.name}->{after.name}",
                 got == want,
                 f"expected {sorted(want)}, got {sorted(got)}",
             )
@@ -138,7 +128,8 @@ def check_step_changes() -> list[Check]:
 
 
 def check_optimization_direction() -> Check:
-    baseline, _, _, full = CONFIGS
+    baseline = CONFIGS[0]
+    full = CONFIGS[-1]
     problems = []
     if full.context_top_k > baseline.context_top_k:
         problems.append("context_top_k increased")
@@ -166,16 +157,44 @@ def check_cache() -> Check:
         FakeLLM(),
         PipelineConfig(name="cache", use_cache=True),
     )
-    first = pipeline.run("q1", "What is the input voltage?", ["3.5"])
-    second = pipeline.run("q2", "What is the input voltage?", ["3.5"])
+    results = pipeline.run_batch(
+        [
+            {
+                "id": "q1",
+                "question": "What is the input voltage?",
+                "expected_keywords": ["3.5"],
+            }
+        ],
+        repeats=2,
+    )
 
-    if first.error or second.error:
-        return Check("cache", False, f"errors: {first.error}, {second.error}")
+    errors = [result.error for result in results if result.error]
+    if errors:
+        return Check("cache", False, f"errors: {errors}")
     if tool.calls != 1:
         return Check("cache", False, f"tool calls={tool.calls}, expected 1")
-    if not second.cache_hit:
-        return Check("cache", False, "second run not marked cache_hit")
-    return Check("cache", True, "1 tool call, second hit cache")
+    if results[0].cache_hit or not results[1].cache_hit:
+        return Check(
+            "cache",
+            False,
+            f"repeat hits={[r.cache_hit for r in results]}, expected [False, True]",
+        )
+    metrics = evaluate(results)
+    if metrics.get("cache_hit_rate") != 0.5:
+        return Check(
+            "cache",
+            False,
+            f"cache_hit_rate={metrics.get('cache_hit_rate')}, expected 0.5",
+        )
+    if metrics.get("cache_hit_avg_tool_latency_ms", 0.0) > metrics.get(
+        "cache_miss_avg_tool_latency_ms", 0.0
+    ):
+        return Check("cache", False, "hit tool latency exceeds miss latency")
+    return Check(
+        "cache",
+        True,
+        "1 tool call for 2 runs (cold miss + hot hit), hit rate 50%",
+    )
 
 
 def check_budget() -> Check:
@@ -258,17 +277,44 @@ def check_metrics_math() -> Check:
     metrics = evaluate(results)
 
     problems = []
-    if metrics["accuracy"] != 1.0:
-        problems.append(f"accuracy={metrics['accuracy']}")
-    if metrics["avg_cost_usd"] != 0.002:
-        problems.append(f"avg_cost={metrics['avg_cost_usd']}")
-    if metrics["p95_latency_ms"] != 20.0:
-        problems.append(f"p95={metrics['p95_latency_ms']}")
-    if metrics["cache_hit_rate"] != 0.5:
-        problems.append(f"cache_hit_rate={metrics['cache_hit_rate']}")
+    if metrics.get("accuracy") != 1.0:
+        problems.append(f"accuracy={metrics.get('accuracy')}")
+    if metrics.get("avg_cost_usd") != 0.002:
+        problems.append(f"avg_cost={metrics.get('avg_cost_usd')}")
+    if metrics.get("avg_latency_ms") != 15.0:
+        problems.append(f"avg_latency={metrics.get('avg_latency_ms')}")
+    if metrics.get("median_latency_ms") != 15.0:
+        problems.append(f"median_latency={metrics.get('median_latency_ms')}")
+    ci = metrics.get("latency_ci95_ms")
+    mean_latency = metrics.get("avg_latency_ms")
+    if (
+        not isinstance(ci, list)
+        or len(ci) != 2
+        or mean_latency is None
+        or not (ci[0] <= mean_latency <= ci[1])
+    ):
+        problems.append(f"latency_ci95={ci}")
+    if metrics.get("p95_latency_ms") != 20.0:
+        problems.append(f"p95={metrics.get('p95_latency_ms')}")
+    if metrics.get("cache_hit_rate") != 0.5:
+        problems.append(f"cache_hit_rate={metrics.get('cache_hit_rate')}")
+    if metrics.get("cache_hit_avg_tool_latency_ms") != 2.0:
+        problems.append(
+            "cache_hit_tool="
+            f"{metrics.get('cache_hit_avg_tool_latency_ms')}"
+        )
+    if metrics.get("cache_miss_avg_tool_latency_ms") != 1.0:
+        problems.append(
+            "cache_miss_tool="
+            f"{metrics.get('cache_miss_avg_tool_latency_ms')}"
+        )
     if problems:
         return Check("metrics-math", False, "; ".join(problems))
-    return Check("metrics-math", True, "accuracy/cost/p95/cache correct")
+    return Check(
+        "metrics-math",
+        True,
+        "accuracy/cost/mean/median/ci/p95/cache correct",
+    )
 
 
 def check_before_after() -> Check:
@@ -290,6 +336,28 @@ def check_before_after() -> Check:
     return Check("before-after", True, "signed deltas correct")
 
 
+def check_question_mix(
+    questions: list[dict[str, Any]] | None = None,
+) -> Check:
+    loaded = load_questions() if questions is None else questions
+    simple = sum(
+        1 for question in loaded
+        if is_simple_question(question["question"])
+    )
+    complex_count = len(loaded) - simple
+    if simple == 0 or complex_count == 0:
+        return Check(
+            "question-mix",
+            False,
+            f"simple={simple}, complex={complex_count} (both must be > 0)",
+        )
+    return Check(
+        "question-mix",
+        True,
+        f"simple={simple}, complex={complex_count}",
+    )
+
+
 def run_preflight() -> tuple[list[Check], dict[str, Any]]:
     checks = check_step_changes()
     checks += [
@@ -300,6 +368,7 @@ def run_preflight() -> tuple[list[Check], dict[str, Any]]:
         check_routing(),
         check_metrics_math(),
         check_before_after(),
+        check_question_mix(),
     ]
     metrics = {
         "checks": len(checks),
@@ -314,7 +383,7 @@ def render(checks: list[Check], metrics: dict[str, Any]) -> str:
     lines = [
         "# Week 10 预检报告（无 LLM）",
         "",
-        "> 本报告只验证消融设计与管线逻辑，**不是** 40 次真实运行的成本/延迟结果。",
+        "> 本报告只验证消融设计与管线逻辑，**不是** 真实运行（调用模型）的成本/延迟结果。",
         "",
         f"- 配置：{', '.join(metrics['configs'])}",
         f"- 检查项：{metrics['checks']}",
@@ -339,11 +408,13 @@ def render(checks: list[Check], metrics: dict[str, Any]) -> str:
         "**能证明**：",
         "",
         "- 每一步消融只改了声明的维度，结果可归因。",
-        "- 缓存、预算、重试、路由、指标、before/after 的计算逻辑正确。",
+        "- 缓存冷/热重复可命中，预算、重试、路由、指标、before/after 的计算逻辑正确。",
+        "- 问题集同时包含 simple 与 complex 题，路由分支可被触发。",
         "",
         "**不能证明**：",
         "",
         "- 成本或延迟真的下降 20%（需要真实 API 与真实模型单价）。",
+        "- 少量样本下延迟差异统计显著（报告改用中位数/均值 + bootstrap 区间，并注明所需样本量）。",
         "- 路由启发式在真实问题上足够准（需要真实问题集）。",
         "- 缩短上下文不会损失准确率（需要真实评测）。",
         "",

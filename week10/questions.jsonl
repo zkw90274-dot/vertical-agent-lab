@@ -8,3 +8,5 @@
 {"id": "q08", "question": "What is the quiescent current of TPS54331?", "expected_keywords": ["1.5"]}
 {"id": "q09", "question": "Which pin is BOOT on TPS54331?", "expected_keywords": ["boot"]}
 {"id": "q10", "question": "Which pin is VIN on TPS54331?", "expected_keywords": ["vin"]}
+{"id": "q11", "question": "Compare the package types and operating temperature ranges of the TPS54331 and STM32F103.", "expected_keywords": ["soic-8", "lqfp-48", "85"]}
+{"id": "q12", "question": "Why does the errata mention a 3.3-V rail droop at startup, and which component should be checked?", "expected_keywords": ["3.3", "capacitor"]}
