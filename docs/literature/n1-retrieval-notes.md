@@ -3,7 +3,7 @@
 > 范围：只针对 `real_datasheet_qa` 已确认的失败点做有边界的文献检索与笔记；不改代码、题库、评分口径。
 > 配对文件：`docs/literature/n1-preregistration.md`（H1/H2 预注册；结果见其 §6）。
 >
-> **后续结果（2026-12-20）**：H1 门禁失败（未调用 LLM，代码已回退）；H2 通过；H3 按预注册判为未通过（部分达成，主指标 2 未达阈值）。详见 `n1-preregistration.md` §6 与 `n1-preregistration-h3.md` §7。
+> **后续结果（2026-12-20）**：H1 门禁失败（未调用 LLM，代码已回退）；H2 通过；H3 按预注册判为未通过（部分达成，主指标 2 未达阈值）；R10 缺口检索见 `n1-gap-research.md`，H4 门禁未过（代码已恢复），H5/H6 未通过（部分通过）但经用户决定保留，当前默认见 `experiments/h6_max_tokens/report.md` 与 `n1-preregistration-h5.md` / `n1-preregistration-h6.md` §7。详见 `n1-preregistration.md` §6 与 `n1-preregistration-h3.md` §7。
 
 ## 0. 检索与核实说明
 

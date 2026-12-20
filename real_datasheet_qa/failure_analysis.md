@@ -1,4 +1,4 @@
-> 说明（2026-12-20 补充）：本文件分析的是 **H2/H3 之前的原始基线运行**（42/90）。当前默认流程结果见 `experiments/h3_entity_routing/report.md`、`experiments/h3_entity_routing/README.md` 与 `docs/literature/n1-preregistration-h3.md` §7；文末「H3 之后剩余失败概览」为补充，原分析未改写。
+> 说明（2026-12-20 补充）：本文件正文分析的是 **H2/H3 之前的原始基线运行**（42/90）。当前默认流程（H2+H3+H5+H6 之后）结果见 `experiments/h6_max_tokens/report.md` 与 `docs/literature/n1-preregistration-h6.md` §7；H3 之后结果见 `experiments/h3_entity_routing/report.md` 与 `docs/literature/n1-preregistration-h3.md` §7。文末「H3 之后剩余失败概览」「H6 之后剩余失败概览」为补充，原分析未改写。
 
 以下分析基于 `eval_results.jsonl`（最终一次真实全量运行，模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`，temperature=0）逐题复核整理，数字与 `report.md` 一致。
 
@@ -76,3 +76,15 @@
 - 模型调用失败 2/120（1.67%）：q079、q085（HTTP 502 empty reply，均为 table_timing）。
 - 分类型过度拒答：simple 4/50、multi_hop 11/20、table_timing 2/20。
 - 引用被拒 1 条：q063 S1（`Accumulated jitter on 56 cycles(4) - - ±0.25(2) - ns` 非所引页原文连续子串，该题仍判正确）。
+
+### 附：H6 之后剩余失败概览（2026-12-20）
+
+基于 `experiments/h6_max_tokens/eval_results.jsonl`（120 题全量，有效运行、退出码 0）与 `docs/literature/n1-preregistration-h6.md` §7，仅记录已核实数字：
+
+- 总览：可答题准确率 62/90（68.9%）；不可答拒答 30/30；引用有效率 93/95（97.89%，被拒 2 条：q054 S2、q063 S1）；解析失败 0；模型调用失败 1/120（q085，0.83%）。
+- 剩余可答失败 28 题 = 过度拒答 19 + 未拒答但缺关键词 8 + 模型错误 1：
+  - 过度拒答 19：simple 4（q012、q014、q028、q046）/ multi_hop 11（q052、q053、q058、q061、q064、q065、q066、q067、q068、q069、q070）/ table_timing 4（q079、q084、q086、q090）。
+  - 未拒答但缺关键词 8：simple 3（q013 缺 `1.02W`、q016 缺 `L 2.2 µH`、q043 缺 `200mA`）/ multi_hop 5（q054 缺 `001000, AD0`；q055 缺 `1.19V, MIC1P, MIC1N`；q056 缺 `ADC High Pass Filter`；q057 缺 `MAG_OFFY_[7:0], Default value: 00000000, 20 1000 ns`；q060 缺 `VIN = 36V`）。
+  - 模型错误 1：q085（table_timing，模型调用失败，`tRECHG, 200` 未命中）。
+- 被拒引用 2 条：q054 S2（ES8316.pdf p.6）与 q063 S1（STM32WB.pdf p.128），均为所引页原文非连续子串。
+- 分类型准确率：simple 43/50（86.0%）、multi_hop 4/20（20.0%）、table_timing 15/20（75.0%）。

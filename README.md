@@ -30,7 +30,7 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 基于本地 30 份真实电子元器件数据手册（MCU / 传感器 / 电源 / 音频 / 接口显示 / 电机驱动）的检索 + 引用校验问答评测。PDF 不进入仓库，只提交 `manifest.json`（文件名/sha256/页数）与带页码的短引用；派生索引写到被忽略的 `index/real_datasheet/`。详见 [`real_datasheet_qa/README.md`](real_datasheet_qa/README.md)。
 
-当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索，2026-12-20 全量 120 题）：可答题准确率 **53/90（58.9%）**、过度拒答 **18.9%（17/90）**、不可答拒答 **100%（30/30）**、引用有效率 **99.0%（95/96）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H2 通过、H3 未通过（部分达成，主指标 2 未达阈值）。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-retrieval-notes.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h3_entity_routing/README.md)。
+当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。
 
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
@@ -86,7 +86,7 @@ pytest
 
 - `requirements-all.txt`：核心 + 四组可选依赖（dev / rag / mcp / web）的合并入口；
 - `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（60 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-20，H2+H3 之后）：共 420 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi）→ **419 passed, 1 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有 Web 用例）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ **420 passed**。本轮未重跑全新 venv / CI；
+- 测试状态（2026-12-20，H2+H3+H5+H6 之后）：共 420 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi）→ **419 passed, 1 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有 Web 用例）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ **420 passed**。本轮未重跑全新 venv / CI；
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---
@@ -112,7 +112,7 @@ vertical-agent-lab/
 │   ├── LOG.md                  # 每周复盘
 │   ├── architecture.md         # 架构图与设计说明
 │   ├── final_report.md         # 最终报告模板
-│   └── literature/             # N1 文献笔记与预注册（H1/H2/H3）
+│   └── literature/             # N1 文献笔记、缺口检索与预注册（H1–H6）
 ├── real_datasheet_qa/          # 真实数据手册问答（experiments/ 为 N1 实验产物）
 ├── shared/
 │   ├── config.py               # 环境变量与配置

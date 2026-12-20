@@ -396,6 +396,37 @@
 
 ---
 
+## 追加记录：R10 GitHub/论文缺口检索 + H4/H5/H6 预注册实验（2026-12-20，AI 协作）
+
+> 逐周记录之外的单次工作追加；AI 协作，时间花费未记录（非个人工时）。
+
+### 实际完成
+- 缺口检索：GitHub 项目 10 个经 API 核实（IRCoT、Self-Ask、LlamaIndex、RAG_Techniques、RAGAS、DeepEval、Instructor、json_repair、ALCE、Self-RAG；另排除 Haystack/RAGFlow）+ 论文 10 篇经 arXiv/ACL 核实（Least-to-Most、Decomposed Prompting、Adaptive-RAG、Self-RAG、CoRAG、Query2Doc、ALCE、Attributed QA、CoVe、Plan-and-Solve）→ `docs/literature/n1-gap-research.md`（含 H4/H5 草案）
+- 预注册：H4（multi_hop 按文档子查询检索）→ `docs/literature/n1-preregistration-h4.md`；H5（有依据的答案格式）→ `docs/literature/n1-preregistration-h5.md`；H6（`max_tokens` 3000→4096）→ `docs/literature/n1-preregistration-h6.md`
+- 代码：H5 提示词（`ask.py::build_messages` 追加第 5–9 条）+ H6 两处 `max_tokens=4096` 默认值保留在工作区（`ask.py` sha256 `0805a8d0…`）；H4 门禁未过后 `ask.py`/`retriever.py` 已恢复；H2/H3 未改
+- 实验产物：`real_datasheet_qa/experiments/h4_subquery/`、`h5_grounded_format/`、`h6_max_tokens/`
+
+### 评测/测试结果
+- H4 门禁未过：20 道 multi_hop、20 次拆解 LLM（成本 $0.003223、墙钟 37.3 s、平均拆解延迟 1832.5 ms）；拆解回退 1/20、`full_hit@5` 11/20 < 12、gold-quote 2/2 9/20 < 11、原 `full_hit@5=1` 的 8 题跌回 1 题（q061）、非 multi 100/100 与 H3/H5 一致；按协议未跑全量、未调参
+- H5 全量 120 题：准确率 58/90（64.4%）、12 道目标题转对 6/12、过度拒答 17/90、不可答拒答 30/30、引用 91/92（98.91%，被拒 1 条 q063 S1）；解析失败 1（q060）+ 模型调用失败 4（q053/q059/q065/q085）= 5/120 > 3/120 护栏未过 → 预注册判定 **未通过（部分通过）**；用户决定保留
+- H6 全量 120 题（120/120，退出码 0，墙钟 414.0 s，成本 $0.06588）：准确率 62/90（68.9%）、解析失败+模型调用失败 1/120（仅 q085）、不可答拒答 30/30、simple 43/50、multi_hop 4/20、table_timing 15/20；过度拒答 19/90 > 17 与引用有效 93/95（97.89%，被拒 2 条：q054 S2、q063 S1）两护栏未过 → 预注册判定 **未通过（部分通过）**；用户决定保留
+- 累计（同一 120 题，探索性）：原始基线 42/90（46.7%）→ H2 43/90 → H3 53/90（58.9%）→ H5 58/90（64.4%）→ H6 62/90（68.9%）
+- 测试：`python -m pytest -q`（系统 Python 3.14）→ 419 passed, 1 skipped；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ 420 passed；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例
+- `python scripts/verify_docs_consistency.py` → 14/14 PASS
+
+### 卡点与未完成
+- multi_hop 仍弱：4/20（20.0%），过度拒答 11/20；H4 子查询方案未达门禁（`full_hit@5` 11/20 < 12）
+- H6 较 H5：过度拒答 17→19/90、引用有效率 98.91%→97.89%（被拒 1→2 条）略退；解析失败+模型调用失败 5→1
+- 同一 120 题上多次尝试（H1/H2/H3/H4 门禁/H5/H6），为探索性分析；multi_hop 仅 n=20，不外推
+- 用户决定保留 H5 提示词与 H6 `max_tokens=4096`；基线产物不覆盖
+
+### 时间花费
+- 未记录
+
+**结论**：已完成并同步文档（见 `docs/VERIFICATION.md` §13）
+
+---
+
 ## 里程碑记录
 
 | 里程碑 | 日期 | 结果 | 链接/证据 |

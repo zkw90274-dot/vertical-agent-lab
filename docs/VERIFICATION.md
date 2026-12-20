@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-20 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验）为准。
+> 说明（2026-12-20 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6）为准。
 
 ## 1. 环境
 
@@ -253,3 +253,22 @@ Manifest: week05/index/manifest.json
 | 产物路径 | `docs/literature/`（3 份）；`real_datasheet_qa/experiments/{h1_quota,h2_unicode,h3_entity_routing}/`；`tests/test_locate_quote.py`、`tests/test_retriever_routing.py`（12 项） |
 | 文档同步 | `real_datasheet_qa/README.md`、根 `README.md`、`docs/LOG.md`、`real_datasheet_qa/failure_analysis.md`、`docs/literature/n1-retrieval-notes.md`、本文件 §12 |
 | 提交 | `2bbbb35` feat(n1)（代码/测试/实验产物/文献笔记）；本文件及 README/LOG 等随文档同步提交 |
+
+---
+
+## 13. 第十轮复核（会话 R10：GitHub+论文缺口检索，H4/H5/H6 预注册实验，2026-12-20）
+
+> 约束：只同步文档；未改代码、测试、题库或实验产物；未执行 git 写操作；未读取 `.env`。
+
+| 项 | 结果 |
+|---|---|
+| 缺口检索 | GitHub 项目 10 个经 API 核实（IRCoT、Self-Ask、LlamaIndex、RAG_Techniques、RAGAS、DeepEval、Instructor、json_repair、ALCE、Self-RAG；另排除 Haystack/RAGFlow）；论文 10 篇经 arXiv/ACL 核实（Least-to-Most、Decomposed Prompting、Adaptive-RAG、Self-RAG、CoRAG、Query2Doc、ALCE、Attributed QA、CoVe、Plan-and-Solve）。笔记 `docs/literature/n1-gap-research.md`（含 H4/H5 草案） |
+| H4（multi_hop 按文档子查询检索） | 门禁（20 道 multi_hop，20 次拆解 LLM，成本 $0.003223，墙钟 37.3 s，平均拆解延迟 1832.5 ms）**未通过**：拆解回退 1/20（q059 模型只返 D1；通过）、`multi_hop full_hit@5` **11/20 < 12** 未过（基线 8/20）、gold-quote 2/2 **9/20 < 11** 未过（基线 7/20）、原 `full_hit@5=1` 的 8 题跌回 1 题（q061；通过）、非 multi 100 题检索与 H3/H5 逐题一致（通过）。按协议未跑全量、未调参；`ask.py`/`retriever.py` 已恢复为 `61531b42…`/`7d45e929…`，测试已撤回。产物 `real_datasheet_qa/experiments/h4_subquery/`；预注册 `docs/literature/n1-preregistration-h4.md` §7 |
+| H5（有依据的答案格式，`ask.py::build_messages` 提示词） | 全量 120 题（墙钟 438.5 s，成本 $0.06404，tokens 218935/51996，平均延迟 3087.6 ms / 中位 2014.5 / P95 9658.1，检索延迟 2.8 ms）：准确率 **58/90（64.4%）**（主指标 ≥57/90 达标）、12 道目标题转对 **6/12**（q007/q009/q013/q015/q038/q082；≥4/12 达标）、不可答拒答 30/30、过度拒答 17/90、引用 91/92（98.91%，被拒 1 条 q063 S1）、simple 42/50、multi_hop 2/20、table_timing 14/20；**解析失败 1（q060）+ 模型调用失败 4（q053/q059/q065/q085）= 5/120 > 3/120 护栏未过** → **未通过（部分通过）**；用户决定保留。产物 `real_datasheet_qa/experiments/h5_grounded_format/`；预注册 `docs/literature/n1-preregistration-h5.md` §7 |
+| H6（`max_tokens` 3000→4096，单变量） | 全量 120 题（120/120，退出码 0，墙钟 414.0 s，成本 $0.06588，tokens 224979/53551，平均延迟 3262.7 ms / 中位 2267.9 / P95 9569.8，检索延迟 3.02 ms）：准确率 **62/90（68.9%）**（主指标 ≥58/90 达标，+4）、解析失败 0 + 模型调用失败 1（q085）= **1/120**（主指标 ≤3 达标）、不可答拒答 30/30、simple 43/50、multi_hop 4/20、table_timing 15/20、检索指标与 H3/H5 完全一致（hit@5 0.8889 / full_hit@5 0.7778 / chunk_recall@5 0.8333 / doc_recall@5 1.0000）、模型调用失败率 0.83% ≤5%、成本 ≤$0.090、平均延迟 ≤3860 ms 达标；**过度拒答 19/90 > 17 护栏未过**（新增 q046/q053/q065，移出 q043）；**引用有效 93/95（97.89%）< 98% 且被拒 2（q054 S2、q063 S1）> 1 护栏未过** → **未通过（部分通过）**；用户决定保留。与 H5 相比改善 q023/q039/q040/q051/q059/q087，退化 q013/q046；无题达到 4096 completion tokens（最大 2878，q052）。产物 `real_datasheet_qa/experiments/h6_max_tokens/`；预注册 `docs/literature/n1-preregistration-h6.md` §7 |
+| 当前默认状态 | H2+H3+H5+H6：`ask.py` sha256 `0805a8d08fb0695df39b29acc162930778bd54c76584babc3bfd00c44943c93b`；准确率 62/90（68.9%）、过度拒答 19/90（21.1%）、不可答拒答 30/30、引用 93/95（97.89%）、full_hit@5 0.778；累计（同一 120 题，探索性）：原始基线 42/90（46.7%）→ H2 43/90 → H3 53/90 → H5 58/90 → H6 62/90。H6 之后剩余 28 道失败：过度拒答 19（simple 4：q012/q014/q028/q046、multi_hop 11、table_timing 4：q079/q084/q086/q090）+ 缺关键词 8（simple 3：q013/q016/q043、multi_hop 5：q054/q055/q056/q057/q060）+ 模型错误 1（q085）；被拒引用 2 条（q054 S2、q063 S1） |
+| 测试 | `python -m pytest -q`（系统 Python 3.14）→ **419 passed, 1 skipped**；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ **420 passed**；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例 |
+| 文档一致性 | `python scripts/verify_docs_consistency.py` → **14/14 PASS**（`SUMMARY: 14 passed, 0 failed`） |
+| 产物路径 | `docs/literature/`（新增 `n1-gap-research.md`、`n1-preregistration-h4.md`、`n1-preregistration-h5.md`、`n1-preregistration-h6.md`）；`real_datasheet_qa/experiments/{h4_subquery,h5_grounded_format,h6_max_tokens}/` |
+| 文档同步 | `real_datasheet_qa/README.md`、根 `README.md`、`docs/LOG.md`、`real_datasheet_qa/failure_analysis.md`、`docs/literature/n1-gap-research.md`、`docs/literature/n1-retrieval-notes.md`、三份 H4/H5/H6 预注册头部、本文件 §13 |
+| 提交 | `6c2d08c` feat(n1)（代码/实验产物/文献笔记）；本文件及 README/LOG 等随文档同步提交 |
