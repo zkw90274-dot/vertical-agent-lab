@@ -570,8 +570,8 @@ details.raw summary { cursor: pointer; font-size: 12.5px; color: var(--accent-da
         <ul class="limits">
           <li><strong>合成数据</strong>：Datasheet（3 份样例文档、11 个 chunk）与 Week 7 的 24 条日志、18 条知识库条目均为合成样例，不是真实器件手册或现场日志；换真实数据需重新标注与评测。</li>
           <li><strong>未接真实硬件</strong>：Week 7 的 send_command 默认禁用（WRITE_DISABLED），人工接管（HITL）仅离线验证；没有真实串口设备联调。</li>
-          <li><strong>无 Docker 实测</strong>：当前环境无 Docker，docker compose 全链路未执行。</li>
-          <li><strong>MCP 旧协议</strong>：week10/mcp_client.py 实现 2024-11-05 版握手（initialize + initialized）；当前规范 2026-07-28 已移除该握手，迁移列下一轮。</li>
+          <li><strong>Docker 实测范围</strong>：已在 Docker Desktop 上验证 compose 构建、/health、/run、/trace、/metrics 与镜像 tag 回滚（docs/VERIFICATION.md §8）；未做公网/集群部署。</li>
+          <li><strong>MCP 能力范围</strong>：已按 2026-07-28 无状态协议实现（server/discover + _meta + resultType，2026-12-20 迁移）；最小客户端只支持 tools/list / tools/call，未实现 MRTR、资源订阅、采样等完整能力。</li>
           <li><strong>Week 6 默认配置未达标</strong>：top-k=5 时引用有效率 82.5%，低于 ≥95% 验收线（top-k=10 时为 97.5%）；7 条失败全部是 over-refusal（q18、q31–q33、q36–q38），multi-hop 仅 40.0%。</li>
           <li><strong>Week 7 抖动</strong>：top-1 100% 来自单次运行；pass^3 为 95.8%，case17 在 3 次中失败 1 次。</li>
           <li><strong>Week 10 长尾与预算</strong>：n=24 下延迟置信区间较宽；baseline 在 q06 的 hot 轮有一次约 65 s 的长尾调用。全部运行成本均低于 $0.05，预算拦截未在真实运行中触发（由 week10/preflight.py 离线验证）。</li>

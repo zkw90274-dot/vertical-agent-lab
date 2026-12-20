@@ -25,7 +25,7 @@
 
 ## 参考实现（建议先自己写一遍，再看）
 
-- `mcp_client.py`：最小 MCP stdio 客户端，`initialize` / `tools/list` / `tools/call`，带超时和 JSON 解析
+- `mcp_client.py`：最小 MCP stdio 客户端（2026-07-28 无状态协议）：`server/discover` / `tools/list` / `tools/call`；每个请求在 `params._meta` 带协议版本与 client capabilities，结果校验 `resultType: complete`，带超时和 JSON 解析
 - `pipeline.py`：把 MCP `search_datasheet` 接进 Datasheet QA；支持 retrieval cache、启发式模型路由、上下文压缩、预算/重试/步数上限；指标包含命中/未命中成本与工具延迟、均值/中位数 + bootstrap 95% CI
 - `experiment.py`：单变量消融阶梯 + 冷/热重复轮次，生成 before/after 报告与 `experiment_meta.json`
 - `questions.jsonl`：12 条可回答问题（10 条 simple + 2 条 complex，后者用于触发路由到大模型）
@@ -135,10 +135,12 @@ python week10/experiment.py \
 - 缓存命中率 >0；
 - 模型路由实际同时调用了 small 与 large 模型。
 
-### 已知限制（MCP 协议版本，D8）
+### MCP 协议版本（2026-07-28，2026-12-20 已迁移）
 
-- `mcp_client.py` 实现的是 **2024-11-05** 版 MCP 握手（`initialize` 请求 + initialized 通知，再 `tools/list` / `tools/call`）。
-- v4 报告 §4.5 指出当前修订版 **2026-07-28** 已移除该 `initialize` 握手；本仓库尚未按新版规范迁移（无新版规范一手核对前不盲改协议实现），**迁移列下一轮**。
+- `mcp_client.py` 按 **2026-07-28** 无状态规范实现：先 `server/discover` 确认 `supportedVersions` 含 `2026-07-28`；每个请求的 `params._meta` 携带 `io.modelcontextprotocol/protocolVersion` 与 `io.modelcontextprotocol/clientCapabilities`；不再使用 `initialize` 握手；每个结果校验 `resultType == "complete"`（MRTR `inputRequired` 不支持）。
+- 服务端 `week09/mcp_server/server.py` 使用官方 `mcp` SDK（`requirements-mcp.txt` 要求 `>=2.4,<3`），实现 `server/discover` 与无状态请求（SDK 同时兼容旧客户端握手）。
+- 实测：`tests/test_week10_integration.py`（真实 stdio 集成测试）在 mcp 2.4.0 上通过。
+- 已知限制：最小客户端只覆盖 `server/discover` / `tools/list` / `tools/call`，未实现 MRTR、资源订阅、采样等完整能力。
 - 10+2 条问题是合成示例，不代表真实业务分布。
 - 路由是启发式，不是学习出来的分类器。
 - MCP 工具是本地模拟服务，不涉及真实设备。

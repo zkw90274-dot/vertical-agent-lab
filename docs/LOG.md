@@ -19,7 +19,7 @@
 - 无评测数字
 
 ### 卡点与未完成
-- 真实 API 调用的结果未单独存档；作者署名 `YOUR_NAME_HERE` 待本人填写（U3）
+- 真实 API 调用的结果未单独存档（作者署名 U3 已确定：`zkw90274-dot`，AI 协作生成）
 
 ### 下周只改一件事
 - 先跑通一次 API 调用并记录
@@ -264,7 +264,7 @@
 - MCP server 在 MCP SDK 2.2.0 上验证 `initialize` / `tools/list` / `tools/call`
 
 ### 卡点与未完成
-- 协议实现针对 2024-11-05 握手（`initialize`）；v4 报告 §4.5 指出现行规范修订版 2026-07-28 已移除该握手，迁移列入下一轮（本轮未改代码）
+- 协议迁移：2026-12-20 已按 2026-07-28 无状态规范实现（`server/discover` + `params._meta` + `resultType`）；旧 2024-11-05 `initialize` 握手不再使用
 
 ### 下周只改一件事
 - 用数据证明成本/延迟优化是否成立
@@ -283,22 +283,24 @@
 
 ### 实际完成
 - 设计文档 `week10/integration.md`；`week10/experiment.py`、`pipeline.py`、`questions.jsonl`、`mcp_client.py`、`preflight.py`
-- `week10/cost_latency.csv` 仅表头
+- 2026-12-19 真实运行完成（Magpie 网关 · 蚂蚁数科模型：small=`deepseek-v4.1-flash-1214`，large=`qwen4-max`；per-model 真实单价）；`week10/cost_latency.csv`（24 行）、`experiment_meta.json`（qualified=true）、`integration.md`（真实结果）
+- 2026-12-20 `mcp_client.py` 迁移至 2026-07-28 无状态协议（`server/discover` + `_meta`）
 
 ### 评测/测试结果
-- **pending（未真实运行）**；dry-run 与 preflight 可执行
+- 5 个配置准确率均 91.7%（22/24）；平均成本 $0.001116 → $0.000393（−64.8%）；延迟均值 5745.2 → 2018.2 ms（−64.9%）；cache 命中 0.5；路由 small 20 / large 4
+- `eval_summary.md` 中 Week 10 为 ready；pytest 全绿
 
 ### 卡点与未完成
-- 当前配置下实验不成立：输入/输出单价为 0（成本恒 0）；`WEEK10_SMALL_MODEL` / `WEEK10_LARGE_MODEL` 未配置（small == large）；10 题全部被判为 simple（大模型从不使用）；每个配置新建 pipeline，cache 结构上 0 命中；`full` 一次改 5 个变量无法归因；n=10 时 P95 就是最大值
-- 需要真实运行前置（U2）：两个不同模型名 + 真实输入/输出单价
+- 预算上限未在真实运行中触发（120 次总成本 < $0.05；逻辑由 preflight 离线测试覆盖）
+- baseline 一次 65 s 长尾拉高均值与 CI；q11 两轮均失分（见 `week10/integration.md`）
 
 ### 下周只改一件事
-- 修实验设计，再等 U2 配置
+- 无（已完成）
 
 ### 时间花费
 - 未记录
 
-**状态**：pending（设计说明，未真实运行）
+**状态**：真实运行完成（qualified=true，Week 10 ready）
 
 ---
 
@@ -315,18 +317,20 @@
 ### 评测/测试结果
 - 指标报告基于合成样例日志（`sample_service.log`），不是真实服务流量
 - `metrics_report.md` 已生成
+- 2026-12-19 `.venv`（Python 3.11）中 `tests/test_week11_service.py` 10 项通过（TestClient）
+- 2026-12-20 Docker Desktop 实测：compose build、`/health`、`/run`（经 host.docker.internal 真调模型）、`/trace`、`/metrics`、restart、镜像 tag 回滚、日志卷；镜像内无 .env / pdf（见 `docs/VERIFICATION.md` §8）
 
 ### 卡点与未完成
-- 本机未装 `fastapi`，`/health`、`/run`、`/trace`、`/metrics` HTTP 端点未实测
-- 本机无 Docker，`docker compose up` 全链路与回滚演练未实测（U5）
+- 服务未做鉴权/TLS/多租户；未做公网或集群部署
+- 宿主 8000 被 `iphlpsvc` 占用，实测用 8010（见 runbook §11）
 
 ### 下周只改一件事
-- 在有 Docker/FastAPI 的环境完成四层验证
+- 无（已完成）
 
 ### 时间花费
 - 未记录
 
-**状态**：可运行代码 + sample 指标（部署未实测）
+**状态**：可运行代码 + sample 指标 + Docker 实测通过
 
 ---
 
@@ -350,16 +354,16 @@
 - Week 10：5 配置准确率均 91.7%；平均成本 $0.001116 → $0.000393（−64.8%），延迟均值 5745.2 → 2018.2 ms（−64.9%）；cache 命中 0.5；路由 small 20 / large 4（见 `week10/integration.md`）
 
 ### 卡点与未完成
-- FastAPI 端点与 Docker 全链路未实测（U5）
-- 3–5 分钟 Demo 未录制；`git tag v1.0` 未打
+- Demo 录屏按用户决定不做（2026-12-20）
+- 后续（2026-12-20）：Docker 实测、N1 真实手册 QA、MCP 2026-07-28 迁移、展示页与公开仓库均已完成（见 `docs/VERIFICATION.md` §8–§10）
 
 ### 下周只改一件事
-- 完成 U5 中的阻塞项（Docker 实测），再按 `交付检查清单.md` 逐项勾选
+- 无
 
 ### 时间花费
 - 未记录
 
-**状态**：真实运行汇总已完成（含 Week 10 真实运行）；Demo/tag/部署实测未完成
+**状态**：已交付（Week 10/11 Docker/N1 均完成；`v1.0`、`v1.1` tag 已打；仓库公开 + GitHub Pages）
 
 ---
 
@@ -370,4 +374,4 @@
 | M1：CLI Agent + 评测 | 2026-12-12～12-16（AI 协作重建；非个人投入记录） | 代码 + 离线测试；无真实 API 运行产物 | `week01/`–`week04/`、`tests/` |
 | M2：Datasheet RAG | 同上 | Week 5 sample 运行；Week 6 真实运行（默认 top-k=5 引用有效率 82.5%，未达 95%） | `week05/retrieval_eval.md`、`week06/qa_eval_report.md`、`week06/qa_eval_report_topk10.md` |
 | M3：串口诊断 Agent | 同上 | Week 7 真实运行；Week 8 两轮 + 难例集未证明改进有效 | `week07/diagnosis_eval.md`、`week07/pass_k.md`、`week08/README.md` |
-| M4：部署 + 最终报告 | 部分完成 | Week 11 仅 sample 指标、部署未实测；Week 12 报告与汇总已出，Week 10 已真实运行（蚂蚁数科两模型），Demo/tag 未完成 | `week12/final_report.md`、`week12/eval_summary.md`、`week12/交付检查清单.md`、`week10/integration.md` |
+| M4：部署 + 最终报告 | 完成（2026-12-20） | Week 11 Docker 实测通过（§8）；Week 10 真实运行；N1 真实手册 QA（§9）；MCP 2026-07-28 迁移（§10）；Demo 按用户决定不做；tag `v1.0`/`v1.1` | `docs/VERIFICATION.md`、`week12/final_report.md`、`week12/eval_summary.md`、`real_datasheet_qa/` |

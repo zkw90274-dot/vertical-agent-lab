@@ -48,7 +48,7 @@
 
 4. **评测的关键指标不是平均成功率，而是 pass^k（同一任务连续 k 次全部成功）。** τ-bench 论文原文："even state-of-the-art function calling agents (like gpt-4o) succeed on < 50% of the tasks, and are quite inconsistent (pass^8 < 25% in retail)"。**平均分掩盖抖动，pass^k 暴露抖动。**
 
-5. **协议层正在快速换代，网上大部分教程已经过期。** MCP 当前修订版是 **2026-07-28**，相对 2025-11-25 做了**破坏性**改动：移除 `initialize` 握手、移除协议级会话与 `Mcp-Session-Id`、新增 `server/discover`、移除 SSE 断线重连。你手上任何按 `initialize` + `2024-11-05` 写的 MCP 代码，都已经是**两代之前**的写法（本仓库 `week10/mcp_client.py` 就是）。
+5. **协议层正在快速换代，网上大部分教程已经过期。** MCP 当前修订版是 **2026-07-28**，相对 2025-11-25 做了**破坏性**改动：移除 `initialize` 握手、移除协议级会话与 `Mcp-Session-Id`、新增 `server/discover`、移除 SSE 断线重连。你手上任何按 `initialize` + `2024-11-05` 写的 MCP 代码，都已经是**两代之前**的写法（本仓库 `week10/mcp_client.py` 在 2026-12-12 写此句时就是；2026-12-20 已迁移到 2026-07-28）。
 
 6. **OWASP 的 Agentic Top 10 是 ASI01–ASI10，不是"Excessive Agency"。** `Excessive Agency` 是 **LLM06:2025** 的名字；Agentic 榜里与它相关的是 **ASI02 Tool Misuse and Exploitation**，原文只说 "related to"，不是同一条。
 
@@ -393,7 +393,7 @@ Harness = 循环控制 + 上下文构造 + 工具路由 + 状态持久化 + 预�
 
 来源：[MCP 2026-07-28 Key Changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 
-`【推断】` 第 2 条对学习者是**最要紧的一条**：几乎所有中文教程、大量开源 SDK 示例、以及本仓库自己的 `week10/mcp_client.py`，都还在用 `initialize` + `protocolVersion: "2024-11-05"` 的三段式握手。这在 2026-07-28 下已经是**被移除的机制**。写代码时要么钉住旧版本并在文档里写明，要么按新版写；**最坏的是以为自己写的是"最新"**。
+`【推断】` 第 2 条对学习者是**最要紧的一条**：几乎所有中文教程、大量开源 SDK 示例、以及本仓库自己的 `week10/mcp_client.py`，都还在用 `initialize` + `protocolVersion: "2024-11-05"` 的三段式握手（注：本仓库 `week10/mcp_client.py` 已于 2026-12-20 迁移到 2026-07-28）。这在 2026-07-28 下已经是**被移除的机制**。写代码时要么钉住旧版本并在文档里写明，要么按新版写；**最坏的是以为自己写的是"最新"**。
 
 `【事实】` 传输层与授权（这两点是 v3 未覆盖、本轮补抓的）：
 

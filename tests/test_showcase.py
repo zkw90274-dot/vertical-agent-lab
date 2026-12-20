@@ -221,7 +221,7 @@ def test_showcase_html_is_offline_and_contains_required_structure():
 
     for number in ("86.0%", "82.5%", "98.0%", "100.0%", "95.8%", "91.7%", "$0.000393"):
         assert number in html, f"missing evaluation number: {number}"
-    for limitation in ("合成数据", "未接真实硬件", "无 Docker 实测", "MCP 旧协议", "65 s", "q11"):
+    for limitation in ("合成数据", "未接真实硬件", "Docker 实测范围", "MCP 能力范围", "65 s", "q11"):
         assert limitation in html, f"missing limitation: {limitation}"
 
     match = re.search(

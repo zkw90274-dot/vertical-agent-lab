@@ -1,5 +1,7 @@
 # Week 12 交付待办与占位审计
 
+> **历史文档（2026-12-14）**：本文的 pending / 阻塞项已在 2026-12-19～20 处理；最新状态以 `docs/VERIFICATION.md` 与 `week12/eval_summary.md` 为准。
+
 - **审计日期**：2026-12-14
 - **仓库**：`D:\Project\agent\cc\vertical-agent-lab-template`
 - **审计范围**：`week12/交付检查清单.md` 全部 59 个未勾选项；`week12/eval_summary.md`、`week12/final_report.md` 的 pending/占位；`week10/` 成本延迟实验；Week 6/7/8/10 文档数字与产物；全仓模板占位；测试与预检状态。

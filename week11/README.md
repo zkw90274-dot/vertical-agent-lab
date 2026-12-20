@@ -88,8 +88,8 @@ python week11/preflight.py
 | `routes` | `/health` `/run` `/trace/{trace_id}` `/metrics` 都在，且声明了 503/404 |
 | `secret-hygiene` | `.env` 与 `logs/` 不会进镜像或 Git |
 
-预检**不能**证明 `docker compose up` 真能跑起来——本机无 Docker，日志里的「真实环境补验清单」要逐条补。
-> 当前环境没有 Docker，因此没有实际执行 `docker compose up`；Dockerfile/compose 已通过静态检查。上线前请在有 Docker 的机器上跑一次 `/health` → `/run` → `/trace` → `/metrics` 全链路。
+预检**不能**证明 `docker compose up` 真能跑起来——2026-12-20 已在 Docker Desktop 上实测 `/health` → `/run` → `/trace` → `/metrics` 与镜像 tag 回滚（见 `docs/VERIFICATION.md` §8）；Dockerfile/compose 同时通过静态预检。
+> 未做公网/集群部署；服务仍未做鉴权、TLS、多租户隔离。
 
 ## 工作区
 

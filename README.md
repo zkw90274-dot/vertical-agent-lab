@@ -8,7 +8,7 @@
 - 交付检查清单：`week12/交付检查清单.md`
 - 最终报告：模板见 `docs/final_report.md`，已填样例见 `week12/final_report.md`
 
-> 建议把目录重命名为 `vertical-agent-lab/`，然后 `git init` 开始自己的版本管理。
+> 本仓库已建立 git 历史与 GitHub 远端（`vertical-agent-lab`）；如想用作自己的起点，fork 后按 `docs/PLAN.md` 的 Week 0 开始。
 
 ---
 
@@ -297,7 +297,7 @@ week12/final_report.md        # 最终报告
 
 - **真实运行**：Week 6/7/8 与 Week 10 已用本地网关真实跑过（Week 10 用 Magpie 的蚂蚁数科两模型与真实单价，见 `week10/integration.md`）；模板不预填假数据。
 - **真实数据**：样例 Datasheet 与日志是合成的；换成你的文档/日志后需要重新标注评测集。
-- **真实 Docker 验证**：当前环境无 Docker，`docker compose up` 需在有 Docker 的机器上执行一次全链路验证。
+- **Docker 实测范围**：已在 Docker Desktop 上验证 compose 构建、`/health`、`/run`、`/trace`、`/metrics` 与镜像 tag 回滚（`docs/VERIFICATION.md` §8）；未做公网/集群部署。
 - **真实设备**：`device_command` 只模拟，不控硬件；接真实设备必须另加急停/联锁。
 - **鉴权与公网部署**：Week 11 服务没有 API key 鉴权、TLS、多租户隔离，不能直接公网暴露。
 

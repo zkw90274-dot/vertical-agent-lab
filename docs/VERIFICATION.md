@@ -4,6 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
+> 说明（2026-12-20 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护）为准。
 
 ## 1. 环境
 
@@ -212,3 +213,13 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 验收 | `.venv` 全量 pytest **401 passed**（377 + 24 新测试）；`scripts/verify_docs_consistency.py` **14/14 PASS**；`verify_questions.py` exit 0；`eval.py --dry-run` exit 0 |
 | 提交 | `62812f0` feat(real-datasheet-qa)（21 文件；无 PDF、无本机路径）；本节记录 |
 | 主要局限（如实） | multi_hop 仅 5%（检索 full_hit@5 0.05 + 过度拒答 95%）；simple 过度拒答 28%；BM25 非语义；表格抽取噪声；题库 AI 起草未人工逐条复核；仅单模型 |
+
+## 10. 第七轮复核（MCP 2026-07-28 迁移 + 文档维护与清理，2026-12-20）
+
+| 项 | 结果 |
+|---|---|
+| MCP 迁移 | `week10/mcp_client.py` 改写为 2026-07-28 无状态协议：`server/discover` 校验 `supportedVersions` 含 `2026-07-28`；每个请求 `params._meta` 带 `io.modelcontextprotocol/protocolVersion` 与 `io.modelcontextprotocol/clientCapabilities`；无 `initialize` 握手；结果校验 `resultType == "complete"`；`week09/mcp_server/server.py`（SDK 2.4.0）已提供 `server/discover`；`requirements-mcp.txt` 提为 `mcp>=2.4,<3` |
+| MCP 验证 | 真实 stdio 集成：discover → `supportedVersions=['2026-07-28']` → `tools/list` → `tools/call` 成功；`tests/test_week10_integration.py` 29 passed（含新协议断言；全量 401 passed） |
+| 文档维护 | 更新 `week10/README.md`、`week12/final_report.md`、`docs/showcase/index.html`（局限：Docker 实测范围、MCP 能力范围）、`docs/LOG.md`（Week 0/9/10/11/12 与 M4 对齐现状）、`README.md`（git 远端、Docker 范围）、`docs/REPORT.md` 与 `cc/…_v4.md` 对旧 MCP 客户端的注记、`week12/audit/pending_audit.md` / `doc_fix_report.md` 加历史文档横幅 |
+| 清理 | 删除工作区遗留的 `__pycache__`、`.pytest_cache` 与 `logs/` 下临时文件（pdf_survey、r6_ask_test 等，均 gitignored）；无受控文件被删除 |
+| 验收 | `.venv` 全量 pytest **401 passed**（其中原旧协议测试已改写为 2026-07-28 断言）；`scripts/verify_docs_consistency.py` 14/14 PASS；工作区干净；无 PDF/密钥入库 |
