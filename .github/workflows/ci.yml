@@ -12,13 +12,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
-        run: >-
-          pip install
-          -r requirements-dev.txt
-          -r requirements-rag.txt
-          -r requirements-mcp.txt
-          -r requirements-web.txt
+      - name: Install dependencies (locked)
+        run: pip install --require-hashes -r requirements.lock
       - name: Build Week 5 index
         run: python week05/ingest.py
       - name: Verify docs consistency

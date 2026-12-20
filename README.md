@@ -80,6 +80,13 @@ pytest
 
 测试不需要网络，也不会调用真实 API。
 
+### 依赖锁定（可复现安装）
+
+- `requirements-all.txt`：核心 + 四组可选依赖（dev / rag / mcp / web）的合并入口；
+- `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（60 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
+- 2026-12-20 已在全新 Python 3.11 venv 中用 `pip install --require-hashes -r requirements.lock` 安装并跑通 401 条测试；
+- 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
+
 ---
 
 ## 2. 目录结构
@@ -92,6 +99,10 @@ vertical-agent-lab/
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── requirements-rag.txt        # 第 5 周起按需安装
+├── requirements-mcp.txt        # MCP SDK（2026-07-28 协议，>=2.4）
+├── requirements-web.txt        # FastAPI / uvicorn
+├── requirements-all.txt        # 四组依赖合并入口（lock 来源）
+├── requirements.lock           # uv 生成的通用锁定文件（含哈希；CI 使用）
 ├── pyproject.toml
 ├── docs/
 │   ├── PLAN.md                 # 12 周检查清单

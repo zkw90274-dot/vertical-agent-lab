@@ -223,3 +223,13 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 文档维护 | 更新 `week10/README.md`、`week12/final_report.md`、`docs/showcase/index.html`（局限：Docker 实测范围、MCP 能力范围）、`docs/LOG.md`（Week 0/9/10/11/12 与 M4 对齐现状）、`README.md`（git 远端、Docker 范围）、`docs/REPORT.md` 与 `cc/…_v4.md` 对旧 MCP 客户端的注记、`week12/audit/pending_audit.md` / `doc_fix_report.md` 加历史文档横幅 |
 | 清理 | 删除工作区遗留的 `__pycache__`、`.pytest_cache` 与 `logs/` 下临时文件（pdf_survey、r6_ask_test 等，均 gitignored）；无受控文件被删除 |
 | 验收 | `.venv` 全量 pytest **401 passed**（其中原旧协议测试已改写为 2026-07-28 断言）；`scripts/verify_docs_consistency.py` 14/14 PASS；工作区干净；无 PDF/密钥入库 |
+
+## 11. 第八轮复核（requirements 锁定，2026-12-20）
+
+| 项 | 结果 |
+|---|---|
+| 锁定文件 | `requirements-all.txt`（dev+rag+mcp+web 合并入口）→ `requirements.lock`（`uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock`；60 个包、102 KB，含哈希与平台/版本标记） |
+| 关键版本 | fastapi 0.168.3、starlette 1.11.2、mcp 2.4.0、mcp-types 2.4.0、pydantic 2.14.4、httpx 0.29.0、pymupdf 2.3、pytest 9.2.0、ruff 0.17.8、uvicorn 0.58.0 |
+| 验证 | 全新 Python 3.11 venv：`pip install --require-hashes -r requirements.lock` exit 0；该 venv 内 `pytest -q` → **401 passed**；原 `.venv` 401 passed 不变 |
+| CI | `.github/workflows/ci.yml` 安装步骤改为 `pip install --require-hashes -r requirements.lock`（其后仍为建 week05 索引 → 一致性脚本 → pytest） |
+| 文档 | README 增加「依赖锁定（可复现安装）」小节与目录条目；`requirements-all.txt` 新增 |

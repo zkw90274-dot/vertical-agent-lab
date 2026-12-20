@@ -1,0 +1,6 @@
+# All dependency groups (core + dev + rag + mcp + web).
+# Source of truth for requirements.lock; used by CI and for local full installs.
+-r requirements-dev.txt
+-r requirements-rag.txt
+-r requirements-mcp.txt
+-r requirements-web.txt
