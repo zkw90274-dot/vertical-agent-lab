@@ -200,3 +200,15 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 清理 | `docker compose down` → 容器与网络已移除，`docker ps -a` 无残留；未启动 TCP 转发进程（无需清理）；保留镜像 `vertical-agent-lab:latest` 与 `:previous`（同一 ID `fdb8ce52bd2a`，270 MB） |
 | 验收 | `.venv` 全量 pytest **377 passed**；`scripts/verify_docs_consistency.py` **14/14 PASS** |
 | 未完成 / 备注 | 本机宿主 8000 端口被 `iphlpsvc` 占用，实测用 `8010`；`logs/week11_service.jsonl` 为本轮实测产物（gitignored）；`real_datasheet_qa/` 为另一会话（R6）在写，未触碰 |
+
+## 9. 第六轮复核（会话 I：R6 N1 真实数据手册 QA，2026-12-20）
+
+| 项 | 结果 |
+|---|---|
+| 语料 | 本地 `C:\Users\wwwzk\Desktop\数据手册`（只读）：51 个文件 → sha256 去重 49 → `manifest.json` 选 **30 份**（2527 页、约 352 万字符、5940 chunks、BM25 vocab 42240）；excluded 21 条（2 份无文本扫描件、2 份重复、1 份 RoHS 认证资料等）；PDF 不入库；索引在 gitignored `index/real_datasheet/` |
+| 题库 | `questions.jsonl` **120 题**：50 simple / 20 multi_hop / 20 table_timing / 30 unanswerable；110/110 `gold_quotes` 校验为对应页抽取文本精确子串；`verify_questions.py` exit 0；`questions_provenance.json` 记录 AI 起草 + 机器校验 + 抽查（未人工逐条复核，已写入局限） |
+| 真实全量 | 模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`（Magpie 网关，$0.15/$0.60 per 1M），120/120 题，top-k=5，墙钟 320.9 s，总成本 $0.0587：答案准确率 **46.7%**（42/90）、拒答准确率 **100%**（30/30）、过度拒答 **43.3%**、引用有效率 **98.4%**（61/62）、chunk recall@5 **0.678**、full_hit@5 0.556、平均延迟 2552 ms。分类型：simple 56.0% / multi_hop 5.0% / table_timing 65.0% |
+| 基线 | echo-question 退化基线 top-1 **0.0%**（0/90）< 30% PASS；拒答准确率 0% |
+| 验收 | `.venv` 全量 pytest **401 passed**（377 + 24 新测试）；`scripts/verify_docs_consistency.py` **14/14 PASS**；`verify_questions.py` exit 0；`eval.py --dry-run` exit 0 |
+| 提交 | `62812f0` feat(real-datasheet-qa)（21 文件；无 PDF、无本机路径）；本节记录 |
+| 主要局限（如实） | multi_hop 仅 5%（检索 full_hit@5 0.05 + 过度拒答 95%）；simple 过度拒答 28%；BM25 非语义；表格抽取噪声；题库 AI 起草未人工逐条复核；仅单模型 |
