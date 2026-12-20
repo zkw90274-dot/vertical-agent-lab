@@ -367,6 +367,35 @@
 
 ---
 
+## 追加记录：R9 N1 文献定向调研 + H1/H2/H3 预注册实验（2026-12-20，AI 协作）
+
+> 逐周记录之外的单次工作追加；AI 协作，时间花费未记录（非个人工时）。
+
+### 实际完成
+- 文献定向调研：12 篇论文经检索核实（arXiv/DOI/ACL 链接可访问，与 `docs/REPORT.md` 现有引用无重叠）→ `docs/literature/n1-retrieval-notes.md`
+- 预注册：H1（文档级配额 top-5）/ H2（`locate_quote` Unicode 兼容归一）→ `docs/literature/n1-preregistration.md`；H1 门禁失败后由文献会话撰写 H3（型号实体路由检索）→ `docs/literature/n1-preregistration-h3.md`
+- 代码：`real_datasheet_qa/common.py`（H2）+ `tests/test_locate_quote.py`（7 项）；`real_datasheet_qa/retriever.py`（H3）+ `tests/test_retriever_routing.py`（12 项）
+- 实验产物：`real_datasheet_qa/experiments/h1_quota/`、`h2_unicode/`、`h3_entity_routing/`
+
+### 评测/测试结果
+- H1：零成本门禁失败（`multi_hop full_hit@5` 0.050 < 0.20；simple 0.680；table_timing 0.750），未调用 LLM，代码已回退
+- H2：按预注册阈值通过——43/90（47.8%）、过度拒答 38/90（42.2%）、引用有效率 64/65（98.5%）、不可答拒答 30/30、成本 $0.0565、墙钟约 311.6 s。q082 不再因 Ω 被拒但缺英文关键词（`kw_ok=false`）未转正确；+1 来自 q039（temperature=0 模型波动）
+- H3：门禁通过并复现预注册前只读模拟（`multi_hop full_hit@5` 0.400、simple 0.880、table_timing 0.900；检索延迟 1.677 ms）；全量 120 题有效运行，准确率 53/90（58.9%）、过度拒答 17/90（18.9%）、不可答拒答 30/30、引用有效率 95/96（98.96%）、full_hit@5 0.778；分类型 simple 37/50、multi_hop 2/20、table_timing 14/20。按预注册判定：主指标 1 达标、主指标 2（multi_hop ≥ 5/20）未达标（2/20）、四项护栏全部达标 → **未通过（部分达成）**
+- 测试：`python -m pytest -q`（系统 Python 3.14）→ 419 passed, 1 skipped；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ 420 passed；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例
+- `python scripts/verify_docs_consistency.py` → 14/14 PASS
+
+### 卡点与未完成
+- H3 multi_hop 仅 2/20：证据补齐未充分转化为正确回答（关键词字面、只答一跳、严格拒答）
+- 同一 120 题上先后尝试 H1/H2/H3，为探索性分析；multi_hop 仅 n=20，不外推；H3 检索门禁非盲测（已在预注册 §0 披露）
+- 用户决定保留 H2+H3 代码改动；基线产物不覆盖
+
+### 时间花费
+- 未记录
+
+**结论**：已完成并同步文档（见 `docs/VERIFICATION.md` §12）
+
+---
+
 ## 里程碑记录
 
 | 里程碑 | 日期 | 结果 | 链接/证据 |

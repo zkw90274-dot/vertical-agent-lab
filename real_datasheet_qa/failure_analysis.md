@@ -1,3 +1,5 @@
+> 说明（2026-12-20 补充）：本文件分析的是 **H2/H3 之前的原始基线运行**（42/90）。当前默认流程结果见 `experiments/h3_entity_routing/report.md`、`experiments/h3_entity_routing/README.md` 与 `docs/literature/n1-preregistration-h3.md` §7；文末「H3 之后剩余失败概览」为补充，原分析未改写。
+
 以下分析基于 `eval_results.jsonl`（最终一次真实全量运行，模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`，temperature=0）逐题复核整理，数字与 `report.md` 一致。
 
 **失败分布（可答题 90 题中 48 题失败）**
@@ -63,3 +65,14 @@
 | 墙钟耗时 s | 300.4 | 320.9 |
 
 差异来自模型输出非严格确定性 + 引用空白匹配修正（q016/q081 的跨行空白引用现在通过）。
+
+### 附：H3 之后剩余失败概览（2026-12-20）
+
+基于 `experiments/h3_entity_routing/eval_results.jsonl`（120 题全量，有效运行、退出码 0）与 `docs/literature/n1-preregistration-h3.md` §7，仅记录已核实数字：
+
+- 总览：可答题准确率 53/90（58.9%）；过度拒答 17/90（18.9%）；不可答拒答 30/30；引用有效率 95/96（98.96%，被拒 1 条 q063 S1）。
+- 过度拒答 17 例分布：simple 4（q012、q014、q028、q046）/ multi_hop 11（q052、q053、q058、q061、q064、q065、q066、q067、q068、q069、q070）/ table_timing 2（q084、q086）。
+- multi_hop 准确率 2/20（10.0%）：`full_hit@5` 已达 8/20（q051、q054、q056、q057、q061、q062、q063、q068），其中仅 q062、q063 转为正确；q051、q054、q056、q057 已作答但 `kw_ok=false`（缺 1–3 个关键词，关键词字面未命中）；q061、q068 虽 top-5 含双 gold 页仍过度拒答。未 full_hit 的 12 题中：q052、q053、q058、q064、q065、q066、q067、q069、q070 过度拒答；q055、q060 作答但 `kw_ok=false`；q059 解析失败（invalid_json，输出截断）。
+- 模型调用失败 2/120（1.67%）：q079、q085（HTTP 502 empty reply，均为 table_timing）。
+- 分类型过度拒答：simple 4/50、multi_hop 11/20、table_timing 2/20。
+- 引用被拒 1 条：q063 S1（`Accumulated jitter on 56 cycles(4) - - ±0.25(2) - ns` 非所引页原文连续子串，该题仍判正确）。

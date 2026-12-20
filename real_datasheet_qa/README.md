@@ -3,8 +3,8 @@
 在本地 **30 份真实电子元器件数据手册**（2527 页、约 352 万字符）上做的「BM25 检索 + 引用校验问答 + 可复现评测」最小闭环：
 
 - 语料：MCU/无线、传感器、模拟/信号链、电源/电池、音频、接口/显示、电机驱动 7 类共 30 份去重可读 PDF（见 `manifest.json`）。
-- 检索：逐页抽文本 → 500–800 字符分块 → BM25（英文/数字词元 + 中文 bigram），无向量库。
-- 问答：本地 Magpie 网关的蚂蚁数科模型（`shared.llm.LLMClient`）；每个引用 `quote` 必须是所引页抽取文本的子串（空白不敏感匹配后回填页面精确切片），否则丢弃引用；没有可核验引用就拒答。
+- 检索：逐页抽文本 → 500–800 字符分块 → BM25（英文/数字词元 + 中文 bigram），无向量库；问题命中 manifest 型号/标题时先做**型号实体路由**（单文档内 BM25，或多文档按首条命中分数轮询交织），未命中回退全局 BM25。
+- 问答：本地 Magpie 网关的蚂蚁数科模型（`shared.llm.LLMClient`）；每个引用 `quote` 必须是所引页抽取文本的子串（先做 **Unicode 兼容归一**（Ω/Ω、µ/μ、℃/°C 等）再空白不敏感匹配，命中后回填 `page_text` 原文精确切片），否则丢弃引用；没有可核验引用就拒答。
 - 评测：120 题（50 simple / 20 multi_hop / 20 table_timing / 30 unanswerable）+ 退化基线（echo question，不调模型）+ 逐题结果 JSONL + 报告 Markdown。
 
 ## 数据政策（重要）
@@ -20,7 +20,8 @@
 |---|---|
 | `manifest.json` | 30 份入选文档元数据 + 21 条 excluded（含原因） |
 | `ingest.py` | PyMuPDF 逐页抽文本、分块、BM25 建索引到 `index/real_datasheet/` |
-| `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation） |
+| `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation）；含 manifest 型号实体路由（H3） |
+| `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
 | `questions.jsonl` | 120 题题库（9 个字段，见下） |
 | `build_questions.py` | LLM 起草 + 机器校验生成题库（seed=20261220） |
@@ -31,7 +32,11 @@
 | `report.md` | 真实全量结果 + baseline 对比 + 失败例 + 失败分析 |
 | `baseline_report.md` / `baseline_summary.json` | 退化基线报告与汇总 |
 | `eval_results.jsonl` / `eval_summary.json` | 逐题结果（数字可回溯）与汇总/元信息 |
-| `failure_analysis.md` | 基于逐题结果整理的失败根因分析（被 `report.md` 第 6 节引用） |
+| `failure_analysis.md` | 基于逐题结果整理的失败根因分析（被 `report.md` 第 6 节引用；分析的是 H2/H3 之前的原始基线） |
+| `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（当前默认流程结果） |
+| `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
+| `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
+| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3） |
 
 ## 30 份选取与 excluded 摘要
 
@@ -79,6 +84,16 @@ python real_datasheet_qa/eval.py --report-only
 # 8) 单题交互
 python real_datasheet_qa/retriever.py "TP4056 最大充电电流" -k 5
 python real_datasheet_qa/ask.py "What is the maximum charging current that the TP4056 supports?"
+
+# 9) N1 预注册实验（独立输出路径，不覆盖基线 report.md / eval_results.jsonl / eval_summary.json）
+#    H3 零成本检索门禁（不调 LLM）
+python real_datasheet_qa/experiments/h3_entity_routing/gate.py
+#    H3 全量 120 题（当前默认流程，约 6.7 分钟）
+python -u real_datasheet_qa/eval.py \
+  --results real_datasheet_qa/experiments/h3_entity_routing/eval_results.jsonl \
+  --summary real_datasheet_qa/experiments/h3_entity_routing/eval_summary.json \
+  --report  real_datasheet_qa/experiments/h3_entity_routing/report.md > real_datasheet_qa/experiments/h3_entity_routing/run.log 2>&1
+#    H2 全量命令见 experiments/h2_unicode/README.md（在 H3 改动前于基线上运行）；H1 门禁已失败并回退，产物见 experiments/h1_quota/
 ```
 
 `ingest.py` 的 `--only-manifest` 是默认行为（只索引 manifest 的 30 份）；PDF 目录缺失或 sha256 不匹配会直接报错退出。测试离线运行：`pytest tests/test_real_datasheet_qa.py`（依赖真实 PDF 的测试在目录不存在时自动 skip）。
@@ -105,7 +120,42 @@ python real_datasheet_qa/ask.py "What is the maximum charging current that the T
 - **平均延迟**：单题端到端 = 检索 + LLM 调用；**成本**：按网关 `/v1/models/<id>` 的 `pricing.prompt/completion`（×1e6 = USD/1M tokens）计。
 - **退化基线**：不检索、不调模型，`answer = question`、`sufficient=true`、无引用，走同一个 `eval.score_answer`。
 
-## 实测结果（真实全量，2026-12-20 UTC）
+## 实测结果
+
+### 当前默认流程结果（2026-12-20，H2+H3 之后）
+
+> 来源：`experiments/h3_entity_routing/report.md`、`eval_summary.json`、`eval_results.jsonl`；预注册与判定见 `docs/literature/n1-preregistration-h3.md` §7。默认流程 = 原始基线 + H2（`common.py` 引用校验 Unicode 兼容归一）+ H3（`retriever.py` 型号实体路由），代码改动保留在工作区。
+
+模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`，temperature=0，top-k=5，120 题，墙钟 **400.7 s**，总成本 **$0.05904**（198,099 prompt tokens / 48,880 completion tokens，计价 $0.15 / $0.6 每 1M），平均延迟 **3022.6 ms**（中位 2254.6，P95 8629.8），检索平均 **2.83 ms**。
+
+| 类型 | N | 答案准确率 | 拒答准确率 | 过度拒答率 | 引用有效率 |
+|---|---|---|---|---|---|
+| simple | 50 | 74.0% (37/50) | — | 8.0% (4/50) | 100.0% |
+| multi_hop | 20 | 10.0% (2/20) | — | 55.0% (11/20) | 94.1% |
+| table_timing | 20 | 70.0% (14/20) | — | 10.0% (2/20) | 100.0% |
+| unanswerable | 30 | — | 100% (30/30) | — | — |
+| **全部可答** | 90 | **58.9% (53/90)** | — | **18.9% (17/90)** | **98.96% (95/96)** |
+
+检索级联（可答题）：
+
+| 指标 | simple | multi_hop | table_timing | all |
+|---|---|---|---|---|
+| hit@1 | 0.660 | 0.700 | 0.800 | 0.700 |
+| hit@5 | 0.880 | 0.900 | 0.900 | 0.889 |
+| full_hit@1 | 0.660 | 0.000 | 0.800 | 0.544 |
+| full_hit@5 | 0.880 | 0.400 | 0.900 | 0.778 |
+| chunk_recall@5 | 0.880 | 0.650 | 0.900 | 0.833 |
+| doc_recall@5 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+- 解析失败 1/120（q059）；模型调用失败 2/120（q079、q085，1.67%）；引用被拒 1 条（q063 S1）。
+- 预注册判定（`docs/literature/n1-preregistration-h3.md` §4/§7）：主指标 1（可答题准确率 ≥ 50/90）达标；主指标 2（multi_hop 准确率 ≥ 5/20）未达标（2/20）；四项护栏（过度拒答 ≤ 31/90、不可答拒答 ≥ 29/30、引用有效率 ≥ 98.0%、模型调用失败率 ≤ 5%）全部达标 → 按预注册判为 **未通过（部分达成）**。用户决定保留 H2+H3 代码改动；基线产物不覆盖。
+- H1（文档级配额 top-5）零成本门禁失败（`multi_hop full_hit@5` 0.050 < 0.20；`simple` 0.680；`table_timing` 0.750；`hit@5` 0.700、`doc_recall@5` 0.550 但 `full_hit@5` 未变），未调用 LLM，代码已回退（`experiments/h1_quota/`）。
+- H2（`locate_quote` Unicode 兼容归一）按预注册阈值通过：43/90（47.8%）、过度拒答 38/90（42.2%）、引用有效率 64/65（98.5%）、不可答拒答 30/30、成本 $0.0565、墙钟约 311.6 s；simple 29/50、multi_hop 1/20、table_timing 13/20。q082 不再因 Ω 被拒，但答案缺英文关键词（`kw_ok=false`）未转正确；+1 增量来自 q039，属 temperature=0 下的模型波动（`experiments/h2_unicode/`）。
+- 盲测披露：H3 预注册 §0 已披露编排者在预注册前做过只读检索-only 模拟，检索门禁不是盲测；确认性部分是 LLM 全量运行。同一 120 题上先后尝试 H1/H2/H3，属探索性分析；multi_hop 仅 n=20，不外推。
+
+### 基线结果（H2/H3 之前，来源 `report.md`）
+
+> `report.md`、`eval_results.jsonl`、`eval_summary.json`、`failure_analysis.md` 是 H2/H3 之前的**原始基线产物**，未覆盖；当前默认流程结果见 `experiments/h3_entity_routing/`。
 
 模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`，temperature=0，top-k=5，120 题，墙钟 **320.9 s**，总成本 **$0.0587**（227,463 prompt tokens / 40,885 completion tokens，计价 $0.15 / $0.6 每 1M），平均延迟 **2552 ms**（中位 1987，P95 4928），检索平均 **2.1 ms**。
 
@@ -125,11 +175,11 @@ python real_datasheet_qa/ask.py "What is the maximum charging current that the T
 
 1. **从合成数据到真实数据的第一版**：此前 Week 5/6 示例用合成样例 Datasheet；本项目首次在真实 PDF（含扫描件排除、重复文件去重）上验证，结论只代表这 30 份文档与这套 BM25 配置。
 2. **AI 起草题库、未人工逐条复核**：问题、gold quote、关键词均由模型起草 + 机器校验；抽检发现了个别关键词过严/带歧义（见上），会让准确率偏低。
-3. **BM25 非语义、中文问句对英文手册天然吃亏**：中文 bigram 只在 4 份中文手册里出现，常把中文文档顶到英文手册前面；型号变体（LSM6DSRTR vs LSM6DSR、TPS6302x）和正文页缺少型号名也会漏召回。
-4. **多跳与单轮 top-5 不匹配**：两跳证据竞争 5 个 chunk 预算，20 题里只有 1 题两跳全命中；严格拒答策略把“只答一半”变成过度拒答（43.3%）。
+3. **BM25 非语义、中文问句对英文手册天然吃亏**：中文 bigram 只在 4 份中文手册里出现，常把中文文档顶到英文手册前面；型号变体（LSM6DSRTR vs LSM6DSR、TPS6302x）和正文页缺少型号名也会漏召回。H3 型号实体路由缓解了「正文页缺型号锚点」的型号锚定问题，但中文问句 vs 英文正文的词法错配仍在（q016、q035 未命中任何文档、回退全局 BM25）。
+4. **多跳与单轮 top-5 不匹配**：两跳证据竞争 5 个 chunk 预算，20 题里只有 1 题两跳全命中；严格拒答策略把“只答一半”变成过度拒答（43.3%）。H3 实体路由后 multi_hop `full_hit@5` 0.050→0.400、过度拒答 95%→55%、准确率 5%→10%，仍低于预注册阈值 25%；原因包括关键词字面未命中、只答一跳、严格拒答。
 5. **表格抽取噪声**：PyMuPDF 的纯文本模式会打散表格列/行（如 TPS62840 应用图、TP4057 延时表），部分 gold quote 语义对齐但可读性差，个别题依赖抽取顺序。
 6. **引用校验只验证“逐字子串”，不验证“语义蕴含”**：引用通过校验不代表模型结论一定被 quote 支持；已通过拒答策略降低风险，但未做蕴含判定。
-7. **Unicode 异体字严格匹配**：`Ω`（U+03A9）与 `Ω`（U+2126）视为不同字符，本次导致 1 条合法引用被拒并降级为拒答；空白（含中文换行）已做到不敏感。
+7. **Unicode 异体字严格匹配（已修复，H2）**：`Ω`（U+03A9）与 `Ω`（U+2126）曾视为不同字符，导致 1 条合法引用被拒并降级为拒答；H2 在 `locate_quote` 中加入 Unicode 兼容归一后，q082 不再因此被拒，但该题因答案缺英文关键词（`kw_ok=false`）仍未转为正确（+1 增量来自 q039）。空白（含中文换行）已做到不敏感。
 8. **不可答题偏易**：30 条以语料外器件和不存在属性为主，未覆盖“语料内有相似器件需辨别”的对抗性不可答问题。
-9. **单次运行、小样本**：120 题（可答 90）只跑了一次；temperature=0 但网关输出并非严格确定（两次运行总成本 0.0563 vs 0.0587）。
+9. **单次运行、小样本**：120 题（可答 90）每次只跑一次；现有基线、H2、H3 三次全量运行，temperature=0 但网关输出并非严格确定（如 q039 的正确性在 H2/H3 间翻转，三次总成本 0.0587 / 0.0565 / 0.05904）。
 10. **索引不在仓库**：`index/real_datasheet/` 被 gitignore，克隆后必须自己跑 `ingest.py` 才能 `verify_questions.py`（子串校验）和 `eval.py`；无 PDF 时 `verify_questions.py --no-substrings` 只能做 schema/配额校验。

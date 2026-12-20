@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-20 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护）为准。
+> 说明（2026-12-20 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验）为准。
 
 ## 1. 环境
 
@@ -52,8 +52,8 @@ Documents: 3
   - stm32f103_datasheet (pages=3, version=unknown)
   - tps54331_datasheet (pages=3, version=unknown)
 Chunks: 11
-Index: D:\Project\agent\cc\vertical-agent-lab-template\week05\index
-Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.json
+Index: week05/index
+Manifest: week05/index/manifest.json
 ```
 
 产物：`week05/index/chunks.jsonl`（4533 B）、`week05/index/manifest.json`（946 B）——均在 `.gitignore` 排除范围内，不进入版本控制。
@@ -206,7 +206,7 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 
 | 项 | 结果 |
 |---|---|
-| 语料 | 本地 `C:\Users\wwwzk\Desktop\数据手册`（只读）：51 个文件 → sha256 去重 49 → `manifest.json` 选 **30 份**（2527 页、约 352 万字符、5940 chunks、BM25 vocab 42240）；excluded 21 条（2 份无文本扫描件、2 份重复、1 份 RoHS 认证资料等）；PDF 不入库；索引在 gitignored `index/real_datasheet/` |
+| 语料 | 本地数据手册目录（只读；路径不入库）：51 个文件 → sha256 去重 49 → `manifest.json` 选 **30 份**（2527 页、约 352 万字符、5940 chunks、BM25 vocab 42240）；excluded 21 条（2 份无文本扫描件、2 份重复、1 份 RoHS 认证资料等）；PDF 不入库；索引在 gitignored `index/real_datasheet/` |
 | 题库 | `questions.jsonl` **120 题**：50 simple / 20 multi_hop / 20 table_timing / 30 unanswerable；110/110 `gold_quotes` 校验为对应页抽取文本精确子串；`verify_questions.py` exit 0；`questions_provenance.json` 记录 AI 起草 + 机器校验 + 抽查（未人工逐条复核，已写入局限） |
 | 真实全量 | 模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`（Magpie 网关，$0.15/$0.60 per 1M），120/120 题，top-k=5，墙钟 320.9 s，总成本 $0.0587：答案准确率 **46.7%**（42/90）、拒答准确率 **100%**（30/30）、过度拒答 **43.3%**、引用有效率 **98.4%**（61/62）、chunk recall@5 **0.678**、full_hit@5 0.556、平均延迟 2552 ms。分类型：simple 56.0% / multi_hop 5.0% / table_timing 65.0% |
 | 基线 | echo-question 退化基线 top-1 **0.0%**（0/90）< 30% PASS；拒答准确率 0% |
@@ -233,3 +233,23 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 验证 | 全新 Python 3.11 venv：`pip install --require-hashes -r requirements.lock` exit 0；该 venv 内 `pytest -q` → **401 passed**；原 `.venv` 401 passed 不变 |
 | CI | `.github/workflows/ci.yml` 安装步骤改为 `pip install --require-hashes -r requirements.lock`（其后仍为建 week05 索引 → 一致性脚本 → pytest） |
 | 文档 | README 增加「依赖锁定（可复现安装）」小节与目录条目；`requirements-all.txt` 新增 |
+
+---
+
+## 12. 第九轮复核（会话 R9：N1 文献定向调研 + H1/H2/H3 预注册实验，2026-12-20）
+
+> 约束：只同步文档；未改代码、测试、题库或实验产物；未执行 git 写操作；未读取 `.env`。
+
+| 项 | 结果 |
+|---|---|
+| 文献 | 12 篇论文经检索核实（arXiv/DOI/ACL 链接可访问），与 `docs/REPORT.md` 现有引用无重叠；笔记 `docs/literature/n1-retrieval-notes.md`；预注册 `docs/literature/n1-preregistration.md`（H1/H2）、`docs/literature/n1-preregistration-h3.md`（H3） |
+| H1（文档级配额 top-5） | 零成本门禁失败：`multi_hop full_hit@5` 0.050 < 0.20（simple 0.680、table_timing 0.750；hit@5 0.700、doc_recall@5 0.550 但 full_hit 未变）；未调用 LLM，代码已回退；诊断：两跳 gold 页同时进 top-50 候选仅 7/20，gold 页全量排名常在 52–1117。产物 `real_datasheet_qa/experiments/h1_quota/` |
+| H2（`locate_quote` Unicode 兼容归一） | 预注册阈值通过：43/90（47.8%）、过度拒答 38/90（42.2%）、引用有效率 64/65（98.5%）、不可答拒答 30/30、成本 $0.0565、墙钟约 311.6 s；simple 29/50、multi_hop 1/20、table_timing 13/20。q082 不再因 Ω 被拒但缺英文关键词（`kw_ok=false`）未转正确；+1 来自 q039（temperature=0 模型波动）。改动 `real_datasheet_qa/common.py` + `tests/test_locate_quote.py`（7 项）。产物 `real_datasheet_qa/experiments/h2_unicode/` |
+| H3 门禁（型号实体路由） | PASS，复现预注册前只读模拟：`multi_hop full_hit@5` 0.400（8/20）、simple 0.880（44/50）、table_timing 0.900（18/20）；88/90 命中 ≥1 文档（仅 q016、q035 回退全局）；multi_hop 20/20 命中双文档；检索延迟 1.677 ms。产物 `real_datasheet_qa/experiments/h3_entity_routing/gate.py`、`gate_results.json` |
+| H3 全量 | 有效运行（退出码 0，墙钟 400.7 s，成本 $0.05904，prompt 198099 / completion 48880 tokens）：准确率 **53/90（58.9%）**、过度拒答 **17/90（18.9%）**、不可答拒答 30/30、引用有效率 95/96（98.96%，被拒 1 条 q063 S1）、解析失败 1/120（q059）、模型调用失败 2/120（q079/q085，1.67%）；平均延迟 3022.6 ms / 中位 2254.6 ms / P95 8629.8 ms，平均检索延迟 2.83 ms。分类型：simple 37/50（74.0%，过度拒答 4/50）、multi_hop 2/20（10.0%，过度拒答 11/20）、table_timing 14/20（70.0%，过度拒答 2/20）。检索级联（可答题）：hit@1 0.700 / hit@5 0.889 / full_hit@1 0.544 / full_hit@5 0.778 / chunk_recall@5 0.833 / doc_recall@5 1.000；multi_hop hit@5 0.90 / full_hit@5 0.40 |
+| 预注册判定 | H3 主指标 1（可答题准确率 ≥ 50/90）达标；主指标 2（multi_hop 准确率 ≥ 5/20）未达标（2/20）；四项护栏全部达标 → **未通过（部分达成）**。披露：H3 预注册 §0 已说明编排者预注册前做过只读检索-only 模拟（门禁非盲测），确认性部分为全量 LLM 运行；同一 120 题上先后尝试 H1/H2/H3，属探索性分析，n=20 multi_hop 不外推。用户决定保留 H2+H3 代码改动，基线产物不覆盖 |
+| 测试 | `python -m pytest -q`（系统 Python 3.14）→ **419 passed, 1 skipped**；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ **420 passed**；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例 |
+| 文档一致性 | `python scripts/verify_docs_consistency.py` → **14/14 PASS**（`SUMMARY: 14 passed, 0 failed`） |
+| 产物路径 | `docs/literature/`（3 份）；`real_datasheet_qa/experiments/{h1_quota,h2_unicode,h3_entity_routing}/`；`tests/test_locate_quote.py`、`tests/test_retriever_routing.py`（12 项） |
+| 文档同步 | `real_datasheet_qa/README.md`、根 `README.md`、`docs/LOG.md`、`real_datasheet_qa/failure_analysis.md`、`docs/literature/n1-retrieval-notes.md`、本文件 §12 |
+| 提交 | `2bbbb35` feat(n1)（代码/测试/实验产物/文献笔记）；本文件及 README/LOG 等随文档同步提交 |
