@@ -68,22 +68,42 @@ def match_text(text: str) -> str:
     return _WS_RE.sub("", normalized)
 
 
+# Unicode compatibility normalization for quote location. Reuses _MATCH_TRANSLATE,
+# plus explicit entries for U+2126 OHM SIGN (match_text relies on .lower() for it;
+# the duplicate U+03A9 key above does not map it) and for ℃ as its case-faithful
+# NFKC form "°C" (match_text lowercases first, so its "°c" entry assumes lowercase;
+# locate_quote preserves letter case).
+_QUOTE_TRANSLATE = {
+    **_MATCH_TRANSLATE,
+    ord("Ω"): "ω",  # OHM SIGN -> lowercase omega, same as U+03A9 entry
+    ord("℃"): "°C",
+}
+
+
 def locate_quote(page_text: str, quote: str) -> str | None:
-    """Locate ``quote`` inside ``page_text`` (whitespace-insensitive).
+    """Locate ``quote`` inside ``page_text`` (whitespace- and compat-insensitive).
 
     Returns the exact substring of ``page_text`` that matches, or ``None``.
     Whitespace is ignored on both sides (newlines vs spaces vs no space), because
     PDF extraction and LLM output rarely agree on line breaks — especially for
     CJK text where a PDF line break introduces no space in the original phrasing.
+    Both sides also get the same Unicode compatibility mapping as ``match_text``
+    (Ω/Ω, µ/μ, ℃, dash variants, etc.), so an LLM-written U+03A9 Ω matches the
+    U+2126 Ω in the extracted page. Letter case is otherwise preserved, and the
+    returned slice is always taken from the original ``page_text``.
     """
-    target = "".join(quote.split())
+    target = "".join(
+        ch.translate(_QUOTE_TRANSLATE) for ch in quote if not ch.isspace()
+    )
     if not target:
         return None
     chars: list[str] = []
     posmap: list[int] = []
     for i, ch in enumerate(page_text):
-        if not ch.isspace():
-            chars.append(ch)
+        if ch.isspace():
+            continue
+        for normalized_ch in ch.translate(_QUOTE_TRANSLATE):
+            chars.append(normalized_ch)
             posmap.append(i)
     haystack = "".join(chars)
     idx = haystack.find(target)

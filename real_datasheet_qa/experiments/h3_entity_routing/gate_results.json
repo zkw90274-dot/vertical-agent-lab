@@ -1,0 +1,4638 @@
+{
+  "experiment": "N1-H3 entity routing zero-cost gate (retrieval-only, no LLM)",
+  "generated_at_utc": "2026-12-20T06:26:08+00:00",
+  "command": "python real_datasheet_qa/experiments/h3_entity_routing/gate.py",
+  "k": 5,
+  "questions_path": "D:\\Project\\agent\\cc\\vertical-agent-lab-template\\real_datasheet_qa\\questions.jsonl",
+  "index_dir": "D:\\Project\\agent\\cc\\vertical-agent-lab-template\\index\\real_datasheet",
+  "manifest_path": "D:\\Project\\agent\\cc\\vertical-agent-lab-template\\real_datasheet_qa\\manifest.json",
+  "sha256": {
+    "questions.jsonl": "ebe5011d10a2d113d89985171a1fca4269dc15467bc77a5488b087419ef15324",
+    "manifest.json": "950592ef629cc4e78aef5475e21bd27816578cb6da4a869889fa0cf1f06abba6",
+    "retriever.py": "7d45e9290a34d3d8079e0d5c40ef9ec47725db974499d88dfde466f66acb3068"
+  },
+  "n_questions_non_unanswerable": 90,
+  "matched_at_least_one_doc": 88,
+  "matched_doc_counts": {
+    "simple": 48,
+    "multi_hop": 20,
+    "table_timing": 20
+  },
+  "by_type": {
+    "simple": {
+      "n": 50,
+      "hit@1": 0.66,
+      "hit@5": 0.88,
+      "full_hit@1": 0.66,
+      "full_hit@5": 0.88,
+      "chunk_recall@1": 0.66,
+      "chunk_recall@5": 0.88,
+      "doc_recall@1": 1.0,
+      "doc_recall@5": 1.0
+    },
+    "multi_hop": {
+      "n": 20,
+      "hit@1": 0.7,
+      "hit@5": 0.9,
+      "full_hit@1": 0.0,
+      "full_hit@5": 0.4,
+      "chunk_recall@1": 0.35,
+      "chunk_recall@5": 0.65,
+      "doc_recall@1": 0.5,
+      "doc_recall@5": 1.0
+    },
+    "table_timing": {
+      "n": 20,
+      "hit@1": 0.8,
+      "hit@5": 0.9,
+      "full_hit@1": 0.8,
+      "full_hit@5": 0.9,
+      "chunk_recall@1": 0.8,
+      "chunk_recall@5": 0.9,
+      "doc_recall@1": 1.0,
+      "doc_recall@5": 1.0
+    },
+    "all": {
+      "n": 90,
+      "hit@1": 0.7,
+      "hit@5": 0.8889,
+      "full_hit@1": 0.5444,
+      "full_hit@5": 0.7778,
+      "chunk_recall@1": 0.6222,
+      "chunk_recall@5": 0.8333,
+      "doc_recall@1": 0.8889,
+      "doc_recall@5": 1.0
+    }
+  },
+  "simulated": {
+    "simple": {
+      "hit@5": 0.88,
+      "full_hit@5": 0.88
+    },
+    "multi_hop": {
+      "hit@5": 0.9,
+      "full_hit@5": 0.4
+    },
+    "table_timing": {
+      "hit@5": 0.9,
+      "full_hit@5": 0.9
+    },
+    "all": {
+      "full_hit@5": 0.778
+    }
+  },
+  "gate_thresholds": {
+    "multi_hop": {
+      "metric": "full_hit@5",
+      "threshold": 0.3,
+      "value": 0.4,
+      "count": "8/20",
+      "simulated": 0.4,
+      "passed": true
+    },
+    "simple": {
+      "metric": "full_hit@5",
+      "threshold": 0.7,
+      "value": 0.88,
+      "count": "44/50",
+      "simulated": 0.88,
+      "passed": true
+    },
+    "table_timing": {
+      "metric": "full_hit@5",
+      "threshold": 0.8,
+      "value": 0.9,
+      "count": "18/20",
+      "simulated": 0.9,
+      "passed": true
+    }
+  },
+  "gate_pass": true,
+  "multi_hop_full_hit@5_ids": [
+    "q051",
+    "q054",
+    "q056",
+    "q057",
+    "q061",
+    "q062",
+    "q063",
+    "q068"
+  ],
+  "multi_hop_full_hit@5_simulated_ids": [
+    "q051",
+    "q054",
+    "q056",
+    "q057",
+    "q061",
+    "q062",
+    "q063",
+    "q068"
+  ],
+  "retrieval_latency_ms": {
+    "mean": 1.677,
+    "median": 1.271,
+    "p95": 4.401,
+    "max": 5.871
+  },
+  "wall_clock_s": 0.7,
+  "per_question": [
+    {
+      "id": "q001",
+      "type": "simple",
+      "matched_docs": [
+        "STM32WB.pdf"
+      ],
+      "retrieval_ms": 0.87,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stm32wb::p119::c1",
+          "doc": "STM32WB.pdf",
+          "page": 119,
+          "score": 42.4731
+        },
+        {
+          "chunk_id": "stm32wb::p8::c1",
+          "doc": "STM32WB.pdf",
+          "page": 8,
+          "score": 17.5732
+        },
+        {
+          "chunk_id": "stm32wb::p152::c2",
+          "doc": "STM32WB.pdf",
+          "page": 152,
+          "score": 15.5563
+        },
+        {
+          "chunk_id": "stm32wb::p52::c3",
+          "doc": "STM32WB.pdf",
+          "page": 52,
+          "score": 14.327
+        },
+        {
+          "chunk_id": "stm32wb::p26::c2",
+          "doc": "STM32WB.pdf",
+          "page": 26,
+          "score": 14.0105
+        }
+      ]
+    },
+    {
+      "id": "q002",
+      "type": "simple",
+      "matched_docs": [
+        "mspm0g3507.pdf"
+      ],
+      "retrieval_ms": 0.826,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "mspm0g3507::p52::c0",
+          "doc": "mspm0g3507.pdf",
+          "page": 52,
+          "score": 29.3092
+        },
+        {
+          "chunk_id": "mspm0g3507::p1::c0",
+          "doc": "mspm0g3507.pdf",
+          "page": 1,
+          "score": 25.0706
+        },
+        {
+          "chunk_id": "mspm0g3507::p2::c0",
+          "doc": "mspm0g3507.pdf",
+          "page": 2,
+          "score": 24.5189
+        },
+        {
+          "chunk_id": "mspm0g3507::p2::c3",
+          "doc": "mspm0g3507.pdf",
+          "page": 2,
+          "score": 23.0147
+        },
+        {
+          "chunk_id": "mspm0g3507::p52::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 52,
+          "score": 22.262
+        }
+      ]
+    },
+    {
+      "id": "q003",
+      "type": "simple",
+      "matched_docs": [
+        "esp32-c3.PDF"
+      ],
+      "retrieval_ms": 1.692,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "esp32-c3::p56::c3",
+          "doc": "esp32-c3.PDF",
+          "page": 56,
+          "score": 31.9224
+        },
+        {
+          "chunk_id": "esp32-c3::p12::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 12,
+          "score": 29.0467
+        },
+        {
+          "chunk_id": "esp32-c3::p22::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 22,
+          "score": 26.9787
+        },
+        {
+          "chunk_id": "esp32-c3::p22::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 22,
+          "score": 26.5776
+        },
+        {
+          "chunk_id": "esp32-c3::p13::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 13,
+          "score": 26.0452
+        }
+      ]
+    },
+    {
+      "id": "q004",
+      "type": "simple",
+      "matched_docs": [
+        "Espressif-esp32-s3-wroom-1_wroom-1u.pdf"
+      ],
+      "retrieval_ms": 5.104,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p15::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 15,
+          "score": 72.7597
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p16::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 16,
+          "score": 63.1342
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p18::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 18,
+          "score": 50.4955
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p17::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 17,
+          "score": 43.8257
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p17::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 17,
+          "score": 42.8335
+        }
+      ]
+    },
+    {
+      "id": "q005",
+      "type": "simple",
+      "matched_docs": [
+        "stc32g-cn.pdf"
+      ],
+      "retrieval_ms": 2.14,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stc32g-cn::p292::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 292,
+          "score": 141.1592
+        },
+        {
+          "chunk_id": "stc32g-cn::p302::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 302,
+          "score": 79.9034
+        },
+        {
+          "chunk_id": "stc32g-cn::p301::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 301,
+          "score": 63.7386
+        },
+        {
+          "chunk_id": "stc32g-cn::p284::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 284,
+          "score": 56.9476
+        },
+        {
+          "chunk_id": "stc32g-cn::p7::c1",
+          "doc": "stc32g-cn.pdf",
+          "page": 7,
+          "score": 48.7444
+        }
+      ]
+    },
+    {
+      "id": "q006",
+      "type": "simple",
+      "matched_docs": [
+        "BOSCH-bst-bmi270-ds000.pdf"
+      ],
+      "retrieval_ms": 3.782,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p112::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 112,
+          "score": 53.6226
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p83::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 83,
+          "score": 38.823
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p54::c5",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 54,
+          "score": 34.0034
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p7::c4",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 7,
+          "score": 31.9273
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p72::c1",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 72,
+          "score": 31.7361
+        }
+      ]
+    },
+    {
+      "id": "q007",
+      "type": "simple",
+      "matched_docs": [
+        "bmi088.pdf"
+      ],
+      "retrieval_ms": 1.53,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bmi088::p27::c2",
+          "doc": "bmi088.pdf",
+          "page": 27,
+          "score": 18.2788
+        },
+        {
+          "chunk_id": "bmi088::p24::c0",
+          "doc": "bmi088.pdf",
+          "page": 24,
+          "score": 11.7169
+        },
+        {
+          "chunk_id": "bmi088::p2::c0",
+          "doc": "bmi088.pdf",
+          "page": 2,
+          "score": 11.5262
+        },
+        {
+          "chunk_id": "bmi088::p20::c1",
+          "doc": "bmi088.pdf",
+          "page": 20,
+          "score": 10.6489
+        },
+        {
+          "chunk_id": "bmi088::p31::c0",
+          "doc": "bmi088.pdf",
+          "page": 31,
+          "score": 9.968
+        }
+      ]
+    },
+    {
+      "id": "q008",
+      "type": "simple",
+      "matched_docs": [
+        "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF"
+      ],
+      "retrieval_ms": 0.244,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p1::c4",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 1,
+          "score": 11.9175
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p29::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 29,
+          "score": 6.2681
+        }
+      ]
+    },
+    {
+      "id": "q009",
+      "type": "simple",
+      "matched_docs": [
+        "ICM-42688-P_规格书_WJ56255.PDF"
+      ],
+      "retrieval_ms": 0.982,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "icm-42688-p-wj56255::p8::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 8,
+          "score": 25.7947
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p36::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 36,
+          "score": 23.3385
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p82::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 82,
+          "score": 21.9178
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p1::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 1,
+          "score": 21.5663
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p2::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 2,
+          "score": 21.2683
+        }
+      ]
+    },
+    {
+      "id": "q010",
+      "type": "simple",
+      "matched_docs": [
+        "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF"
+      ],
+      "retrieval_ms": 4.401,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p12::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 12,
+          "score": 41.0402
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p13::c1",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 13,
+          "score": 26.7586
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p10::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 10,
+          "score": 17.8378
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p1::c1",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 1,
+          "score": 17.5383
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p10::c1",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 10,
+          "score": 16.5918
+        }
+      ]
+    },
+    {
+      "id": "q011",
+      "type": "simple",
+      "matched_docs": [
+        "aht20.pdf"
+      ],
+      "retrieval_ms": 0.296,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "aht20::p4::c0",
+          "doc": "aht20.pdf",
+          "page": 4,
+          "score": 52.4921
+        },
+        {
+          "chunk_id": "aht20::p5::c0",
+          "doc": "aht20.pdf",
+          "page": 5,
+          "score": 15.8613
+        },
+        {
+          "chunk_id": "aht20::p5::c1",
+          "doc": "aht20.pdf",
+          "page": 5,
+          "score": 14.6815
+        },
+        {
+          "chunk_id": "aht20::p4::c1",
+          "doc": "aht20.pdf",
+          "page": 4,
+          "score": 13.8432
+        },
+        {
+          "chunk_id": "aht20::p9::c0",
+          "doc": "aht20.pdf",
+          "page": 9,
+          "score": 10.5089
+        }
+      ]
+    },
+    {
+      "id": "q012",
+      "type": "simple",
+      "matched_docs": [
+        "ina333.pdf"
+      ],
+      "retrieval_ms": 0.687,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "ina333::p14::c0",
+          "doc": "ina333.pdf",
+          "page": 14,
+          "score": 21.4206
+        },
+        {
+          "chunk_id": "ina333::p20::c1",
+          "doc": "ina333.pdf",
+          "page": 20,
+          "score": 19.9982
+        },
+        {
+          "chunk_id": "ina333::p16::c0",
+          "doc": "ina333.pdf",
+          "page": 16,
+          "score": 19.8648
+        },
+        {
+          "chunk_id": "ina333::p13::c0",
+          "doc": "ina333.pdf",
+          "page": 13,
+          "score": 19.7847
+        },
+        {
+          "chunk_id": "ina333::p3::c0",
+          "doc": "ina333.pdf",
+          "page": 3,
+          "score": 19.1628
+        }
+      ]
+    },
+    {
+      "id": "q013",
+      "type": "simple",
+      "matched_docs": [
+        "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF"
+      ],
+      "retrieval_ms": 1.024,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p15::c2",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 15,
+          "score": 14.4525
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p6::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 6,
+          "score": 14.4511
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p4::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 4,
+          "score": 11.8729
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p16::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 16,
+          "score": 10.3534
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p4::c3",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 4,
+          "score": 10.1833
+        }
+      ]
+    },
+    {
+      "id": "q014",
+      "type": "simple",
+      "matched_docs": [
+        "tp4056.pdf"
+      ],
+      "retrieval_ms": 0.162,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tp4056::p1::c3",
+          "doc": "tp4056.pdf",
+          "page": 1,
+          "score": 10.9653
+        },
+        {
+          "chunk_id": "tp4056::p15::c1",
+          "doc": "tp4056.pdf",
+          "page": 15,
+          "score": 10.2068
+        },
+        {
+          "chunk_id": "tp4056::p17::c0",
+          "doc": "tp4056.pdf",
+          "page": 17,
+          "score": 9.7626
+        },
+        {
+          "chunk_id": "tp4056::p15::c0",
+          "doc": "tp4056.pdf",
+          "page": 15,
+          "score": 9.2652
+        },
+        {
+          "chunk_id": "tp4056::p11::c0",
+          "doc": "tp4056.pdf",
+          "page": 11,
+          "score": 9.2459
+        }
+      ]
+    },
+    {
+      "id": "q015",
+      "type": "simple",
+      "matched_docs": [
+        "C725791_电池管理_TP4057_规格书_WJ1799239.PDF"
+      ],
+      "retrieval_ms": 1.204,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p5::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 5,
+          "score": 30.4455
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p7::c2",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 7,
+          "score": 21.6136
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p1::c2",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 1,
+          "score": 21.039
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p1::c3",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 1,
+          "score": 20.173
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p5::c1",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 5,
+          "score": 19.2367
+        }
+      ]
+    },
+    {
+      "id": "q016",
+      "type": "simple",
+      "matched_docs": [],
+      "retrieval_ms": 0.413,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps62840::p1::c2",
+          "doc": "tps62840.pdf",
+          "page": 1,
+          "score": 35.509
+        },
+        {
+          "chunk_id": "aht20::p6::c0",
+          "doc": "aht20.pdf",
+          "page": 6,
+          "score": 35.0322
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p7::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 7,
+          "score": 29.8632
+        },
+        {
+          "chunk_id": "tps62840::p16::c0",
+          "doc": "tps62840.pdf",
+          "page": 16,
+          "score": 27.6629
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p25::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 25,
+          "score": 26.8629
+        }
+      ]
+    },
+    {
+      "id": "q017",
+      "type": "simple",
+      "matched_docs": [
+        "tps63020.pdf"
+      ],
+      "retrieval_ms": 0.301,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps63020::p1::c1",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 21.8039
+        },
+        {
+          "chunk_id": "tps63020::p1::c2",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 15.1218
+        },
+        {
+          "chunk_id": "tps63020::p25::c0",
+          "doc": "tps63020.pdf",
+          "page": 25,
+          "score": 10.1152
+        },
+        {
+          "chunk_id": "tps63020::p14::c0",
+          "doc": "tps63020.pdf",
+          "page": 14,
+          "score": 9.636
+        },
+        {
+          "chunk_id": "tps63020::p23::c0",
+          "doc": "tps63020.pdf",
+          "page": 23,
+          "score": 9.5083
+        }
+      ]
+    },
+    {
+      "id": "q018",
+      "type": "simple",
+      "matched_docs": [
+        "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF"
+      ],
+      "retrieval_ms": 0.496,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c963380-tl431-wj411395::p3::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 3,
+          "score": 26.6181
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p4::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 4,
+          "score": 22.1997
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p1::c1",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 1,
+          "score": 19.978
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p2::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 2,
+          "score": 15.5054
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p1::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 1,
+          "score": 13.2885
+        }
+      ]
+    },
+    {
+      "id": "q019",
+      "type": "simple",
+      "matched_docs": [
+        "ES8316.pdf"
+      ],
+      "retrieval_ms": 0.849,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "es8316::p10::c0",
+          "doc": "ES8316.pdf",
+          "page": 10,
+          "score": 24.3587
+        },
+        {
+          "chunk_id": "es8316::p5::c1",
+          "doc": "ES8316.pdf",
+          "page": 5,
+          "score": 14.2845
+        },
+        {
+          "chunk_id": "es8316::p1::c1",
+          "doc": "ES8316.pdf",
+          "page": 1,
+          "score": 13.4311
+        },
+        {
+          "chunk_id": "es8316::p5::c0",
+          "doc": "ES8316.pdf",
+          "page": 5,
+          "score": 13.1405
+        },
+        {
+          "chunk_id": "es8316::p3::c0",
+          "doc": "ES8316.pdf",
+          "page": 3,
+          "score": 12.8961
+        }
+      ]
+    },
+    {
+      "id": "q020",
+      "type": "simple",
+      "matched_docs": [
+        "ES7210.pdf"
+      ],
+      "retrieval_ms": 0.242,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "es7210::p1::c0",
+          "doc": "ES7210.pdf",
+          "page": 1,
+          "score": 12.8336
+        },
+        {
+          "chunk_id": "es7210::p5::c0",
+          "doc": "ES7210.pdf",
+          "page": 5,
+          "score": 12.3391
+        },
+        {
+          "chunk_id": "es7210::p10::c0",
+          "doc": "ES7210.pdf",
+          "page": 10,
+          "score": 9.6333
+        },
+        {
+          "chunk_id": "es7210::p3::c0",
+          "doc": "ES7210.pdf",
+          "page": 3,
+          "score": 9.5212
+        },
+        {
+          "chunk_id": "es7210::p2::c0",
+          "doc": "ES7210.pdf",
+          "page": 2,
+          "score": 9.4661
+        }
+      ]
+    },
+    {
+      "id": "q021",
+      "type": "simple",
+      "matched_docs": [
+        "WM8978CGEFL.pdf"
+      ],
+      "retrieval_ms": 1.526,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "wm8978cgefl::p15::c0",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 15,
+          "score": 54.0454
+        },
+        {
+          "chunk_id": "wm8978cgefl::p16::c1",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 16,
+          "score": 26.8783
+        },
+        {
+          "chunk_id": "wm8978cgefl::p16::c0",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 16,
+          "score": 25.3759
+        },
+        {
+          "chunk_id": "wm8978cgefl::p17::c0",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 17,
+          "score": 25.2142
+        },
+        {
+          "chunk_id": "wm8978cgefl::p18::c0",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 18,
+          "score": 21.998
+        }
+      ]
+    },
+    {
+      "id": "q022",
+      "type": "simple",
+      "matched_docs": [
+        "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF"
+      ],
+      "retrieval_ms": 0.442,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c2682711-max97220aete-t-wj48729::p13::c4",
+          "doc": "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF",
+          "page": 13,
+          "score": 20.1004
+        },
+        {
+          "chunk_id": "c2682711-max97220aete-t-wj48729::p12::c4",
+          "doc": "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF",
+          "page": 12,
+          "score": 19.1268
+        },
+        {
+          "chunk_id": "c2682711-max97220aete-t-wj48729::p8::c0",
+          "doc": "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF",
+          "page": 8,
+          "score": 13.5228
+        },
+        {
+          "chunk_id": "c2682711-max97220aete-t-wj48729::p12::c0",
+          "doc": "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF",
+          "page": 12,
+          "score": 13.3701
+        },
+        {
+          "chunk_id": "c2682711-max97220aete-t-wj48729::p16::c0",
+          "doc": "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF",
+          "page": 16,
+          "score": 13.0271
+        }
+      ]
+    },
+    {
+      "id": "q023",
+      "type": "simple",
+      "matched_docs": [
+        "pcm5102a.pdf"
+      ],
+      "retrieval_ms": 0.885,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "pcm5102a::p1::c2",
+          "doc": "pcm5102a.pdf",
+          "page": 1,
+          "score": 38.219
+        },
+        {
+          "chunk_id": "pcm5102a::p14::c0",
+          "doc": "pcm5102a.pdf",
+          "page": 14,
+          "score": 27.4967
+        },
+        {
+          "chunk_id": "pcm5102a::p1::c1",
+          "doc": "pcm5102a.pdf",
+          "page": 1,
+          "score": 27.0403
+        },
+        {
+          "chunk_id": "pcm5102a::p25::c0",
+          "doc": "pcm5102a.pdf",
+          "page": 25,
+          "score": 22.0304
+        },
+        {
+          "chunk_id": "pcm5102a::p24::c1",
+          "doc": "pcm5102a.pdf",
+          "page": 24,
+          "score": 19.4037
+        }
+      ]
+    },
+    {
+      "id": "q024",
+      "type": "simple",
+      "matched_docs": [
+        "SPH0641LU4H-1.pdf"
+      ],
+      "retrieval_ms": 2.221,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "sph0641lu4h-1::p12::c0",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 12,
+          "score": 41.6586
+        },
+        {
+          "chunk_id": "sph0641lu4h-1::p1::c1",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 1,
+          "score": 11.2698
+        },
+        {
+          "chunk_id": "sph0641lu4h-1::p14::c0",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 14,
+          "score": 10.435
+        },
+        {
+          "chunk_id": "sph0641lu4h-1::p14::c1",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 14,
+          "score": 10.3264
+        },
+        {
+          "chunk_id": "sph0641lu4h-1::p1::c0",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 1,
+          "score": 10.1379
+        }
+      ]
+    },
+    {
+      "id": "q025",
+      "type": "simple",
+      "matched_docs": [
+        "CH340N.pdf"
+      ],
+      "retrieval_ms": 0.593,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "ch340n::p3::c1",
+          "doc": "CH340N.pdf",
+          "page": 3,
+          "score": 97.3287
+        },
+        {
+          "chunk_id": "ch340n::p2::c1",
+          "doc": "CH340N.pdf",
+          "page": 2,
+          "score": 76.4851
+        },
+        {
+          "chunk_id": "ch340n::p6::c1",
+          "doc": "CH340N.pdf",
+          "page": 6,
+          "score": 59.7029
+        },
+        {
+          "chunk_id": "ch340n::p5::c0",
+          "doc": "CH340N.pdf",
+          "page": 5,
+          "score": 46.5637
+        },
+        {
+          "chunk_id": "ch340n::p6::c2",
+          "doc": "CH340N.pdf",
+          "page": 6,
+          "score": 40.919
+        }
+      ]
+    },
+    {
+      "id": "q026",
+      "type": "simple",
+      "matched_docs": [
+        "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF"
+      ],
+      "retrieval_ms": 0.311,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p1::c0",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 1,
+          "score": 32.1714
+        },
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p11::c1",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 11,
+          "score": 23.299
+        },
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p2::c0",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 2,
+          "score": 21.7866
+        },
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p8::c0",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 8,
+          "score": 19.7719
+        },
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p10::c0",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 10,
+          "score": 17.2259
+        }
+      ]
+    },
+    {
+      "id": "q027",
+      "type": "simple",
+      "matched_docs": [
+        "txs0104e.pdf"
+      ],
+      "retrieval_ms": 0.267,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "txs0104e::p24::c0",
+          "doc": "txs0104e.pdf",
+          "page": 24,
+          "score": 55.754
+        },
+        {
+          "chunk_id": "txs0104e::p23::c0",
+          "doc": "txs0104e.pdf",
+          "page": 23,
+          "score": 55.1248
+        },
+        {
+          "chunk_id": "txs0104e::p1::c0",
+          "doc": "txs0104e.pdf",
+          "page": 1,
+          "score": 41.3996
+        },
+        {
+          "chunk_id": "txs0104e::p8::c0",
+          "doc": "txs0104e.pdf",
+          "page": 8,
+          "score": 36.2555
+        },
+        {
+          "chunk_id": "txs0104e::p22::c0",
+          "doc": "txs0104e.pdf",
+          "page": 22,
+          "score": 35.5922
+        }
+      ]
+    },
+    {
+      "id": "q028",
+      "type": "simple",
+      "matched_docs": [
+        "Solomon-SSD1315.pdf"
+      ],
+      "retrieval_ms": 0.366,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "solomon-ssd1315::p8::c0",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 8,
+          "score": 23.0287
+        },
+        {
+          "chunk_id": "solomon-ssd1315::p22::c0",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 22,
+          "score": 23.0287
+        },
+        {
+          "chunk_id": "solomon-ssd1315::p20::c0",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 20,
+          "score": 22.9458
+        },
+        {
+          "chunk_id": "solomon-ssd1315::p7::c0",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 7,
+          "score": 22.745
+        },
+        {
+          "chunk_id": "solomon-ssd1315::p34::c1",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 34,
+          "score": 20.5142
+        }
+      ]
+    },
+    {
+      "id": "q029",
+      "type": "simple",
+      "matched_docs": [
+        "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF"
+      ],
+      "retrieval_ms": 0.275,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p6::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 6,
+          "score": 60.3098
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p4::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 4,
+          "score": 33.0739
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p1::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 1,
+          "score": 17.5311
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p2::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 2,
+          "score": 15.2717
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p5::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 5,
+          "score": 15.1819
+        }
+      ]
+    },
+    {
+      "id": "q030",
+      "type": "simple",
+      "matched_docs": [
+        "tb6612.PDF"
+      ],
+      "retrieval_ms": 0.791,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tb6612::p1::c0",
+          "doc": "tb6612.PDF",
+          "page": 1,
+          "score": 16.7108
+        },
+        {
+          "chunk_id": "tb6612::p3::c0",
+          "doc": "tb6612.PDF",
+          "page": 3,
+          "score": 11.1425
+        },
+        {
+          "chunk_id": "tb6612::p8::c0",
+          "doc": "tb6612.PDF",
+          "page": 8,
+          "score": 10.3122
+        },
+        {
+          "chunk_id": "tb6612::p4::c0",
+          "doc": "tb6612.PDF",
+          "page": 4,
+          "score": 10.1154
+        },
+        {
+          "chunk_id": "tb6612::p6::c0",
+          "doc": "tb6612.PDF",
+          "page": 6,
+          "score": 10.0114
+        }
+      ]
+    },
+    {
+      "id": "q031",
+      "type": "simple",
+      "matched_docs": [
+        "STM32WB.pdf"
+      ],
+      "retrieval_ms": 5.871,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stm32wb::p126::c1",
+          "doc": "STM32WB.pdf",
+          "page": 126,
+          "score": 78.2903
+        },
+        {
+          "chunk_id": "stm32wb::p125::c0",
+          "doc": "STM32WB.pdf",
+          "page": 125,
+          "score": 33.6057
+        },
+        {
+          "chunk_id": "stm32wb::p128::c0",
+          "doc": "STM32WB.pdf",
+          "page": 128,
+          "score": 30.0288
+        },
+        {
+          "chunk_id": "stm32wb::p125::c1",
+          "doc": "STM32WB.pdf",
+          "page": 125,
+          "score": 28.8965
+        },
+        {
+          "chunk_id": "stm32wb::p126::c0",
+          "doc": "STM32WB.pdf",
+          "page": 126,
+          "score": 28.273
+        }
+      ]
+    },
+    {
+      "id": "q032",
+      "type": "simple",
+      "matched_docs": [
+        "mspm0g3507.pdf"
+      ],
+      "retrieval_ms": 0.622,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "mspm0g3507::p36::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 36,
+          "score": 13.2639
+        },
+        {
+          "chunk_id": "mspm0g3507::p37::c2",
+          "doc": "mspm0g3507.pdf",
+          "page": 37,
+          "score": 13.0347
+        },
+        {
+          "chunk_id": "mspm0g3507::p80::c2",
+          "doc": "mspm0g3507.pdf",
+          "page": 80,
+          "score": 10.6377
+        },
+        {
+          "chunk_id": "mspm0g3507::p38::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 38,
+          "score": 10.1421
+        },
+        {
+          "chunk_id": "mspm0g3507::p25::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 25,
+          "score": 8.8889
+        }
+      ]
+    },
+    {
+      "id": "q033",
+      "type": "simple",
+      "matched_docs": [
+        "esp32-c3.PDF"
+      ],
+      "retrieval_ms": 1.226,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "esp32-c3::p36::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 36,
+          "score": 46.738
+        },
+        {
+          "chunk_id": "esp32-c3::p35::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 35,
+          "score": 41.1389
+        },
+        {
+          "chunk_id": "esp32-c3::p2::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 2,
+          "score": 33.1747
+        },
+        {
+          "chunk_id": "esp32-c3::p38::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 38,
+          "score": 32.9234
+        },
+        {
+          "chunk_id": "esp32-c3::p7::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 7,
+          "score": 31.1554
+        }
+      ]
+    },
+    {
+      "id": "q034",
+      "type": "simple",
+      "matched_docs": [
+        "Espressif-esp32-s3-wroom-1_wroom-1u.pdf"
+      ],
+      "retrieval_ms": 4.867,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p14::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 14,
+          "score": 77.1916
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p5::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 5,
+          "score": 71.6798
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p22::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 22,
+          "score": 71.4809
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p7::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 7,
+          "score": 71.0628
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p2::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 2,
+          "score": 69.6321
+        }
+      ]
+    },
+    {
+      "id": "q035",
+      "type": "simple",
+      "matched_docs": [],
+      "retrieval_ms": 2.55,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stc32g-cn::p301::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 301,
+          "score": 203.2197
+        },
+        {
+          "chunk_id": "stc32g-cn::p302::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 302,
+          "score": 60.0444
+        },
+        {
+          "chunk_id": "ch340n::p8::c0",
+          "doc": "CH340N.pdf",
+          "page": 8,
+          "score": 54.7179
+        },
+        {
+          "chunk_id": "stc32g-cn::p166::c1",
+          "doc": "stc32g-cn.pdf",
+          "page": 166,
+          "score": 50.8884
+        },
+        {
+          "chunk_id": "stc32g-cn::p24::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 24,
+          "score": 46.3651
+        }
+      ]
+    },
+    {
+      "id": "q036",
+      "type": "simple",
+      "matched_docs": [
+        "BOSCH-bst-bmi270-ds000.pdf"
+      ],
+      "retrieval_ms": 2.192,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p119::c2",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 119,
+          "score": 33.0751
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p25::c1",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 25,
+          "score": 21.9826
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p27::c2",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 27,
+          "score": 20.762
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p40::c4",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 40,
+          "score": 20.7131
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p64::c1",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 64,
+          "score": 20.7088
+        }
+      ]
+    },
+    {
+      "id": "q037",
+      "type": "simple",
+      "matched_docs": [
+        "bmi088.pdf"
+      ],
+      "retrieval_ms": 0.807,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bmi088::p46::c0",
+          "doc": "bmi088.pdf",
+          "page": 46,
+          "score": 44.4334
+        },
+        {
+          "chunk_id": "bmi088::p47::c0",
+          "doc": "bmi088.pdf",
+          "page": 47,
+          "score": 21.5032
+        },
+        {
+          "chunk_id": "bmi088::p47::c1",
+          "doc": "bmi088.pdf",
+          "page": 47,
+          "score": 19.7032
+        },
+        {
+          "chunk_id": "bmi088::p48::c1",
+          "doc": "bmi088.pdf",
+          "page": 48,
+          "score": 13.8697
+        },
+        {
+          "chunk_id": "bmi088::p53::c0",
+          "doc": "bmi088.pdf",
+          "page": 53,
+          "score": 13.5455
+        }
+      ]
+    },
+    {
+      "id": "q038",
+      "type": "simple",
+      "matched_docs": [
+        "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF"
+      ],
+      "retrieval_ms": 3.534,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p68::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 68,
+          "score": 37.7361
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p92::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 92,
+          "score": 35.0084
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p54::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 54,
+          "score": 33.5658
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p68::c2",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 68,
+          "score": 31.7173
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p54::c2",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 54,
+          "score": 29.8385
+        }
+      ]
+    },
+    {
+      "id": "q039",
+      "type": "simple",
+      "matched_docs": [
+        "ICM-42688-P_规格书_WJ56255.PDF"
+      ],
+      "retrieval_ms": 1.318,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "icm-42688-p-wj56255::p23::c2",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 23,
+          "score": 32.8604
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p1::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 1,
+          "score": 22.1658
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p8::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 8,
+          "score": 21.6165
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p2::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 2,
+          "score": 21.2683
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p25::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 25,
+          "score": 20.9044
+        }
+      ]
+    },
+    {
+      "id": "q040",
+      "type": "simple",
+      "matched_docs": [
+        "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF"
+      ],
+      "retrieval_ms": 3.16,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p15::c2",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 15,
+          "score": 35.2995
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p15::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 15,
+          "score": 23.9594
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p11::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 11,
+          "score": 14.8793
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p14::c1",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 14,
+          "score": 14.7058
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p13::c4",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 13,
+          "score": 14.0644
+        }
+      ]
+    },
+    {
+      "id": "q041",
+      "type": "simple",
+      "matched_docs": [
+        "aht20.pdf"
+      ],
+      "retrieval_ms": 0.177,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "aht20::p6::c1",
+          "doc": "aht20.pdf",
+          "page": 6,
+          "score": 21.5209
+        },
+        {
+          "chunk_id": "aht20::p3::c0",
+          "doc": "aht20.pdf",
+          "page": 3,
+          "score": 20.4701
+        },
+        {
+          "chunk_id": "aht20::p2::c1",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 19.0566
+        },
+        {
+          "chunk_id": "aht20::p6::c0",
+          "doc": "aht20.pdf",
+          "page": 6,
+          "score": 18.7951
+        },
+        {
+          "chunk_id": "aht20::p2::c0",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 14.532
+        }
+      ]
+    },
+    {
+      "id": "q042",
+      "type": "simple",
+      "matched_docs": [
+        "ina333.pdf"
+      ],
+      "retrieval_ms": 0.288,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "ina333::p1::c2",
+          "doc": "ina333.pdf",
+          "page": 1,
+          "score": 15.6465
+        },
+        {
+          "chunk_id": "ina333::p1::c1",
+          "doc": "ina333.pdf",
+          "page": 1,
+          "score": 14.5555
+        },
+        {
+          "chunk_id": "ina333::p23::c0",
+          "doc": "ina333.pdf",
+          "page": 23,
+          "score": 9.9508
+        },
+        {
+          "chunk_id": "ina333::p17::c0",
+          "doc": "ina333.pdf",
+          "page": 17,
+          "score": 9.5989
+        },
+        {
+          "chunk_id": "ina333::p16::c0",
+          "doc": "ina333.pdf",
+          "page": 16,
+          "score": 9.5041
+        }
+      ]
+    },
+    {
+      "id": "q043",
+      "type": "simple",
+      "matched_docs": [
+        "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF"
+      ],
+      "retrieval_ms": 0.649,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p16::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 16,
+          "score": 10.3534
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p18::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 18,
+          "score": 9.966
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p17::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 17,
+          "score": 9.9194
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p19::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 19,
+          "score": 9.7603
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p14::c2",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 14,
+          "score": 9.4501
+        }
+      ]
+    },
+    {
+      "id": "q044",
+      "type": "simple",
+      "matched_docs": [
+        "tp4056.pdf"
+      ],
+      "retrieval_ms": 0.82,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tp4056::p1::c3",
+          "doc": "tp4056.pdf",
+          "page": 1,
+          "score": 29.5954
+        },
+        {
+          "chunk_id": "tp4056::p6::c0",
+          "doc": "tp4056.pdf",
+          "page": 6,
+          "score": 18.7109
+        },
+        {
+          "chunk_id": "tp4056::p1::c0",
+          "doc": "tp4056.pdf",
+          "page": 1,
+          "score": 16.8577
+        },
+        {
+          "chunk_id": "tp4056::p15::c0",
+          "doc": "tp4056.pdf",
+          "page": 15,
+          "score": 15.5075
+        },
+        {
+          "chunk_id": "tp4056::p11::c1",
+          "doc": "tp4056.pdf",
+          "page": 11,
+          "score": 15.1636
+        }
+      ]
+    },
+    {
+      "id": "q045",
+      "type": "simple",
+      "matched_docs": [
+        "C725791_电池管理_TP4057_规格书_WJ1799239.PDF"
+      ],
+      "retrieval_ms": 1.084,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p3::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 3,
+          "score": 28.444
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p7::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 7,
+          "score": 12.4424
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p8::c2",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 8,
+          "score": 12.2903
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p6::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 6,
+          "score": 12.0502
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p11::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 11,
+          "score": 11.9465
+        }
+      ]
+    },
+    {
+      "id": "q046",
+      "type": "simple",
+      "matched_docs": [
+        "tps62840.pdf"
+      ],
+      "retrieval_ms": 0.694,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps62840::p7::c0",
+          "doc": "tps62840.pdf",
+          "page": 7,
+          "score": 20.6563
+        },
+        {
+          "chunk_id": "tps62840::p1::c1",
+          "doc": "tps62840.pdf",
+          "page": 1,
+          "score": 20.244
+        },
+        {
+          "chunk_id": "tps62840::p6::c0",
+          "doc": "tps62840.pdf",
+          "page": 6,
+          "score": 18.877
+        },
+        {
+          "chunk_id": "tps62840::p29::c0",
+          "doc": "tps62840.pdf",
+          "page": 29,
+          "score": 17.9404
+        },
+        {
+          "chunk_id": "tps62840::p23::c1",
+          "doc": "tps62840.pdf",
+          "page": 23,
+          "score": 16.8953
+        }
+      ]
+    },
+    {
+      "id": "q047",
+      "type": "simple",
+      "matched_docs": [
+        "tps63020.pdf"
+      ],
+      "retrieval_ms": 0.769,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps63020::p6::c1",
+          "doc": "tps63020.pdf",
+          "page": 6,
+          "score": 28.65
+        },
+        {
+          "chunk_id": "tps63020::p5::c1",
+          "doc": "tps63020.pdf",
+          "page": 5,
+          "score": 26.9164
+        },
+        {
+          "chunk_id": "tps63020::p1::c0",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 26.6338
+        },
+        {
+          "chunk_id": "tps63020::p2::c5",
+          "doc": "tps63020.pdf",
+          "page": 2,
+          "score": 26.0571
+        },
+        {
+          "chunk_id": "tps63020::p9::c0",
+          "doc": "tps63020.pdf",
+          "page": 9,
+          "score": 25.0808
+        }
+      ]
+    },
+    {
+      "id": "q048",
+      "type": "simple",
+      "matched_docs": [
+        "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF"
+      ],
+      "retrieval_ms": 3.027,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c963380-tl431-wj411395::p2::c1",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 2,
+          "score": 69.7087
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p3::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 3,
+          "score": 35.567
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p2::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 2,
+          "score": 34.9485
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p4::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 4,
+          "score": 22.5729
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p1::c1",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 1,
+          "score": 17.8529
+        }
+      ]
+    },
+    {
+      "id": "q049",
+      "type": "simple",
+      "matched_docs": [
+        "ES8316.pdf"
+      ],
+      "retrieval_ms": 0.804,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "es8316::p5::c0",
+          "doc": "ES8316.pdf",
+          "page": 5,
+          "score": 30.1869
+        },
+        {
+          "chunk_id": "es8316::p8::c0",
+          "doc": "ES8316.pdf",
+          "page": 8,
+          "score": 23.3237
+        },
+        {
+          "chunk_id": "es8316::p9::c0",
+          "doc": "ES8316.pdf",
+          "page": 9,
+          "score": 17.9851
+        },
+        {
+          "chunk_id": "es8316::p8::c1",
+          "doc": "ES8316.pdf",
+          "page": 8,
+          "score": 17.6501
+        },
+        {
+          "chunk_id": "es8316::p1::c1",
+          "doc": "ES8316.pdf",
+          "page": 1,
+          "score": 9.9086
+        }
+      ]
+    },
+    {
+      "id": "q050",
+      "type": "simple",
+      "matched_docs": [
+        "ES7210.pdf"
+      ],
+      "retrieval_ms": 2.23,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "es7210::p4::c1",
+          "doc": "ES7210.pdf",
+          "page": 4,
+          "score": 23.2301
+        },
+        {
+          "chunk_id": "es7210::p4::c0",
+          "doc": "ES7210.pdf",
+          "page": 4,
+          "score": 15.7991
+        },
+        {
+          "chunk_id": "es7210::p5::c0",
+          "doc": "ES7210.pdf",
+          "page": 5,
+          "score": 14.9003
+        },
+        {
+          "chunk_id": "es7210::p1::c0",
+          "doc": "ES7210.pdf",
+          "page": 1,
+          "score": 14.6838
+        },
+        {
+          "chunk_id": "es7210::p9::c0",
+          "doc": "ES7210.pdf",
+          "page": 9,
+          "score": 11.9919
+        }
+      ]
+    },
+    {
+      "id": "q051",
+      "type": "multi_hop",
+      "matched_docs": [
+        "STM32WB.pdf",
+        "tps62840.pdf"
+      ],
+      "retrieval_ms": 1.516,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stm32wb::p127::c1",
+          "doc": "STM32WB.pdf",
+          "page": 127,
+          "score": 45.6023
+        },
+        {
+          "chunk_id": "tps62840::p22::c1",
+          "doc": "tps62840.pdf",
+          "page": 22,
+          "score": 44.1849
+        },
+        {
+          "chunk_id": "stm32wb::p166::c2",
+          "doc": "STM32WB.pdf",
+          "page": 166,
+          "score": 28.4682
+        },
+        {
+          "chunk_id": "tps62840::p22::c0",
+          "doc": "tps62840.pdf",
+          "page": 22,
+          "score": 43.3122
+        },
+        {
+          "chunk_id": "stm32wb::p166::c1",
+          "doc": "STM32WB.pdf",
+          "page": 166,
+          "score": 27.6601
+        }
+      ]
+    },
+    {
+      "id": "q052",
+      "type": "multi_hop",
+      "matched_docs": [
+        "mspm0g3507.pdf",
+        "tps63020.pdf"
+      ],
+      "retrieval_ms": 1.267,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps63020::p1::c1",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 33.1575
+        },
+        {
+          "chunk_id": "mspm0g3507::p31::c3",
+          "doc": "mspm0g3507.pdf",
+          "page": 31,
+          "score": 27.1285
+        },
+        {
+          "chunk_id": "tps63020::p1::c2",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 24.5057
+        },
+        {
+          "chunk_id": "mspm0g3507::p28::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 28,
+          "score": 14.9418
+        },
+        {
+          "chunk_id": "tps63020::p2::c5",
+          "doc": "tps63020.pdf",
+          "page": 2,
+          "score": 20.2395
+        }
+      ]
+    },
+    {
+      "id": "q053",
+      "type": "multi_hop",
+      "matched_docs": [
+        "esp32-c3.PDF",
+        "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF"
+      ],
+      "retrieval_ms": 0.798,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c963380-tl431-wj411395::p3::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 3,
+          "score": 19.9745
+        },
+        {
+          "chunk_id": "esp32-c3::p9::c2",
+          "doc": "esp32-c3.PDF",
+          "page": 9,
+          "score": 16.4723
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p4::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 4,
+          "score": 17.3817
+        },
+        {
+          "chunk_id": "esp32-c3::p55::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 55,
+          "score": 16.1122
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p2::c1",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 2,
+          "score": 16.1214
+        }
+      ]
+    },
+    {
+      "id": "q054",
+      "type": "multi_hop",
+      "matched_docs": [
+        "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+        "ES8316.pdf"
+      ],
+      "retrieval_ms": 3.906,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 19,
+          "score": 114.8682
+        },
+        {
+          "chunk_id": "es8316::p6::c0",
+          "doc": "ES8316.pdf",
+          "page": 6,
+          "score": 33.1531
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 19,
+          "score": 112.7837
+        },
+        {
+          "chunk_id": "es8316::p3::c1",
+          "doc": "ES8316.pdf",
+          "page": 3,
+          "score": 12.7804
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p18::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 18,
+          "score": 109.1947
+        }
+      ]
+    },
+    {
+      "id": "q055",
+      "type": "multi_hop",
+      "matched_docs": [
+        "stc32g-cn.pdf",
+        "ES7210.pdf"
+      ],
+      "retrieval_ms": 1.551,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stc32g-cn::p505::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 505,
+          "score": 76.1725
+        },
+        {
+          "chunk_id": "es7210::p1::c0",
+          "doc": "ES7210.pdf",
+          "page": 1,
+          "score": 12.8336
+        },
+        {
+          "chunk_id": "stc32g-cn::p515::c1",
+          "doc": "stc32g-cn.pdf",
+          "page": 515,
+          "score": 72.9549
+        },
+        {
+          "chunk_id": "es7210::p5::c0",
+          "doc": "ES7210.pdf",
+          "page": 5,
+          "score": 12.3391
+        },
+        {
+          "chunk_id": "stc32g-cn::p518::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 518,
+          "score": 66.0394
+        }
+      ]
+    },
+    {
+      "id": "q056",
+      "type": "multi_hop",
+      "matched_docs": [
+        "BOSCH-bst-bmi270-ds000.pdf",
+        "WM8978CGEFL.pdf"
+      ],
+      "retrieval_ms": 1.639,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p16::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 16,
+          "score": 32.6893
+        },
+        {
+          "chunk_id": "wm8978cgefl::p87::c0",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 87,
+          "score": 17.4356
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p147::c1",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 147,
+          "score": 20.823
+        },
+        {
+          "chunk_id": "wm8978cgefl::p108::c0",
+          "doc": "WM8978CGEFL.pdf",
+          "page": 108,
+          "score": 15.9255
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p15::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 15,
+          "score": 18.1723
+        }
+      ]
+    },
+    {
+      "id": "q057",
+      "type": "multi_hop",
+      "matched_docs": [
+        "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+        "pcm5102a.pdf"
+      ],
+      "retrieval_ms": 1.874,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p139::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 139,
+          "score": 45.8309
+        },
+        {
+          "chunk_id": "pcm5102a::p1::c2",
+          "doc": "pcm5102a.pdf",
+          "page": 1,
+          "score": 22.5031
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p15::c4",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 15,
+          "score": 31.7023
+        },
+        {
+          "chunk_id": "pcm5102a::p11::c1",
+          "doc": "pcm5102a.pdf",
+          "page": 11,
+          "score": 20.3081
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p7::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 7,
+          "score": 29.1728
+        }
+      ]
+    },
+    {
+      "id": "q058",
+      "type": "multi_hop",
+      "matched_docs": [
+        "ICM-42688-P_规格书_WJ56255.PDF",
+        "SPH0641LU4H-1.pdf"
+      ],
+      "retrieval_ms": 2.936,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "icm-42688-p-wj56255::p8::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 8,
+          "score": 25.5815
+        },
+        {
+          "chunk_id": "sph0641lu4h-1::p11::c0",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 11,
+          "score": 12.087
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p50::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 50,
+          "score": 24.4415
+        },
+        {
+          "chunk_id": "sph0641lu4h-1::p1::c1",
+          "doc": "SPH0641LU4H-1.pdf",
+          "page": 1,
+          "score": 11.2698
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p51::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 51,
+          "score": 23.9043
+        }
+      ]
+    },
+    {
+      "id": "q059",
+      "type": "multi_hop",
+      "matched_docs": [
+        "aht20.pdf",
+        "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF"
+      ],
+      "retrieval_ms": 1.08,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "aht20::p2::c1",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 99.0454
+        },
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p1::c0",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 1,
+          "score": 69.9112
+        },
+        {
+          "chunk_id": "aht20::p3::c0",
+          "doc": "aht20.pdf",
+          "page": 3,
+          "score": 87.0691
+        },
+        {
+          "chunk_id": "c496619-can-sit65hvd230dr-wj67749::p3::c0",
+          "doc": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+          "page": 3,
+          "score": 67.9522
+        },
+        {
+          "chunk_id": "aht20::p2::c0",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 87.0113
+        }
+      ]
+    },
+    {
+      "id": "q060",
+      "type": "multi_hop",
+      "matched_docs": [
+        "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+        "Solomon-SSD1315.pdf"
+      ],
+      "retrieval_ms": 1.411,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "solomon-ssd1315::p4::c2",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 4,
+          "score": 55.5098
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p13::c1",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 13,
+          "score": 19.8217
+        },
+        {
+          "chunk_id": "solomon-ssd1315::p5::c4",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 5,
+          "score": 52.603
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p5::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 5,
+          "score": 17.5444
+        },
+        {
+          "chunk_id": "solomon-ssd1315::p29::c0",
+          "doc": "Solomon-SSD1315.pdf",
+          "page": 29,
+          "score": 42.993
+        }
+      ]
+    },
+    {
+      "id": "q061",
+      "type": "multi_hop",
+      "matched_docs": [
+        "tp4056.pdf",
+        "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF"
+      ],
+      "retrieval_ms": 1.922,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p4::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 4,
+          "score": 82.2828
+        },
+        {
+          "chunk_id": "tp4056::p15::c0",
+          "doc": "tp4056.pdf",
+          "page": 15,
+          "score": 12.2876
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p3::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 3,
+          "score": 68.3738
+        },
+        {
+          "chunk_id": "tp4056::p11::c1",
+          "doc": "tp4056.pdf",
+          "page": 11,
+          "score": 11.1745
+        },
+        {
+          "chunk_id": "c2827823-at8236-wj308316::p6::c0",
+          "doc": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+          "page": 6,
+          "score": 68.3453
+        }
+      ]
+    },
+    {
+      "id": "q062",
+      "type": "multi_hop",
+      "matched_docs": [
+        "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+        "tb6612.PDF"
+      ],
+      "retrieval_ms": 2.193,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tb6612::p6::c0",
+          "doc": "tb6612.PDF",
+          "page": 6,
+          "score": 27.5741
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p7::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 7,
+          "score": 18.8249
+        },
+        {
+          "chunk_id": "tb6612::p1::c0",
+          "doc": "tb6612.PDF",
+          "page": 1,
+          "score": 19.0415
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p8::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 8,
+          "score": 18.1576
+        },
+        {
+          "chunk_id": "tb6612::p3::c0",
+          "doc": "tb6612.PDF",
+          "page": 3,
+          "score": 13.9946
+        }
+      ]
+    },
+    {
+      "id": "q063",
+      "type": "multi_hop",
+      "matched_docs": [
+        "STM32WB.pdf",
+        "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF"
+      ],
+      "retrieval_ms": 5.4,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stm32wb::p128::c0",
+          "doc": "STM32WB.pdf",
+          "page": 128,
+          "score": 114.6996
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p140::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 140,
+          "score": 100.5643
+        },
+        {
+          "chunk_id": "stm32wb::p125::c0",
+          "doc": "STM32WB.pdf",
+          "page": 125,
+          "score": 81.6744
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p140::c2",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 140,
+          "score": 98.3917
+        },
+        {
+          "chunk_id": "stm32wb::p126::c1",
+          "doc": "STM32WB.pdf",
+          "page": 126,
+          "score": 74.941
+        }
+      ]
+    },
+    {
+      "id": "q064",
+      "type": "multi_hop",
+      "matched_docs": [
+        "mspm0g3507.pdf",
+        "ICM-42688-P_规格书_WJ56255.PDF"
+      ],
+      "retrieval_ms": 3.01,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "icm-42688-p-wj56255::p48::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 48,
+          "score": 38.3609
+        },
+        {
+          "chunk_id": "mspm0g3507::p48::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 48,
+          "score": 26.0733
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p52::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 52,
+          "score": 34.7668
+        },
+        {
+          "chunk_id": "mspm0g3507::p31::c4",
+          "doc": "mspm0g3507.pdf",
+          "page": 31,
+          "score": 25.5928
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p16::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 16,
+          "score": 34.2209
+        }
+      ]
+    },
+    {
+      "id": "q065",
+      "type": "multi_hop",
+      "matched_docs": [
+        "esp32-c3.PDF",
+        "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF"
+      ],
+      "retrieval_ms": 3.358,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "esp32-c3::p53::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 53,
+          "score": 42.7774
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p10::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 10,
+          "score": 17.4214
+        },
+        {
+          "chunk_id": "esp32-c3::p52::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 52,
+          "score": 41.144
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p1::c1",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 1,
+          "score": 16.7603
+        },
+        {
+          "chunk_id": "esp32-c3::p51::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 51,
+          "score": 39.987
+        }
+      ]
+    },
+    {
+      "id": "q066",
+      "type": "multi_hop",
+      "matched_docs": [
+        "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+        "aht20.pdf"
+      ],
+      "retrieval_ms": 3.035,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p21::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 21,
+          "score": 114.0778
+        },
+        {
+          "chunk_id": "aht20::p2::c1",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 48.7612
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p20::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 20,
+          "score": 112.8922
+        },
+        {
+          "chunk_id": "aht20::p2::c0",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 40.2805
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p6::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 6,
+          "score": 110.072
+        }
+      ]
+    },
+    {
+      "id": "q067",
+      "type": "multi_hop",
+      "matched_docs": [
+        "stc32g-cn.pdf",
+        "ina333.pdf"
+      ],
+      "retrieval_ms": 2.38,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stc32g-cn::p509::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 509,
+          "score": 55.5548
+        },
+        {
+          "chunk_id": "ina333::p1::c1",
+          "doc": "ina333.pdf",
+          "page": 1,
+          "score": 31.4754
+        },
+        {
+          "chunk_id": "stc32g-cn::p42::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 42,
+          "score": 40.7076
+        },
+        {
+          "chunk_id": "ina333::p1::c2",
+          "doc": "ina333.pdf",
+          "page": 1,
+          "score": 24.0373
+        },
+        {
+          "chunk_id": "stc32g-cn::p518::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 518,
+          "score": 37.6808
+        }
+      ]
+    },
+    {
+      "id": "q068",
+      "type": "multi_hop",
+      "matched_docs": [
+        "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+        "C725791_电池管理_TP4057_规格书_WJ1799239.PDF"
+      ],
+      "retrieval_ms": 2.686,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p141::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 141,
+          "score": 96.1317
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p10::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 10,
+          "score": 13.2224
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p15::c6",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 15,
+          "score": 80.3614
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p7::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 7,
+          "score": 12.9746
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p7::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 7,
+          "score": 76.641
+        }
+      ]
+    },
+    {
+      "id": "q069",
+      "type": "multi_hop",
+      "matched_docs": [
+        "ICM-42688-P_规格书_WJ56255.PDF",
+        "tps62840.pdf"
+      ],
+      "retrieval_ms": 2.244,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "icm-42688-p-wj56255::p52::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 52,
+          "score": 34.0717
+        },
+        {
+          "chunk_id": "tps62840::p19::c1",
+          "doc": "tps62840.pdf",
+          "page": 19,
+          "score": 31.5646
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p8::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 8,
+          "score": 31.0395
+        },
+        {
+          "chunk_id": "tps62840::p1::c1",
+          "doc": "tps62840.pdf",
+          "page": 1,
+          "score": 31.1063
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p19::c2",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 19,
+          "score": 28.6212
+        }
+      ]
+    },
+    {
+      "id": "q070",
+      "type": "multi_hop",
+      "matched_docs": [
+        "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+        "tps63020.pdf"
+      ],
+      "retrieval_ms": 1.274,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.5,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps63020::p11::c2",
+          "doc": "tps63020.pdf",
+          "page": 11,
+          "score": 31.6166
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p3::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 3,
+          "score": 12.558
+        },
+        {
+          "chunk_id": "tps63020::p1::c1",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 23.8947
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p15::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 15,
+          "score": 10.842
+        },
+        {
+          "chunk_id": "tps63020::p11::c1",
+          "doc": "tps63020.pdf",
+          "page": 11,
+          "score": 23.3105
+        }
+      ]
+    },
+    {
+      "id": "q071",
+      "type": "table_timing",
+      "matched_docs": [
+        "STM32WB.pdf"
+      ],
+      "retrieval_ms": 3.557,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stm32wb::p118::c1",
+          "doc": "STM32WB.pdf",
+          "page": 118,
+          "score": 92.315
+        },
+        {
+          "chunk_id": "stm32wb::p117::c1",
+          "doc": "STM32WB.pdf",
+          "page": 117,
+          "score": 83.4992
+        },
+        {
+          "chunk_id": "stm32wb::p117::c2",
+          "doc": "STM32WB.pdf",
+          "page": 117,
+          "score": 79.6367
+        },
+        {
+          "chunk_id": "stm32wb::p106::c0",
+          "doc": "STM32WB.pdf",
+          "page": 106,
+          "score": 51.6657
+        },
+        {
+          "chunk_id": "stm32wb::p108::c0",
+          "doc": "STM32WB.pdf",
+          "page": 108,
+          "score": 45.4515
+        }
+      ]
+    },
+    {
+      "id": "q072",
+      "type": "table_timing",
+      "matched_docs": [
+        "mspm0g3507.pdf"
+      ],
+      "retrieval_ms": 2.118,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "mspm0g3507::p34::c0",
+          "doc": "mspm0g3507.pdf",
+          "page": 34,
+          "score": 107.5447
+        },
+        {
+          "chunk_id": "mspm0g3507::p33::c4",
+          "doc": "mspm0g3507.pdf",
+          "page": 33,
+          "score": 70.9605
+        },
+        {
+          "chunk_id": "mspm0g3507::p80::c5",
+          "doc": "mspm0g3507.pdf",
+          "page": 80,
+          "score": 43.7283
+        },
+        {
+          "chunk_id": "mspm0g3507::p28::c1",
+          "doc": "mspm0g3507.pdf",
+          "page": 28,
+          "score": 30.348
+        },
+        {
+          "chunk_id": "mspm0g3507::p28::c2",
+          "doc": "mspm0g3507.pdf",
+          "page": 28,
+          "score": 25.9968
+        }
+      ]
+    },
+    {
+      "id": "q073",
+      "type": "table_timing",
+      "matched_docs": [
+        "esp32-c3.PDF"
+      ],
+      "retrieval_ms": 4.218,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "esp32-c3::p43::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 43,
+          "score": 43.0824
+        },
+        {
+          "chunk_id": "esp32-c3::p7::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 7,
+          "score": 27.1622
+        },
+        {
+          "chunk_id": "esp32-c3::p22::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 22,
+          "score": 26.0254
+        },
+        {
+          "chunk_id": "esp32-c3::p22::c1",
+          "doc": "esp32-c3.PDF",
+          "page": 22,
+          "score": 25.6587
+        },
+        {
+          "chunk_id": "esp32-c3::p9::c0",
+          "doc": "esp32-c3.PDF",
+          "page": 9,
+          "score": 25.1333
+        }
+      ]
+    },
+    {
+      "id": "q074",
+      "type": "table_timing",
+      "matched_docs": [
+        "Espressif-esp32-s3-wroom-1_wroom-1u.pdf"
+      ],
+      "retrieval_ms": 2.758,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c1",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 19,
+          "score": 117.2712
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 19,
+          "score": 105.3873
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p18::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 18,
+          "score": 103.3238
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p6::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 6,
+          "score": 99.2159
+        },
+        {
+          "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p5::c0",
+          "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+          "page": 5,
+          "score": 68.5383
+        }
+      ]
+    },
+    {
+      "id": "q075",
+      "type": "table_timing",
+      "matched_docs": [
+        "stc32g-cn.pdf"
+      ],
+      "retrieval_ms": 1.469,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "stc32g-cn::p193::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 193,
+          "score": 106.5865
+        },
+        {
+          "chunk_id": "stc32g-cn::p193::c1",
+          "doc": "stc32g-cn.pdf",
+          "page": 193,
+          "score": 59.1164
+        },
+        {
+          "chunk_id": "stc32g-cn::p4::c5",
+          "doc": "stc32g-cn.pdf",
+          "page": 4,
+          "score": 53.7879
+        },
+        {
+          "chunk_id": "stc32g-cn::p205::c0",
+          "doc": "stc32g-cn.pdf",
+          "page": 205,
+          "score": 47.4196
+        },
+        {
+          "chunk_id": "stc32g-cn::p157::c3",
+          "doc": "stc32g-cn.pdf",
+          "page": 157,
+          "score": 46.8526
+        }
+      ]
+    },
+    {
+      "id": "q076",
+      "type": "table_timing",
+      "matched_docs": [
+        "BOSCH-bst-bmi270-ds000.pdf"
+      ],
+      "retrieval_ms": 1.399,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p123::c2",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 123,
+          "score": 32.7147
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p11::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 11,
+          "score": 31.5071
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p11::c1",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 11,
+          "score": 18.7979
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p141::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 141,
+          "score": 16.7919
+        },
+        {
+          "chunk_id": "bosch-bst-bmi270-ds000::p140::c0",
+          "doc": "BOSCH-bst-bmi270-ds000.pdf",
+          "page": 140,
+          "score": 16.7671
+        }
+      ]
+    },
+    {
+      "id": "q077",
+      "type": "table_timing",
+      "matched_docs": [
+        "bmi088.pdf"
+      ],
+      "retrieval_ms": 1.163,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "bmi088::p49::c0",
+          "doc": "bmi088.pdf",
+          "page": 49,
+          "score": 19.3715
+        },
+        {
+          "chunk_id": "bmi088::p48::c2",
+          "doc": "bmi088.pdf",
+          "page": 48,
+          "score": 15.0355
+        },
+        {
+          "chunk_id": "bmi088::p48::c3",
+          "doc": "bmi088.pdf",
+          "page": 48,
+          "score": 14.7376
+        },
+        {
+          "chunk_id": "bmi088::p44::c0",
+          "doc": "bmi088.pdf",
+          "page": 44,
+          "score": 14.2103
+        },
+        {
+          "chunk_id": "bmi088::p7::c0",
+          "doc": "bmi088.pdf",
+          "page": 7,
+          "score": 13.5167
+        }
+      ]
+    },
+    {
+      "id": "q078",
+      "type": "table_timing",
+      "matched_docs": [
+        "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF"
+      ],
+      "retrieval_ms": 2.525,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p138::c2",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 138,
+          "score": 56.3676
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p7::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 7,
+          "score": 39.8044
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p138::c0",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 138,
+          "score": 36.9063
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p135::c1",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 135,
+          "score": 35.7904
+        },
+        {
+          "chunk_id": "c784817-lsm6dsrtr-wj00130::p15::c3",
+          "doc": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+          "page": 15,
+          "score": 35.5041
+        }
+      ]
+    },
+    {
+      "id": "q079",
+      "type": "table_timing",
+      "matched_docs": [
+        "ICM-42688-P_规格书_WJ56255.PDF"
+      ],
+      "retrieval_ms": 1.333,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "icm-42688-p-wj56255::p23::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 23,
+          "score": 32.6383
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p1::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 1,
+          "score": 27.4065
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p50::c1",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 50,
+          "score": 26.0288
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p51::c0",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 51,
+          "score": 25.6979
+        },
+        {
+          "chunk_id": "icm-42688-p-wj56255::p9::c2",
+          "doc": "ICM-42688-P_规格书_WJ56255.PDF",
+          "page": 9,
+          "score": 25.5022
+        }
+      ]
+    },
+    {
+      "id": "q080",
+      "type": "table_timing",
+      "matched_docs": [
+        "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF"
+      ],
+      "retrieval_ms": 0.85,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p5::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 5,
+          "score": 28.2895
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p2::c2",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 2,
+          "score": 19.1289
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p3::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 3,
+          "score": 12.558
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p1::c1",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 1,
+          "score": 9.8007
+        },
+        {
+          "chunk_id": "c2847467-3d-qmc5883p-wj90930::p4::c0",
+          "doc": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+          "page": 4,
+          "score": 9.2641
+        }
+      ]
+    },
+    {
+      "id": "q081",
+      "type": "table_timing",
+      "matched_docs": [
+        "aht20.pdf"
+      ],
+      "retrieval_ms": 1.601,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "aht20::p3::c0",
+          "doc": "aht20.pdf",
+          "page": 3,
+          "score": 133.6011
+        },
+        {
+          "chunk_id": "aht20::p2::c1",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 43.0461
+        },
+        {
+          "chunk_id": "aht20::p2::c0",
+          "doc": "aht20.pdf",
+          "page": 2,
+          "score": 42.1004
+        },
+        {
+          "chunk_id": "aht20::p6::c0",
+          "doc": "aht20.pdf",
+          "page": 6,
+          "score": 38.0325
+        },
+        {
+          "chunk_id": "aht20::p6::c1",
+          "doc": "aht20.pdf",
+          "page": 6,
+          "score": 33.115
+        }
+      ]
+    },
+    {
+      "id": "q082",
+      "type": "table_timing",
+      "matched_docs": [
+        "ina333.pdf"
+      ],
+      "retrieval_ms": 2.97,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 1.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "ina333::p1::c1",
+          "doc": "ina333.pdf",
+          "page": 1,
+          "score": 47.2999
+        },
+        {
+          "chunk_id": "ina333::p15::c1",
+          "doc": "ina333.pdf",
+          "page": 15,
+          "score": 37.4372
+        },
+        {
+          "chunk_id": "ina333::p15::c3",
+          "doc": "ina333.pdf",
+          "page": 15,
+          "score": 36.0511
+        },
+        {
+          "chunk_id": "ina333::p22::c0",
+          "doc": "ina333.pdf",
+          "page": 22,
+          "score": 35.7024
+        },
+        {
+          "chunk_id": "ina333::p5::c2",
+          "doc": "ina333.pdf",
+          "page": 5,
+          "score": 34.438
+        }
+      ]
+    },
+    {
+      "id": "q083",
+      "type": "table_timing",
+      "matched_docs": [
+        "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF"
+      ],
+      "retrieval_ms": 0.682,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p4::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 4,
+          "score": 19.779
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p6::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 6,
+          "score": 5.335
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p5::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 5,
+          "score": 5.0169
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p7::c0",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 7,
+          "score": 5.0169
+        },
+        {
+          "chunk_id": "c462641-lt3092ets8-trpbf-wj334406::p12::c4",
+          "doc": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+          "page": 12,
+          "score": 4.8768
+        }
+      ]
+    },
+    {
+      "id": "q084",
+      "type": "table_timing",
+      "matched_docs": [
+        "tp4056.pdf"
+      ],
+      "retrieval_ms": 0.977,
+      "metrics": {
+        "hit@1": 0.0,
+        "hit@5": 0.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.0,
+        "chunk_recall@1": 0.0,
+        "chunk_recall@5": 0.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tp4056::p8::c0",
+          "doc": "tp4056.pdf",
+          "page": 8,
+          "score": 17.085
+        },
+        {
+          "chunk_id": "tp4056::p7::c0",
+          "doc": "tp4056.pdf",
+          "page": 7,
+          "score": 11.0722
+        },
+        {
+          "chunk_id": "tp4056::p1::c3",
+          "doc": "tp4056.pdf",
+          "page": 1,
+          "score": 10.9653
+        },
+        {
+          "chunk_id": "tp4056::p15::c1",
+          "doc": "tp4056.pdf",
+          "page": 15,
+          "score": 10.2068
+        },
+        {
+          "chunk_id": "tp4056::p17::c0",
+          "doc": "tp4056.pdf",
+          "page": 17,
+          "score": 9.7626
+        }
+      ]
+    },
+    {
+      "id": "q085",
+      "type": "table_timing",
+      "matched_docs": [
+        "C725791_电池管理_TP4057_规格书_WJ1799239.PDF"
+      ],
+      "retrieval_ms": 0.509,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p6::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 6,
+          "score": 22.1516
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p1::c3",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 1,
+          "score": 21.5405
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p8::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 8,
+          "score": 15.087
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p7::c3",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 7,
+          "score": 10.581
+        },
+        {
+          "chunk_id": "c725791-tp4057-wj1799239::p7::c0",
+          "doc": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+          "page": 7,
+          "score": 10.569
+        }
+      ]
+    },
+    {
+      "id": "q086",
+      "type": "table_timing",
+      "matched_docs": [
+        "tps62840.pdf"
+      ],
+      "retrieval_ms": 1.121,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps62840::p10::c1",
+          "doc": "tps62840.pdf",
+          "page": 10,
+          "score": 16.7865
+        },
+        {
+          "chunk_id": "tps62840::p3::c0",
+          "doc": "tps62840.pdf",
+          "page": 3,
+          "score": 16.3352
+        },
+        {
+          "chunk_id": "tps62840::p1::c2",
+          "doc": "tps62840.pdf",
+          "page": 1,
+          "score": 16.0683
+        },
+        {
+          "chunk_id": "tps62840::p8::c2",
+          "doc": "tps62840.pdf",
+          "page": 8,
+          "score": 15.9853
+        },
+        {
+          "chunk_id": "tps62840::p1::c1",
+          "doc": "tps62840.pdf",
+          "page": 1,
+          "score": 15.576
+        }
+      ]
+    },
+    {
+      "id": "q087",
+      "type": "table_timing",
+      "matched_docs": [
+        "tps63020.pdf"
+      ],
+      "retrieval_ms": 1.586,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "tps63020::p12::c1",
+          "doc": "tps63020.pdf",
+          "page": 12,
+          "score": 34.4674
+        },
+        {
+          "chunk_id": "tps63020::p1::c2",
+          "doc": "tps63020.pdf",
+          "page": 1,
+          "score": 30.8733
+        },
+        {
+          "chunk_id": "tps63020::p12::c2",
+          "doc": "tps63020.pdf",
+          "page": 12,
+          "score": 25.7413
+        },
+        {
+          "chunk_id": "tps63020::p18::c2",
+          "doc": "tps63020.pdf",
+          "page": 18,
+          "score": 24.0556
+        },
+        {
+          "chunk_id": "tps63020::p17::c1",
+          "doc": "tps63020.pdf",
+          "page": 17,
+          "score": 23.6121
+        }
+      ]
+    },
+    {
+      "id": "q088",
+      "type": "table_timing",
+      "matched_docs": [
+        "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF"
+      ],
+      "retrieval_ms": 1.016,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "c963380-tl431-wj411395::p4::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 4,
+          "score": 65.5615
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p3::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 3,
+          "score": 47.0612
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p2::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 2,
+          "score": 41.3787
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p1::c0",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 1,
+          "score": 36.2593
+        },
+        {
+          "chunk_id": "c963380-tl431-wj411395::p1::c1",
+          "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+          "page": 1,
+          "score": 27.2466
+        }
+      ]
+    },
+    {
+      "id": "q089",
+      "type": "table_timing",
+      "matched_docs": [
+        "ES8316.pdf"
+      ],
+      "retrieval_ms": 0.777,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "es8316::p9::c0",
+          "doc": "ES8316.pdf",
+          "page": 9,
+          "score": 33.4938
+        },
+        {
+          "chunk_id": "es8316::p10::c0",
+          "doc": "ES8316.pdf",
+          "page": 10,
+          "score": 28.9547
+        },
+        {
+          "chunk_id": "es8316::p1::c1",
+          "doc": "ES8316.pdf",
+          "page": 1,
+          "score": 20.0246
+        },
+        {
+          "chunk_id": "es8316::p1::c0",
+          "doc": "ES8316.pdf",
+          "page": 1,
+          "score": 18.4568
+        },
+        {
+          "chunk_id": "es8316::p8::c0",
+          "doc": "ES8316.pdf",
+          "page": 8,
+          "score": 17.6507
+        }
+      ]
+    },
+    {
+      "id": "q090",
+      "type": "table_timing",
+      "matched_docs": [
+        "ES7210.pdf"
+      ],
+      "retrieval_ms": 1.214,
+      "metrics": {
+        "hit@1": 1.0,
+        "hit@5": 1.0,
+        "full_hit@1": 1.0,
+        "full_hit@5": 1.0,
+        "chunk_recall@1": 1.0,
+        "chunk_recall@5": 1.0,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0
+      },
+      "hits": [
+        {
+          "chunk_id": "es7210::p9::c0",
+          "doc": "ES7210.pdf",
+          "page": 9,
+          "score": 52.5472
+        },
+        {
+          "chunk_id": "es7210::p3::c2",
+          "doc": "ES7210.pdf",
+          "page": 3,
+          "score": 26.681
+        },
+        {
+          "chunk_id": "es7210::p4::c2",
+          "doc": "ES7210.pdf",
+          "page": 4,
+          "score": 24.4077
+        },
+        {
+          "chunk_id": "es7210::p4::c0",
+          "doc": "ES7210.pdf",
+          "page": 4,
+          "score": 22.7453
+        },
+        {
+          "chunk_id": "es7210::p2::c2",
+          "doc": "ES7210.pdf",
+          "page": 2,
+          "score": 22.3211
+        }
+      ]
+    }
+  ]
+}

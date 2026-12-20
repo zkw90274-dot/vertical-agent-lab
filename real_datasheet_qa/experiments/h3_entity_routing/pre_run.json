@@ -1,0 +1,26 @@
+{
+  "command": "python -u real_datasheet_qa/eval.py --results real_datasheet_qa/experiments/h3_entity_routing/eval_results.jsonl --summary real_datasheet_qa/experiments/h3_entity_routing/eval_summary.json --report real_datasheet_qa/experiments/h3_entity_routing/report.md > real_datasheet_qa/experiments/h3_entity_routing/run.log 2>&1",
+  "git_head": "d01673766379d6081d5b0b07d6efa8a9865b6edb",
+  "sha256_pre_run": {
+    "real_datasheet_qa/retriever.py": "7d45e9290a34d3d8079e0d5c40ef9ec47725db974499d88dfde466f66acb3068",
+    "real_datasheet_qa/common.py": "2a5283d0701925f6baf8582f775142b9b7d9723d8fecdfd55879108cd7f70db6",
+    "real_datasheet_qa/questions.jsonl": "ebe5011d10a2d113d89985171a1fca4269dc15467bc77a5488b087419ef15324",
+    "real_datasheet_qa/manifest.json": "950592ef629cc4e78aef5475e21bd27816578cb6da4a869889fa0cf1f06abba6",
+    "real_datasheet_qa/eval.py": "43e1085016ca5a7804095ec196532d8d145095716e77679da8f9ba20dd09025e",
+    "real_datasheet_qa/ask.py": "f363a5ee9c3177e46b9a86ca534c3c64482b4d16dea954ee89f36a6775186066",
+    "tests/test_retriever_routing.py": "fa40aa0ea992b930a358c7ade77b90bafe8b21d3b0377dddfd11c01e44286a34",
+    "real_datasheet_qa/experiments/h3_entity_routing/gate.py": "08ac69d5f544c7339bd5d98acc3b429187822cbac71dede2d2768cda6abc741e",
+    "real_datasheet_qa/experiments/h3_entity_routing/gate_results.json": "35cc8f7d90a018e6d562e925e025995e9af1991e38284a64a74815e74c44ee6f"
+  },
+  "files_changed_for_h3": [
+    "real_datasheet_qa/retriever.py",
+    "tests/test_retriever_routing.py"
+  ],
+  "pytest_result": "419 passed, 1 skipped, 0 failed (baseline+H2 407 passed + 12 new routing tests)",
+  "gate_pass": true,
+  "gate_summary": {
+    "multi_hop_full_hit@5": "0.4000 (8/20)",
+    "simple_full_hit@5": "0.8800 (44/50)",
+    "table_timing_full_hit@5": "0.9000 (18/20)"
+  }
+}

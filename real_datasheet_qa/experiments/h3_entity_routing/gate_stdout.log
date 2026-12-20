@@ -1,0 +1,112 @@
+N1-H3 zero-cost gate (retrieval-only, no LLM calls)
+questions=90 (non-unanswerable)  k=5  wall_clock=0.70s
+matched at least one doc: 88/90 ({'simple': 48, 'multi_hop': 20, 'table_timing': 20})
+
+Aggregate retrieval metrics by type:
+type          n             hit@1           hit@5      full_hit@1      full_hit@5  chunk_recall@1  chunk_recall@5    doc_recall@1    doc_recall@5
+simple        50            0.6600          0.8800          0.6600          0.8800          0.6600          0.8800          1.0000          1.0000
+multi_hop     20            0.7000          0.9000          0.0000          0.4000          0.3500          0.6500          0.5000          1.0000
+table_timing  20            0.8000          0.9000          0.8000          0.9000          0.8000          0.9000          1.0000          1.0000
+all           90            0.7000          0.8889          0.5444          0.7778          0.6222          0.8333          0.8889          1.0000
+
+Gate thresholds (§4.1) vs §2.3 simulation:
+  multi_hop    full_hit@5 value=0.4000 (8/20) threshold>=0.300 simulated=0.400 -> PASS
+  simple       full_hit@5 value=0.8800 (44/50) threshold>=0.700 simulated=0.880 -> PASS
+  table_timing full_hit@5 value=0.9000 (18/20) threshold>=0.800 simulated=0.900 -> PASS
+GATE: PASS
+
+multi_hop full_hit@5 ids: q051, q054, q056, q057, q061, q062, q063, q068  (8/20)
+multi_hop full_hit@5 simulated ids: q051, q054, q056, q057, q061, q062, q063, q068
+retrieval latency ms: mean=1.677 median=1.271 p95=4.401 max=5.871
+
+Per-question matched doc set M:
+  q001 [simple] M=['STM32WB.pdf']
+  q002 [simple] M=['mspm0g3507.pdf']
+  q003 [simple] M=['esp32-c3.PDF']
+  q004 [simple] M=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf']
+  q005 [simple] M=['stc32g-cn.pdf']
+  q006 [simple] M=['BOSCH-bst-bmi270-ds000.pdf']
+  q007 [simple] M=['bmi088.pdf']
+  q008 [simple] M=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF']
+  q009 [simple] M=['ICM-42688-P_规格书_WJ56255.PDF']
+  q010 [simple] M=['C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF']
+  q011 [simple] M=['aht20.pdf']
+  q012 [simple] M=['ina333.pdf']
+  q013 [simple] M=['C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF']
+  q014 [simple] M=['tp4056.pdf']
+  q015 [simple] M=['C725791_电池管理_TP4057_规格书_WJ1799239.PDF']
+  q016 [simple] M=[]
+  q017 [simple] M=['tps63020.pdf']
+  q018 [simple] M=['C963380_电压基准芯片_TL431_规格书_WJ411395.PDF']
+  q019 [simple] M=['ES8316.pdf']
+  q020 [simple] M=['ES7210.pdf']
+  q021 [simple] M=['WM8978CGEFL.pdf']
+  q022 [simple] M=['C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF']
+  q023 [simple] M=['pcm5102a.pdf']
+  q024 [simple] M=['SPH0641LU4H-1.pdf']
+  q025 [simple] M=['CH340N.pdf']
+  q026 [simple] M=['C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF']
+  q027 [simple] M=['txs0104e.pdf']
+  q028 [simple] M=['Solomon-SSD1315.pdf']
+  q029 [simple] M=['C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF']
+  q030 [simple] M=['tb6612.PDF']
+  q031 [simple] M=['STM32WB.pdf']
+  q032 [simple] M=['mspm0g3507.pdf']
+  q033 [simple] M=['esp32-c3.PDF']
+  q034 [simple] M=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf']
+  q035 [simple] M=[]
+  q036 [simple] M=['BOSCH-bst-bmi270-ds000.pdf']
+  q037 [simple] M=['bmi088.pdf']
+  q038 [simple] M=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF']
+  q039 [simple] M=['ICM-42688-P_规格书_WJ56255.PDF']
+  q040 [simple] M=['C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF']
+  q041 [simple] M=['aht20.pdf']
+  q042 [simple] M=['ina333.pdf']
+  q043 [simple] M=['C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF']
+  q044 [simple] M=['tp4056.pdf']
+  q045 [simple] M=['C725791_电池管理_TP4057_规格书_WJ1799239.PDF']
+  q046 [simple] M=['tps62840.pdf']
+  q047 [simple] M=['tps63020.pdf']
+  q048 [simple] M=['C963380_电压基准芯片_TL431_规格书_WJ411395.PDF']
+  q049 [simple] M=['ES8316.pdf']
+  q050 [simple] M=['ES7210.pdf']
+  q051 [multi_hop] M=['STM32WB.pdf', 'tps62840.pdf']
+  q052 [multi_hop] M=['mspm0g3507.pdf', 'tps63020.pdf']
+  q053 [multi_hop] M=['esp32-c3.PDF', 'C963380_电压基准芯片_TL431_规格书_WJ411395.PDF']
+  q054 [multi_hop] M=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf', 'ES8316.pdf']
+  q055 [multi_hop] M=['stc32g-cn.pdf', 'ES7210.pdf']
+  q056 [multi_hop] M=['BOSCH-bst-bmi270-ds000.pdf', 'WM8978CGEFL.pdf']
+  q057 [multi_hop] M=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF', 'pcm5102a.pdf']
+  q058 [multi_hop] M=['ICM-42688-P_规格书_WJ56255.PDF', 'SPH0641LU4H-1.pdf']
+  q059 [multi_hop] M=['aht20.pdf', 'C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF']
+  q060 [multi_hop] M=['C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF', 'Solomon-SSD1315.pdf']
+  q061 [multi_hop] M=['tp4056.pdf', 'C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF']
+  q062 [multi_hop] M=['C725791_电池管理_TP4057_规格书_WJ1799239.PDF', 'tb6612.PDF']
+  q063 [multi_hop] M=['STM32WB.pdf', 'C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF']
+  q064 [multi_hop] M=['mspm0g3507.pdf', 'ICM-42688-P_规格书_WJ56255.PDF']
+  q065 [multi_hop] M=['esp32-c3.PDF', 'C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF']
+  q066 [multi_hop] M=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf', 'aht20.pdf']
+  q067 [multi_hop] M=['stc32g-cn.pdf', 'ina333.pdf']
+  q068 [multi_hop] M=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF', 'C725791_电池管理_TP4057_规格书_WJ1799239.PDF']
+  q069 [multi_hop] M=['ICM-42688-P_规格书_WJ56255.PDF', 'tps62840.pdf']
+  q070 [multi_hop] M=['C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF', 'tps63020.pdf']
+  q071 [table_timing] M=['STM32WB.pdf']
+  q072 [table_timing] M=['mspm0g3507.pdf']
+  q073 [table_timing] M=['esp32-c3.PDF']
+  q074 [table_timing] M=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf']
+  q075 [table_timing] M=['stc32g-cn.pdf']
+  q076 [table_timing] M=['BOSCH-bst-bmi270-ds000.pdf']
+  q077 [table_timing] M=['bmi088.pdf']
+  q078 [table_timing] M=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF']
+  q079 [table_timing] M=['ICM-42688-P_规格书_WJ56255.PDF']
+  q080 [table_timing] M=['C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF']
+  q081 [table_timing] M=['aht20.pdf']
+  q082 [table_timing] M=['ina333.pdf']
+  q083 [table_timing] M=['C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF']
+  q084 [table_timing] M=['tp4056.pdf']
+  q085 [table_timing] M=['C725791_电池管理_TP4057_规格书_WJ1799239.PDF']
+  q086 [table_timing] M=['tps62840.pdf']
+  q087 [table_timing] M=['tps63020.pdf']
+  q088 [table_timing] M=['C963380_电压基准芯片_TL431_规格书_WJ411395.PDF']
+  q089 [table_timing] M=['ES8316.pdf']
+  q090 [table_timing] M=['ES7210.pdf']

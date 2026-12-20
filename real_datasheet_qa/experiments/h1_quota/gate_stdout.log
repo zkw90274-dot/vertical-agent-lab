@@ -1,0 +1,93 @@
+{
+  "by_type": {
+    "all": {
+      "n": 90,
+      "metrics": {
+        "chunk_recall@1": 0.5,
+        "chunk_recall@5": 0.627778,
+        "doc_recall@1": 0.605556,
+        "doc_recall@5": 0.744444,
+        "hit@1": 0.544444,
+        "hit@5": 0.7,
+        "full_hit@1": 0.455556,
+        "full_hit@5": 0.555556
+      },
+      "counts": {
+        "hit@5": 63,
+        "full_hit@5": 50,
+        "hit@1": 49,
+        "full_hit@1": 41
+      },
+      "mean_retrieval_ms": 1.2615
+    },
+    "simple": {
+      "n": 50,
+      "metrics": {
+        "chunk_recall@1": 0.54,
+        "chunk_recall@5": 0.68,
+        "doc_recall@1": 0.68,
+        "doc_recall@5": 0.8,
+        "hit@1": 0.54,
+        "hit@5": 0.68,
+        "full_hit@1": 0.54,
+        "full_hit@5": 0.68
+      },
+      "counts": {
+        "hit@5": 34,
+        "full_hit@5": 34,
+        "hit@1": 27,
+        "full_hit@1": 27
+      },
+      "mean_retrieval_ms": 0.9849
+    },
+    "multi_hop": {
+      "n": 20,
+      "metrics": {
+        "chunk_recall@1": 0.2,
+        "chunk_recall@5": 0.375,
+        "doc_recall@1": 0.225,
+        "doc_recall@5": 0.55,
+        "hit@1": 0.4,
+        "hit@5": 0.7,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.05
+      },
+      "counts": {
+        "hit@5": 14,
+        "full_hit@5": 1,
+        "hit@1": 8,
+        "full_hit@1": 0
+      },
+      "mean_retrieval_ms": 2.0266
+    },
+    "table_timing": {
+      "n": 20,
+      "metrics": {
+        "chunk_recall@1": 0.7,
+        "chunk_recall@5": 0.75,
+        "doc_recall@1": 0.8,
+        "doc_recall@5": 0.8,
+        "hit@1": 0.7,
+        "hit@5": 0.75,
+        "full_hit@1": 0.7,
+        "full_hit@5": 0.75
+      },
+      "counts": {
+        "hit@5": 15,
+        "full_hit@5": 15,
+        "hit@1": 14,
+        "full_hit@1": 14
+      },
+      "mean_retrieval_ms": 1.1877
+    }
+  },
+  "gate": {
+    "rule": "fail if multi_hop full_hit@5 < 0.20 or simple full_hit@5 < 0.600",
+    "multi_hop_full_hit@5": 0.05,
+    "simple_full_hit@5": 0.68,
+    "passed": false,
+    "decision": "FAIL"
+  }
+}
+multi_hop diagnostics: both in top50=7/20, both in full ranking=19/20
+wrote real_datasheet_qa/experiments/h1_quota/gate_results.json

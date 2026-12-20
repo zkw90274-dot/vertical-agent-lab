@@ -3,6 +3,13 @@
 Tokenizer: lowercase ASCII alphanumeric runs (decimals kept, e.g. ``3.3``)
 plus CJK character bigrams (single CJK char kept as unigram). No vector store.
 
+Entity routing (N1-H3): document identifiers are extracted from the manifest
+selected entries (filename stem + title); a query is matched to documents
+whose identifiers appear in the normalized query or whose identifiers start
+with a query token of length >= 6. Matched queries are ranked by BM25 within
+the matched document(s) only (round-robin interleaving for multiple documents);
+unmatched queries keep the global BM25 top-k.
+
 Run:
     python real_datasheet_qa/retriever.py "STM32WB maximum CPU frequency" -k 5
     python real_datasheet_qa/retriever.py "TP4056 充电电流" --json
@@ -23,14 +30,22 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa.common import DEFAULT_INDEX_DIR, load_jsonl  # noqa: E402
+from real_datasheet_qa.common import (  # noqa: E402
+    DEFAULT_INDEX_DIR,
+    DEFAULT_MANIFEST,
+    load_jsonl,
+)
 
 _TOKEN_RE = re.compile(
     r"[a-z0-9]+(?:\.[0-9]+)?|[㐀-䶿一-鿿豈-﫿]+"
 )
 
+_IDENTIFIER_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+#/_-]*")
+
 DEFAULT_K1 = 1.5
 DEFAULT_B = 0.75
+MIN_IDENTIFIER_LEN = 4
+MIN_PREFIX_TOKEN_LEN = 6
 
 
 def tokenize(text: str) -> list[str]:
@@ -148,10 +163,88 @@ class BM25Index:
         )
 
 
+def normalize_entity_text(text: str) -> str:
+    """Lowercase and keep only alphanumeric characters (``str.isalnum``)."""
+    return "".join(ch for ch in text.lower() if ch.isalnum())
+
+
+def extract_entity_tokens(text: str) -> list[str]:
+    """Extract normalized identifier/query tokens with the identifier regex."""
+    return [
+        normalize_entity_text(m.group(0)) for m in _IDENTIFIER_TOKEN_RE.finditer(text)
+    ]
+
+
+def build_doc_identifiers(manifest_path: str | Path) -> dict[str, set[str]]:
+    """Build ``{filename: identifiers}`` from manifest ``selected`` entries.
+
+    Identifiers come from the filename stem and title tokens, normalized to
+    lowercase alphanumerics and kept when length >= 4 with at least one digit
+    and one letter. Returns ``{}`` when the manifest is missing or empty.
+    """
+    path = Path(manifest_path)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    selected = data.get("selected") if isinstance(data, dict) else None
+    if not isinstance(selected, list):
+        return {}
+    table: dict[str, set[str]] = {}
+    for item in selected:
+        if not isinstance(item, dict):
+            continue
+        filename = item.get("filename")
+        if not isinstance(filename, str) or not filename:
+            continue
+        tokens = extract_entity_tokens(Path(filename).stem) + extract_entity_tokens(
+            str(item.get("title") or "")
+        )
+        identifiers = {
+            token
+            for token in tokens
+            if len(token) >= MIN_IDENTIFIER_LEN
+            and any(ch.isdigit() for ch in token)
+            and any(ch.isalpha() for ch in token)
+        }
+        if identifiers:
+            table[filename] = identifiers
+    return table
+
+
+def match_query_docs(query: str, doc_identifiers: dict[str, set[str]]) -> list[str]:
+    """Return filenames whose identifiers are mentioned in ``query``.
+
+    A document matches when (a) one of its identifiers is a substring of the
+    normalized query, or (b) a query token of length >= 6 is a prefix of one
+    of its identifiers. Result order follows the identifier table order.
+    """
+    q_norm = normalize_entity_text(query)
+    long_tokens = [
+        token
+        for token in extract_entity_tokens(query)
+        if len(token) >= MIN_PREFIX_TOKEN_LEN
+    ]
+    matched: list[str] = []
+    for filename, identifiers in doc_identifiers.items():
+        if any(ident in q_norm for ident in identifiers):
+            matched.append(filename)
+            continue
+        if any(ident.startswith(token) for token in long_tokens for ident in identifiers):
+            matched.append(filename)
+    return matched
+
+
 class DatasheetRetriever:
     """Loads the persisted index and answers top-k queries."""
 
-    def __init__(self, index_dir: str | Path = DEFAULT_INDEX_DIR) -> None:
+    def __init__(
+        self,
+        index_dir: str | Path = DEFAULT_INDEX_DIR,
+        manifest_path: str | Path = DEFAULT_MANIFEST,
+    ) -> None:
         self.index_dir = Path(index_dir)
         chunks_path = self.index_dir / "chunks.jsonl"
         if not chunks_path.is_file():
@@ -176,25 +269,63 @@ class DatasheetRetriever:
             if meta_path.is_file()
             else {}
         )
+        indexed_docs = {chunk.get("doc") for chunk in self.chunks}
+        self.doc_identifiers: dict[str, set[str]] = {
+            doc: identifiers
+            for doc, identifiers in build_doc_identifiers(manifest_path).items()
+            if doc in indexed_docs
+        }
 
     def page_text(self, doc: str, page: int) -> str:
         return self.pages.get((doc, int(page)), "")
 
+    def _make_hit(self, idx: int, score: float) -> dict[str, Any]:
+        chunk = self.chunks[idx]
+        return {
+            "chunk_id": chunk["chunk_id"],
+            "doc": chunk["doc"],
+            "page": int(chunk["page"]),
+            "score": round(float(score), 4),
+            "text": chunk["text"],
+            "citation": f"{chunk['doc']} p.{int(chunk['page'])}",
+        }
+
     def retrieve(self, query: str, k: int = 5) -> list[dict[str, Any]]:
-        hits: list[dict[str, Any]] = []
-        for idx, score in self.bm25.search(query, k=k):
-            chunk = self.chunks[idx]
-            hits.append(
-                {
-                    "chunk_id": chunk["chunk_id"],
-                    "doc": chunk["doc"],
-                    "page": int(chunk["page"]),
-                    "score": round(float(score), 4),
-                    "text": chunk["text"],
-                    "citation": f"{chunk['doc']} p.{int(chunk['page'])}",
-                }
-            )
-        return hits
+        if k <= 0:
+            return []
+        ranked = self.bm25.search(query, k=self.bm25.n_docs)
+        if not ranked:
+            return []
+        matched = match_query_docs(query, self.doc_identifiers)
+        if not matched:
+            return [self._make_hit(idx, score) for idx, score in ranked[:k]]
+        matched_set = set(matched)
+        per_doc: dict[str, list[tuple[int, float]]] = {doc: [] for doc in matched}
+        for idx, score in ranked:
+            doc = self.chunks[idx]["doc"]
+            if doc in matched_set and len(per_doc[doc]) < k:
+                per_doc[doc].append((idx, score))
+        if len(matched) == 1:
+            doc = matched[0]
+            return [self._make_hit(idx, score) for idx, score in per_doc[doc][:k]]
+        ranked_lists = [(doc, hits) for doc, hits in per_doc.items() if hits]
+        if not ranked_lists:
+            return [self._make_hit(idx, score) for idx, score in ranked[:k]]
+        ranked_lists.sort(key=lambda item: (-item[1][0][1], item[0]))
+        selected: list[tuple[int, float]] = []
+        depth = 0
+        while len(selected) < k:
+            progressed = False
+            for _, doc_hits in ranked_lists:
+                if depth < len(doc_hits):
+                    selected.append(doc_hits[depth])
+                    progressed = True
+                    if len(selected) >= k:
+                        break
+            if not progressed:
+                break
+            depth += 1
+        return [self._make_hit(idx, score) for idx, score in selected]
 
 
 def main(argv: Iterable[str] | None = None) -> int:
