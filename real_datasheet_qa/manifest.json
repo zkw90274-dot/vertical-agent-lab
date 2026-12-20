@@ -1,0 +1,466 @@
+{
+  "schema_version": "0.1",
+  "generated_at": "2026-12-20",
+  "description": "EE-Datasheet-QA v0.1 语料清单：选自本地数据手册目录的 30 份去重可读文档；PDF 本身不进入仓库。",
+  "source_policy": "data files stay local (read-only); only metadata and short quotes are committed; source directory path is intentionally not recorded",
+  "counts": {
+    "files_seen": 51,
+    "unique_sha256": 49,
+    "selected": 30,
+    "excluded_unique": 19,
+    "excluded_entries": 21,
+    "duplicate_file_entries": 2,
+    "files_without_extractable_text": 2
+  },
+  "categories": {
+    "MCU/无线": 5,
+    "传感器": 6,
+    "模拟/信号链": 2,
+    "电源/电池": 5,
+    "音频": 6,
+    "接口/显示": 4,
+    "电机驱动": 2
+  },
+  "selected": [
+    {
+      "id": "stm32wb",
+      "filename": "STM32WB.pdf",
+      "sha256": "c25acc0a128f29410807cb357145b4c95e1097502207f3d771c5bceb79d47583",
+      "pages": 196,
+      "text_chars": 330478,
+      "title": "STM32WB55xx/STM32WB35xx 多协议无线 MCU 数据手册",
+      "category": "MCU/无线"
+    },
+    {
+      "id": "mspm0g3507",
+      "filename": "mspm0g3507.pdf",
+      "sha256": "cb47297bbf6671486d56ae587e3e2f2ddac39b8acd00c4bbd07d9c30f83f5772",
+      "pages": 120,
+      "text_chars": 224553,
+      "title": "MSPM0G350x 混合信号 MCU（CAN-FD）数据手册",
+      "category": "MCU/无线"
+    },
+    {
+      "id": "esp32-c3",
+      "filename": "esp32-c3.PDF",
+      "sha256": "0515a1b867e69abab2e43f5d2137a3e2cdb0b94471728b59a4cf661191a6f34b",
+      "pages": 60,
+      "text_chars": 86202,
+      "title": "ESP32-C3 系列 SoC 数据手册",
+      "category": "MCU/无线"
+    },
+    {
+      "id": "espressif-esp32-s3-wroom-1-wroom-1u",
+      "filename": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+      "sha256": "20d0e9ff9605f538d8e3af57d7b099ab49197900fa1baa846d90b22872ec3b05",
+      "pages": 33,
+      "text_chars": 29063,
+      "title": "ESP32-S3-WROOM-1/1U 无线模组规格书",
+      "category": "MCU/无线"
+    },
+    {
+      "id": "stc32g-cn",
+      "filename": "stc32g-cn.pdf",
+      "sha256": "80f18470e1f282977112bebf255cc1b0386255dd438f5fb91daff4616f59a146",
+      "pages": 1051,
+      "text_chars": 1143851,
+      "title": "STC32G 系列单片机技术参考手册（中文）",
+      "category": "MCU/无线"
+    },
+    {
+      "id": "bosch-bst-bmi270-ds000",
+      "filename": "BOSCH-bst-bmi270-ds000.pdf",
+      "sha256": "51818aed4619bccc882eb9630ea62ad92adc44ada4156ecf7d8c330fdab0cf01",
+      "pages": 150,
+      "text_chars": 273360,
+      "title": "BMI270 6 轴 IMU 数据手册 Rev 1.5",
+      "category": "传感器"
+    },
+    {
+      "id": "bmi088",
+      "filename": "bmi088.pdf",
+      "sha256": "53ab734dba49ac202fa6182fc2b545df6c6d7459c9fec6e851a1209e6bac417e",
+      "pages": 62,
+      "text_chars": 103970,
+      "title": "BMI088 6 轴 IMU 数据手册",
+      "category": "传感器"
+    },
+    {
+      "id": "c784817-lsm6dsrtr-wj00130",
+      "filename": "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF",
+      "sha256": "7f08c9bc2ede93743215ccd640a0ed45cc2bf2a00158402fc47eaa1d616b3565",
+      "pages": 166,
+      "text_chars": 299435,
+      "title": "LSM6DSR iNEMO 6 轴惯性模块数据手册",
+      "category": "传感器"
+    },
+    {
+      "id": "icm-42688-p-wj56255",
+      "filename": "ICM-42688-P_规格书_WJ56255.PDF",
+      "sha256": "4d7c04e3e86f37defe27c20a82b9fcd9d4ddbd3b9d68a525c2d49595d52cf97a",
+      "pages": 109,
+      "text_chars": 199624,
+      "title": "ICM-42688-P 6 轴 MEMS 运动传感器数据手册",
+      "category": "传感器"
+    },
+    {
+      "id": "c2847467-3d-qmc5883p-wj90930",
+      "filename": "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF",
+      "sha256": "fba069244be1bc03d540f3f3f473d103e65cc1d7e0b0ffa708618eab2a5fd61f",
+      "pages": 17,
+      "text_chars": 35012,
+      "title": "QMC5883P 3 轴磁传感器规格书",
+      "category": "传感器"
+    },
+    {
+      "id": "aht20",
+      "filename": "aht20.pdf",
+      "sha256": "7cbf940930b60553a99f17bc5211e6535ee996f9f88cd0a1b5a855635717c0bc",
+      "pages": 10,
+      "text_chars": 12940,
+      "title": "AHT20 温湿度传感器技术手册（中文）",
+      "category": "传感器"
+    },
+    {
+      "id": "ina333",
+      "filename": "ina333.pdf",
+      "sha256": "b71fc9ea1ae31811262462e96199577c112b40995ad7c7d40c2fecefd6d6879e",
+      "pages": 35,
+      "text_chars": 46656,
+      "title": "INA333 微功耗零漂移仪表放大器数据手册",
+      "category": "模拟/信号链"
+    },
+    {
+      "id": "c462641-lt3092ets8-trpbf-wj334406",
+      "filename": "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF",
+      "sha256": "545939435251a23591b49db3d534857d4acae02b28449d5ae158a6e9a2ffdcfb",
+      "pages": 24,
+      "text_chars": 44445,
+      "title": "LT3092 200mA 两端可编程电流源数据手册",
+      "category": "模拟/信号链"
+    },
+    {
+      "id": "tp4056",
+      "filename": "tp4056.pdf",
+      "sha256": "6ab58abcd93d8d3b29a8b918e528f563bfd3874cebd204f51cb53908d049dcca",
+      "pages": 18,
+      "text_chars": 20193,
+      "title": "TP4056 单节锂电池线性充电器数据手册",
+      "category": "电源/电池"
+    },
+    {
+      "id": "c725791-tp4057-wj1799239",
+      "filename": "C725791_电池管理_TP4057_规格书_WJ1799239.PDF",
+      "sha256": "3c03919324e6444e9bbb2abe3f0e124e7d3be50bc3f12022321f7854ba2a1923",
+      "pages": 12,
+      "text_chars": 13222,
+      "title": "TP4057 锂电池充电管理芯片规格书",
+      "category": "电源/电池"
+    },
+    {
+      "id": "tps62840",
+      "filename": "tps62840.pdf",
+      "sha256": "da218f3f1c6e64633653041f01bb9cfed628734c8cf15dd411c85439dbd8ad17",
+      "pages": 45,
+      "text_chars": 67561,
+      "title": "TPS62840 750mA 超低静态电流降压转换器数据手册（中文）",
+      "category": "电源/电池"
+    },
+    {
+      "id": "tps63020",
+      "filename": "tps63020.pdf",
+      "sha256": "fc3f456ef95bd7bb32703f236b8201e0780411ac08bf3d567b24150ddbc09b57",
+      "pages": 34,
+      "text_chars": 58670,
+      "title": "TPS6302x 单电感降压/升压转换器数据手册（中文）",
+      "category": "电源/电池"
+    },
+    {
+      "id": "c963380-tl431-wj411395",
+      "filename": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+      "sha256": "722bdf98dfc4918fd77e72e86c1268e07ec676aa93adb5e85e0dc5e21586015e",
+      "pages": 8,
+      "text_chars": 6496,
+      "title": "TL431 可调精密并联稳压器规格书",
+      "category": "电源/电池"
+    },
+    {
+      "id": "es8316",
+      "filename": "ES8316.pdf",
+      "sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+      "pages": 12,
+      "text_chars": 13283,
+      "title": "ES8316 低功耗音频 CODEC",
+      "category": "音频"
+    },
+    {
+      "id": "es7210",
+      "filename": "ES7210.pdf",
+      "sha256": "909a13dcd8770835914ef0de0cb5a44aba6d4312daf1d99768e0dab65f0e87e6",
+      "pages": 11,
+      "text_chars": 12778,
+      "title": "ES7210 四通道音频 ADC",
+      "category": "音频"
+    },
+    {
+      "id": "wm8978cgefl",
+      "filename": "WM8978CGEFL.pdf",
+      "sha256": "336e7363d8befbcde8afdfc43a2405c6e1e0cdfd0a7887e7fe501bc2312f64ea",
+      "pages": 118,
+      "text_chars": 181302,
+      "title": "WM8978 立体声 CODEC（带扬声器驱动）",
+      "category": "音频"
+    },
+    {
+      "id": "c2682711-max97220aete-t-wj48729",
+      "filename": "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF",
+      "sha256": "cbdbf7be3f08b1d915d2262039f37dde1b960219c21c4dea09dc09f724184e77",
+      "pages": 19,
+      "text_chars": 37638,
+      "title": "MAX97220 差分输入耳机放大器规格书",
+      "category": "音频"
+    },
+    {
+      "id": "pcm5102a",
+      "filename": "pcm5102a.pdf",
+      "sha256": "9b80b20a5a195c19efc99cde98378881f6a10b08b6c202eecdc30671463a2b7a",
+      "pages": 44,
+      "text_chars": 65165,
+      "title": "PCM510xA 2.1VRMS 音频 DAC 数据手册（中文）",
+      "category": "音频"
+    },
+    {
+      "id": "sph0641lu4h-1",
+      "filename": "SPH0641LU4H-1.pdf",
+      "sha256": "a7010712fd96a5f5b1683e0a8d8b5be3cc80b2bddb5f020c7ef6877c7f8f4174",
+      "pages": 15,
+      "text_chars": 14888,
+      "title": "SPH0641LU4H-1 数字 MEMS 麦克风数据手册",
+      "category": "音频"
+    },
+    {
+      "id": "ch340n",
+      "filename": "CH340N.pdf",
+      "sha256": "6a6922d3c4de2d4fc9b7fb2c938985d2bbd73cd381813f10e940b492baebb7c0",
+      "pages": 10,
+      "text_chars": 13363,
+      "title": "CH340 USB 转串口芯片手册（中文）",
+      "category": "接口/显示"
+    },
+    {
+      "id": "c496619-can-sit65hvd230dr-wj67749",
+      "filename": "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF",
+      "sha256": "e5cb0fe9f1f4d6e6b8b8a442946da05c4564977097fa4b9b4a25125ea80142e4",
+      "pages": 13,
+      "text_chars": 9731,
+      "title": "SIT65HVD230 3.3V CAN 收发器规格书（中文）",
+      "category": "接口/显示"
+    },
+    {
+      "id": "txs0104e",
+      "filename": "txs0104e.pdf",
+      "sha256": "0655f3587fbcf219ce7fee0b44a6a0a43fb98eedd1bcda92ea0de0f52be0e781",
+      "pages": 52,
+      "text_chars": 51978,
+      "title": "TXS0104E 4 位双向电平转换器数据手册（中文）",
+      "category": "接口/显示"
+    },
+    {
+      "id": "solomon-ssd1315",
+      "filename": "Solomon-SSD1315.pdf",
+      "sha256": "8c34dfffbb303304f37d5f24e23c23a3a815762197a109ce19f6f0955444fdd1",
+      "pages": 62,
+      "text_chars": 105732,
+      "title": "SSD1315 OLED 驱动控制器数据手册",
+      "category": "接口/显示"
+    },
+    {
+      "id": "c2827823-at8236-wj308316",
+      "filename": "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF",
+      "sha256": "4b6ce3562984d8b8689313c2556c1e57dc67d37facb5843e4af6f71fe9f89bb1",
+      "pages": 10,
+      "text_chars": 4913,
+      "title": "AT8236 单通道有刷直流电机驱动芯片规格书（中文）",
+      "category": "电机驱动"
+    },
+    {
+      "id": "tb6612",
+      "filename": "tb6612.PDF",
+      "sha256": "a2f153a1bb4c1780a2fd82764be13d47805aabcf1396329d43ccca7c6ade2312",
+      "pages": 11,
+      "text_chars": 17049,
+      "title": "TB6612FNG 双通道直流电机驱动 IC 数据手册",
+      "category": "电机驱动"
+    }
+  ],
+  "excluded": [
+    {
+      "filename": "TP4057.pdf",
+      "sha256": "3c03919324e6444e9bbb2abe3f0e124e7d3be50bc3f12022321f7854ba2a1923",
+      "pages": 12,
+      "text_chars": 13222,
+      "reason_code": "duplicate_file",
+      "reason": "sha256 与 C725791_电池管理_TP4057_规格书_WJ1799239.PDF 完全相同（同一文件的两个拷贝）"
+    },
+    {
+      "filename": "tps63021.pdf",
+      "sha256": "fc3f456ef95bd7bb32703f236b8201e0780411ac08bf3d567b24150ddbc09b57",
+      "pages": 34,
+      "text_chars": 58670,
+      "reason_code": "duplicate_file",
+      "reason": "sha256 与 tps63020.pdf 完全相同（同一份 TPS6302x 手册）"
+    },
+    {
+      "filename": "bmp280.pdf",
+      "sha256": "466666eefeb0a13b7ce3d9ba8fc73337407fc2e3f321c13c24ef422aebbf455e",
+      "pages": 49,
+      "text_chars": 0,
+      "reason_code": "no_extractable_text",
+      "reason": "49 页 PyMuPDF 抽取文本为 0 字符，疑为扫描件，无法做文本检索/引用校验"
+    },
+    {
+      "filename": "XL7EL89CKI-111YLC-32M.pdf",
+      "sha256": "a04912f4671b1e22bbdc13488eb82e6321fd7a71ffdb3515c111cae3472f0a0c",
+      "pages": 1,
+      "text_chars": 0,
+      "reason_code": "no_extractable_text",
+      "reason": "1 页 PyMuPDF 抽取文本为 0 字符，疑为扫描图片"
+    },
+    {
+      "filename": "C3020408_传感器模块_BMI220_认证资料_如文件列表_ROHS认证(英文版)_BOSCH(博世).PDF",
+      "sha256": "50113fd6567a7c7f079b602ccf09f5062ab71f5a64d2cf9b268a47d07fbc4d32",
+      "pages": 2,
+      "text_chars": 3264,
+      "reason_code": "not_datasheet",
+      "reason": "RoHS 认证资料，不是器件数据手册"
+    },
+    {
+      "filename": "BMI270.pdf",
+      "sha256": "3ab915ed1d81d0eaa5ff1d1aed62b2b491260c9d59afbf79bb23fb477e015612",
+      "pages": 162,
+      "text_chars": 265444,
+      "reason_code": "duplicate_model",
+      "reason": "与入选 BOSCH-bst-bmi270-ds000.pdf 同为 BMI270 数据手册（Rev 1.3 vs Rev 1.5），只保留较新版本"
+    },
+    {
+      "filename": "LSM6DSMTR.pdf",
+      "sha256": "128f4db2283235385e0ad00fb33959ed5951c84d58c5be13d8c8020a397328d7",
+      "pages": 126,
+      "text_chars": 230319,
+      "reason_code": "category_quota",
+      "reason": "ST 6 轴 IMU，传感器类已入选 LSM6DSR"
+    },
+    {
+      "filename": "InvenSense-MPU-6500.pdf",
+      "sha256": "6afb495474de03a1fa4ac16cb591ae0189e25b4f8cbf3fe644a42bb9405f7151",
+      "pages": 39,
+      "text_chars": 71036,
+      "reason_code": "category_quota",
+      "reason": "6 轴 IMU，传感器类已入选 4 颗 IMU（含 ICM-42688-P）"
+    },
+    {
+      "filename": "AKM-AK09911.pdf",
+      "sha256": "a243a60538d15db6a8c213344711c7102fa2d2649322e5c9f2e81ab141764a49",
+      "pages": 35,
+      "text_chars": 58867,
+      "reason_code": "category_quota",
+      "reason": "3 轴电子罗盘，磁传感器已入选 QMC5883P"
+    },
+    {
+      "filename": "C255424_精密运放_RS8557XF_规格书_WJ49914.PDF",
+      "sha256": "c9d7ae209903208c6767e273839027a4e78677942d6bd89b1e2fe71491925c6f",
+      "pages": 13,
+      "text_chars": 13995,
+      "reason_code": "category_quota",
+      "reason": "零漂移运放，模拟/信号链已入选 INA333 与 LT3092"
+    },
+    {
+      "filename": "RT9080-18GJ5.pdf",
+      "sha256": "35362b902fbe72b1d3e39db668eb7c92cf89b577420edaf55a7196eb6a84068f",
+      "pages": 14,
+      "text_chars": 23365,
+      "reason_code": "category_quota",
+      "reason": "LDO，电源类配额已满（TP4056/TP4057/TPS62840/TPS63020/TL431）"
+    },
+    {
+      "filename": "FS312F.pdf",
+      "sha256": "081c1ab730381adc9b64520a8983879bcc32644b42627b55ea0feba9d7a1f68a",
+      "pages": 13,
+      "text_chars": 10682,
+      "reason_code": "category_quota",
+      "reason": "单节锂电保护芯片，电源类配额已满"
+    },
+    {
+      "filename": "C164099_音频功率放大器_AW87318CSR_规格书_WJ233510.PDF",
+      "sha256": "43a4b26c361cc337bce855abae96263017f4f37a71713f84e2eddc8a2220bd29",
+      "pages": 29,
+      "text_chars": 46309,
+      "reason_code": "category_quota",
+      "reason": "音频功放，音频类已入选 MAX97220 等 6 份"
+    },
+    {
+      "filename": "AW87319.pdf",
+      "sha256": "a748c875e159c1c96caf0c59d96b2157e82233b1237679267e3bb84065442909",
+      "pages": 39,
+      "text_chars": 36331,
+      "reason_code": "category_quota",
+      "reason": "与 AW87318 同系列音频功放，音频类配额已满"
+    },
+    {
+      "filename": "tpa6132a2.pdf",
+      "sha256": "311bd9d299d5a83b577a59876a423033236cb904b87c3457fd139c9051c686ca",
+      "pages": 31,
+      "text_chars": 45768,
+      "reason_code": "category_quota",
+      "reason": "耳机放大器，音频类已入选 MAX97220"
+    },
+    {
+      "filename": "pcm5122.pdf",
+      "sha256": "1d146dc1faffdf927e40a4a661c93e61a84220ddbb86ea5cd70f25ae1a75864c",
+      "pages": 120,
+      "text_chars": 203323,
+      "reason_code": "category_quota",
+      "reason": "音频 DAC，音频类已入选 PCM5102A"
+    },
+    {
+      "filename": "ADAU1860BCBZRL.pdf",
+      "sha256": "2f3bda263a63c3c7da3cbc40d6cf94c5780b5c1ba831cc29a956987e7815137a",
+      "pages": 30,
+      "text_chars": 45084,
+      "reason_code": "category_quota",
+      "reason": "音频 DSP Codec，音频类配额已满"
+    },
+    {
+      "filename": "bes2000.pdf",
+      "sha256": "3de34bd8f8d30439ac1a4b92d73f92ec8719909596b98864e0412a2098df334d",
+      "pages": 26,
+      "text_chars": 38843,
+      "reason_code": "category_quota",
+      "reason": "蓝牙音频平台，MCU/音频类配额已满"
+    },
+    {
+      "filename": "ESP32-PICO-D4.pdf",
+      "sha256": "6f1313aad2dc9dcac76a69f10f6b6b9d76069e77e390a641d0439378ee2d029b",
+      "pages": 25,
+      "text_chars": 16384,
+      "reason_code": "category_quota",
+      "reason": "ESP32 SiP 模组，乐鑫产品已入选 ESP32-C3 与 ESP32-S3-WROOM-1"
+    },
+    {
+      "filename": "ESP32-PICO-V3.pdf",
+      "sha256": "ab846162659d9bcbf471deec63bb5ad5390bb0fb6c39867b7c347a7d0ea76efa",
+      "pages": 31,
+      "text_chars": 18980,
+      "reason_code": "category_quota",
+      "reason": "ESP32 SiP 模组，乐鑫产品已入选 ESP32-C3 与 ESP32-S3-WROOM-1"
+    },
+    {
+      "filename": "X1A0000610006.pdf",
+      "sha256": "f862910dbdea5cd99d45fe2912fa2443871f9cb3432e89ad51854544714ebc6c",
+      "pages": 3,
+      "text_chars": 4573,
+      "reason_code": "category_quota",
+      "reason": "32.768kHz 晶振（3 页短文），接口/显示类已入选 CH340N/SIT65HVD230/TXS0104E/SSD1315"
+    }
+  ]
+}

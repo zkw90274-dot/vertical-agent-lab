@@ -26,6 +26,20 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 ---
 
+## 真实数据手册问答（EE-Datasheet-QA v0.1）
+
+基于本地 30 份真实电子元器件数据手册（MCU / 传感器 / 电源 / 音频 / 接口显示 / 电机驱动）的检索 + 引用校验问答评测。PDF 不进入仓库，只提交 `manifest.json`（文件名/sha256/页数）与带页码的短引用；派生索引写到被忽略的 `index/real_datasheet/`。详见 [`real_datasheet_qa/README.md`](real_datasheet_qa/README.md)。
+
+```bash
+python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
+python real_datasheet_qa/verify_questions.py                 # 校验 120 题题库（配额/子串/去重）
+python real_datasheet_qa/eval.py --dry-run                   # 离线预检，不调用 LLM
+python real_datasheet_qa/baseline.py                         # 退化基线（不调用 LLM，top-1 < 30%）
+python real_datasheet_qa/eval.py                             # 真实全量评测（调用本地网关 Ant 模型）
+```
+
+---
+
 ## 1. 快速开始
 
 ### Windows（PowerShell）

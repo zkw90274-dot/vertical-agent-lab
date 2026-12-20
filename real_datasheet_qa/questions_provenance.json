@@ -1,0 +1,142 @@
+{
+  "schema_version": "0.1",
+  "built_at_utc": "2026-12-20T04:25:49+00:00",
+  "started_at_utc": "2026-12-20T04:14:12+00:00",
+  "duration_s": 697.0,
+  "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+  "endpoint": "local Magpie gateway (OpenAI-compatible /chat/completions)",
+  "seed": 20261220,
+  "temperature": 0.2,
+  "generation_method": "AI drafted from indexed chunks via local Ant model + machine verification (exact page-substring quotes, grounded keywords, keyword-not-in-question, schema, quotas, dedup). NOT manually reviewed item by item.",
+  "counts": {
+    "simple": 50,
+    "multi_hop": 20,
+    "table_timing": 20,
+    "unanswerable": 30
+  },
+  "llm_calls": 124,
+  "draft_attempts": 135,
+  "accepted": 120,
+  "fallback_questions": 0,
+  "reject_reasons": {
+    "keyword leaks into question": 1,
+    "quote not found on cited page": 6,
+    "quote length out of range": 1,
+    "llm_call_or_json_failed": 12,
+    "quote reused": 2,
+    "near-duplicate question": 1,
+    "keyword not grounded in either quote": 1,
+    "quote_b not found on page B": 2
+  },
+  "prompt_tokens": 97065,
+  "completion_tokens": 85956,
+  "cost_usd": 0.066133,
+  "pricing_usd_per_1m": {
+    "input": 0.15,
+    "output": 0.6
+  },
+  "unanswerable_subtypes": {
+    "out_of_corpus_entity": 20,
+    "absent_attribute_template": 10
+  },
+  "unanswerable_checks": {
+    "entities_verified_absent_from_corpus": [
+      "NE555",
+      "LM358",
+      "ADS1115",
+      "TPS5430",
+      "STM32F103",
+      "ESP32-C6",
+      "MCP2515",
+      "BME680",
+      "DRV8833",
+      "SHT30",
+      "MPU6050",
+      "BMP390",
+      "LM7805",
+      "WS2812B",
+      "DS3231",
+      "ESP8266",
+      "LM2596",
+      "HX711",
+      "AD8232",
+      "TLV62569",
+      "SSD1306",
+      "BQ25895",
+      "SX1278"
+    ],
+    "absent_attributes_verified_zero_occurrences": [
+      "单价",
+      "库存",
+      "现货",
+      "交期",
+      "交货",
+      "报价",
+      "含税",
+      "批发"
+    ]
+  },
+  "docs_covered_by_answerable_questions": {
+    "STM32WB.pdf": 5,
+    "mspm0g3507.pdf": 5,
+    "esp32-c3.PDF": 5,
+    "Espressif-esp32-s3-wroom-1_wroom-1u.pdf": 5,
+    "stc32g-cn.pdf": 5,
+    "BOSCH-bst-bmi270-ds000.pdf": 4,
+    "bmi088.pdf": 3,
+    "C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF": 6,
+    "ICM-42688-P_规格书_WJ56255.PDF": 6,
+    "C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF": 5,
+    "aht20.pdf": 5,
+    "ina333.pdf": 4,
+    "C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF": 4,
+    "tp4056.pdf": 4,
+    "C725791_电池管理_TP4057_规格书_WJ1799239.PDF": 5,
+    "tps62840.pdf": 5,
+    "tps63020.pdf": 5,
+    "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF": 4,
+    "ES8316.pdf": 4,
+    "ES7210.pdf": 4,
+    "WM8978CGEFL.pdf": 2,
+    "C2682711_音频功率放大器_MAX97220AETE+T_规格书_WJ48729.PDF": 1,
+    "pcm5102a.pdf": 2,
+    "SPH0641LU4H-1.pdf": 2,
+    "CH340N.pdf": 1,
+    "C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF": 2,
+    "txs0104e.pdf": 1,
+    "Solomon-SSD1315.pdf": 2,
+    "C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF": 2,
+    "tb6612.PDF": 2
+  },
+  "verification": {
+    "errors": 0,
+    "gold_quotes_total": 110,
+    "gold_quotes_substring_ok": 110,
+    "multi_hop_min_distinct_pages": 2
+  },
+  "honesty_note": "题库为 AI 起草 + 机器验证，未逐条人工复核；抽检结论见 README/report。",
+  "spot_check_corrections": {
+    "reviewed_at_utc": "2026-12-20T04:35:00+00:00",
+    "method": "author spot check of all 120 items (read question + quote + keywords); only prompt-scaffolding wording was rewritten; no gold quotes/pages/keywords changed",
+    "changes": [
+      {
+        "id": "q013",
+        "old": "在片段给出的 LT3092 计算示例中，得出的结温 TJ 是多少？",
+        "new": "在 LT3092 数据手册给出的计算示例中，得出的结温 TJ 是多少？",
+        "reason": "remove prompt-scaffolding wording (片段/片段A/B); keyword & quote validation re-run"
+      },
+      {
+        "id": "q066",
+        "old": "在片段A中，Espressif-esp32-s3-wroom-1_wroom-1u 的低功耗蓝牙125 Kbps接收器在30.8% PER条件下的灵敏度典型值是多少 dBm，而在片段B中 AHT20 在I2C高速模式下的I2C时钟频率最大值是多少 KHz？",
+        "new": "Espressif ESP32-S3-WROOM-1 的低功耗蓝牙 125 Kbps 接收器在 30.8% PER 条件下的灵敏度典型值是多少 dBm，而 AHT20 在 I2C 高速模式下的 I2C 时钟频率最大值是多少 KHz？",
+        "reason": "remove prompt-scaffolding wording (片段/片段A/B); keyword & quote validation re-run"
+      },
+      {
+        "id": "q069",
+        "old": "ICM-42688-P 在 3-wire SPI 时序表征条件中给出的 VDD 电压，与 TPS62840 在 PFM/PWM Operation 条件下片段列出的最高 VIN 电压分别是多少？",
+        "new": "ICM-42688-P 在 3-wire SPI 时序表征条件中给出的 VDD 电压，与 TPS62840 在 PFM/PWM Operation 条件下给出的最高 VIN 电压分别是多少？",
+        "reason": "remove prompt-scaffolding wording (片段/片段A/B); keyword & quote validation re-run"
+      }
+    ]
+  }
+}
