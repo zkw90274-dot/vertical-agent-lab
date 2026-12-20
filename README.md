@@ -15,6 +15,7 @@
 ## 展示页
 
 - 单文件静态展示页（离线可看；回放 2026-12-20 真实录制，非实时）：[`docs/showcase/index.html`](docs/showcase/index.html)
+- 在线版（GitHub Pages）：<https://zkw90274-dot.github.io/vertical-agent-lab/showcase/index.html>
 - 展示页数据：`docs/showcase/showcase_data.json`（QA 可答/拒答 + 诊断成功/证据不足拒答，共 4 条轨迹）
 - 重录（会调用真实 LLM 并覆盖数据与页面内嵌数据块）：
 
