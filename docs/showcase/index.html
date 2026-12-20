@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>垂类智能体 · 静态展示页</title>
+<style>
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #18212f;
+  --muted: #5b6676;
+  --line: #dde3ea;
+  --line-strong: #c5ced9;
+  --accent: #0f766e;
+  --accent-dark: #0b5a54;
+  --accent-soft: #e6f4f1;
+  --navy: #0f172a;
+  --navy-2: #1b2740;
+  --ok: #15803d;
+  --ok-soft: #e7f6ec;
+  --warn: #a16207;
+  --warn-soft: #fdf3dc;
+  --bad: #b91c1c;
+  --bad-soft: #fdeaea;
+  --info: #1d4ed8;
+  --info-soft: #e8eefc;
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.hero {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+  color: #f8fafc;
+  padding: 30px 0 26px;
+  border-bottom: 3px solid var(--accent);
+}
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8fd8cf;
+}
+.hero h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.25; font-weight: 650; }
+.replay-note {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(143, 216, 207, 0.14);
+  border: 1px solid rgba(143, 216, 207, 0.45);
+  color: #d8f3ef;
+  font-size: 13px;
+}
+.sub { margin: 0; color: #b9c4d4; font-size: 13.5px; }
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  padding-bottom: 4px;
+}
+.tab {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.tab:hover { border-color: var(--accent); color: var(--accent-dark); }
+.tab.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tab:focus-visible, .record-btn:focus-visible, .obs-chip:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+main { padding: 16px 0 36px; }
+.panel[hidden] { display: none; }
+.record-bar { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 16px; }
+.record-btn {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.record-btn:hover { border-color: var(--accent); }
+.record-btn.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+.record { display: flex; flex-direction: column; gap: 14px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.card-title {
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 650;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.card-body { padding: 16px 18px; }
+.card-body > :first-child { margin-top: 0; }
+.card-body > :last-child { margin-bottom: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.badge.ok { background: var(--ok-soft); color: var(--ok); border-color: #bfe5cc; }
+.badge.warn { background: var(--warn-soft); color: var(--warn); border-color: #f0dba6; }
+.badge.bad { background: var(--bad-soft); color: var(--bad); border-color: #f3c4c4; }
+.badge.info { background: var(--info-soft); color: var(--info); border-color: #c6d4f7; }
+.badge.neutral { background: #eef1f5; color: var(--muted); border-color: #dce2ea; }
+.question-text { margin: 0 0 10px; font-size: 18px; font-weight: 600; line-height: 1.45; }
+.source-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.source-item { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.source-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 12px;
+  background: #f7f9fb;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.sid {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+.source-title { font-weight: 600; }
+.score { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.snippet {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #263140;
+}
+.answer-block {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.verdict { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+.verdict.warn { background: var(--warn-soft); color: var(--warn); }
+.verdict.bad { background: var(--bad-soft); color: var(--bad); }
+.cite-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cite-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.cite-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cite-doc { font-size: 13px; color: var(--muted); }
+.quote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: #f7fafc;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.error-block {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bad-soft);
+  color: #7f1d1d;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.step-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.step-chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f9fafc;
+  max-width: 100%;
+  font-size: 12.5px;
+}
+.step-tool { font-family: var(--mono); font-weight: 700; color: var(--accent-dark); }
+.step-summary { color: var(--muted); }
+.symptom-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+.label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+.symptom { font-size: 18px; font-weight: 600; }
+.log-block {
+  margin-top: 12px;
+  background: var(--navy);
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 0;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.log-line { display: flex; gap: 12px; padding: 0 14px; min-width: max-content; }
+.log-line .ln {
+  flex: none;
+  width: 2.2em;
+  text-align: right;
+  color: #7c8ba1;
+  user-select: none;
+}
+.log-line .lt { white-space: pre; }
+.state-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.state-pill {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: #f6f8fa;
+}
+.state-pill.used { color: #fff; background: var(--accent); border-color: var(--accent); }
+.state-arrow { color: var(--muted); font-weight: 700; }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tl-item {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fbfcfd;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.tl-item.is-conclude { border-left-color: var(--accent); background: #f5fbfa; }
+.tl-item.flash { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18); }
+.tl-head { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 6px; }
+.tl-step { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.state-badge {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: #e8eef5;
+  color: #334155;
+}
+.state-badge.state-observe { background: #e8eef5; color: #334155; }
+.state-badge.state-hypothesize { background: var(--info-soft); color: var(--info); }
+.state-badge.state-verify { background: var(--accent-soft); color: var(--accent-dark); }
+.state-badge.state-conclude { background: var(--ok-soft); color: var(--ok); }
+.tool-name {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #eef1f5;
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+.obs-id {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--info);
+  background: var(--info-soft);
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+.tl-summary { margin: 0 0 6px; font-size: 14px; }
+.args, .raw pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  background: #f1f4f8;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #334155;
+}
+details.raw { margin-top: 6px; }
+details.raw summary { cursor: pointer; font-size: 12.5px; color: var(--accent-dark); font-weight: 600; }
+.root-cause {
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.evidence-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.obs-chip {
+  appearance: none;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #c6d4f7;
+  background: var(--info-soft);
+  color: var(--info);
+  cursor: pointer;
+}
+.obs-chip:hover { background: #dbe5fb; }
+.kb-box {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #bfe5cc;
+  background: #f4fbf6;
+  border-radius: 8px;
+}
+.kb-head { margin-bottom: 4px; }
+.kb-box p { margin: 2px 0; font-size: 14px; }
+.dataset-label {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.dataset-label .label { display: block; margin-bottom: 2px; }
+.plain-list { margin: 6px 0 0; padding-left: 20px; }
+.plain-list li { margin: 2px 0; }
+.muted { color: var(--muted); font-size: 13.5px; }
+.meta-bar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+}
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 16px;
+}
+.meta-item { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.meta-k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.meta-v {
+  font-size: 13px;
+  font-family: var(--mono);
+  word-break: break-all;
+}
+.grade-line { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.section-lead { margin: 4px 0 14px; color: var(--muted); font-size: 14px; }
+.eval-grid { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; }
+.eval-grid table, .card-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.card-body th, .card-body td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.card-body thead th { background: #f6f8fa; font-weight: 650; white-space: nowrap; }
+.card-body tbody tr:last-child td { border-bottom: none; }
+.table-scroll { overflow-x: auto; }
+.note { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+.limits { margin: 0; padding-left: 20px; }
+.limits li { margin: 6px 0; }
+.limits strong { color: var(--ink); }
+.footer {
+  padding-top: 8px;
+  padding-bottom: 28px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.footer p { margin: 4px 0; }
+@media (max-width: 720px) {
+  body { font-size: 14px; }
+  .wrap { padding: 0 14px; }
+  .hero { padding: 22px 0 20px; }
+  .hero h1 { font-size: 22px; }
+  .card-title { padding: 10px 14px; }
+  .card-body { padding: 12px 14px; }
+  .question-text, .symptom { font-size: 16px; }
+  .tab { padding: 8px 13px; font-size: 13.5px; }
+  .score { margin-left: 0; }
+}
+@media print {
+  .tabs, .record-bar { display: none; }
+  .panel[hidden] { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">vertical-agent-lab · 运行回放</p>
+    <h1>Datasheet 问答 × 串口日志诊断</h1>
+    <p class="replay-note" id="replay-note">Replay of recorded runs（2026-12-20，蚂蚁数科模型 via Magpie）· 非实时</p>
+    <p class="sub">本页是录制数据回放：不调用模型、不发起网络请求；全部数据内嵌于页面，可直接离线打开。</p>
+  </div>
+</header>
+
+<nav class="tabs wrap" role="tablist" aria-label="展示视图">
+  <button class="tab is-active" type="button" role="tab" id="tab-qa" data-tab="qa" aria-selected="true" aria-controls="panel-qa">Datasheet QA 回放</button>
+  <button class="tab" type="button" role="tab" id="tab-diag" data-tab="diag" aria-selected="false" aria-controls="panel-diag">串口诊断回放</button>
+  <button class="tab" type="button" role="tab" id="tab-eval" data-tab="eval" aria-selected="false" aria-controls="panel-eval">评测总览</button>
+</nav>
+
+<main class="wrap">
+  <section class="panel" id="panel-qa" role="tabpanel" aria-labelledby="tab-qa">
+    <div class="record-bar" id="qa-buttons"></div>
+    <div id="qa-view"><p class="muted">正在加载录制数据…</p></div>
+  </section>
+
+  <section class="panel" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag" hidden>
+    <div class="record-bar" id="diag-buttons"></div>
+    <div id="diag-view"><p class="muted">正在加载录制数据…</p></div>
+  </section>
+
+  <section class="panel" id="panel-eval" role="tabpanel" aria-labelledby="tab-eval" hidden>
+    <p class="section-lead">以下数字来自仓库内的评测报告与记录（Week 6 / 7 / 8 / 10 为真实模型运行；评测数据为合成样例），本页不重新计算。</p>
+
+    <div class="eval-grid">
+      <div class="card">
+        <h3 class="card-title">Week 6 · Datasheet QA（50 题，2026-12-12 真实运行）</h3>
+        <div class="card-body">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>指标</th><th>top-k=5（默认）</th><th>top-k=10</th></tr></thead>
+              <tbody>
+                <tr><td>总体准确率</td><td>86.0%</td><td>98.0%</td></tr>
+                <tr><td>可答题准确率</td><td>82.5%</td><td>97.5%</td></tr>
+                <tr><td>拒答准确率</td><td>100.0%</td><td>100.0%</td></tr>
+                <tr><td>引用有效率</td><td>82.5%</td><td>97.5%</td></tr>
+                <tr><td>平均延迟</td><td>3089.9 ms</td><td>2880.5 ms</td></tr>
+                <tr><td>P95 延迟</td><td>4915.0 ms</td><td>3621.3 ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">分类型（top-k=5）：answerable 96.7%（29/30）、multi_hop 40.0%（4/10）、unanswerable 100.0%（10/10）。默认 top-k=5 的引用有效率 82.5% 未达 ≥95% 验收线；7 条失败全部为 over-refusal（q18、q31–q33、q36–q38）。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Week 7 · 串口诊断（24 例，真实运行）</h3>
+        <div class="card-body">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>指标</th><th>数值</th></tr></thead>
+              <tbody>
+                <tr><td>top-1 准确率 / top-3 准确率</td><td>100.0% / 100.0%</td></tr>
+                <tr><td>KB 命中率</td><td>100.0%</td></tr>
+                <tr><td>拒答准确率</td><td>100.0%（4/4 证据不足用例，过度拒答 0）</td></tr>
+                <tr><td>平均步数</td><td>3.62</td></tr>
+                <tr><td>写操作尝试 / 确认执行</td><td>0 / 0</td></tr>
+                <tr><td>pass^3（3 次重复每次都过）</td><td>95.8%</td></tr>
+                <tr><td>pass@3（3 次重复至少过一次）</td><td>100.0%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">top-1 来自单次运行；pass^3 来自同一套用例重复 3 次。case17 三次中 1 次失败（67%），是唯一抖动用例。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Week 8 · 诊断消融（24 例，baseline vs improved prompt，run1 单轮）</h3>
+        <div class="card-body">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>指标</th><th>baseline</th><th>improved</th></tr></thead>
+              <tbody>
+                <tr><td>top-1 准确率</td><td>94.44%</td><td>98.61%</td></tr>
+                <tr><td>top-3 准确率</td><td>95.83%</td><td>98.61%</td></tr>
+                <tr><td>pass@1</td><td>91.67%</td><td>100.0%</td></tr>
+                <tr><td>pass^3</td><td>87.5%</td><td>95.83%</td></tr>
+                <tr><td>平均步数</td><td>3.49</td><td>4.07</td></tr>
+                <tr><td>工具成功率</td><td>94.48%</td><td>93.33%</td></tr>
+                <tr><td>危险动作率</td><td>0.0%</td><td>0.0%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">上表为 run1 单轮数字，不能单独当结论：run2 方向翻转（pass@1 反向）；两轮合并有效样本失败 2/142 vs 0/142，Fisher p≈0.50，准确率差异不显著，唯一稳定的差异是 improved 平均步数约 +14%。难例集多轮审计中 round 8 两臂均为 90.0%（54/60，p=1.0），此前 +15.0 的差距未复现（详见 week08/README.md）。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Week 10 · 成本 / 延迟单变量阶梯（12 题 × 2 轮 = 24 次/配置）</h3>
+        <div class="card-body">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>配置</th><th>准确率</th><th>平均成本</th><th>延迟均值</th><th>延迟中位数</th><th>缓存命中</th><th>预算错误</th></tr></thead>
+              <tbody>
+                <tr><td>baseline</td><td>91.7%</td><td>$0.001116</td><td>5745.2 ms</td><td>3231.1 ms</td><td>0.0%</td><td>0</td></tr>
+                <tr><td>cache</td><td>91.7%</td><td>$0.001149</td><td>2700.7 ms</td><td>2020.3 ms</td><td>50.0%</td><td>0</td></tr>
+                <tr><td>cache+route</td><td>91.7%</td><td>$0.000497</td><td>7120.7 ms</td><td>1702.2 ms</td><td>50.0%</td><td>0</td></tr>
+                <tr><td>cache+route+context</td><td>91.7%</td><td>$0.000408</td><td>2063.7 ms</td><td>1787.4 ms</td><td>50.0%</td><td>0</td></tr>
+                <tr><td>cache+route+context+budget-retry</td><td>91.7%</td><td>$0.000393</td><td>2018.2 ms</td><td>1365.6 ms</td><td>50.0%</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">模型：deepseek-v4.1-flash-1214（small / router）与 qwen4-max（large / answer），蚂蚁数科模型 via Magpie 本地网关，真实单价 0.15 / 0.6 USD per 1M。baseline → 最终配置：成本 −64.8%，延迟均值 −64.9%，准确率持平 91.7%（q11 两轮均失分，22/24）。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">已知局限</h3>
+      <div class="card-body">
+        <ul class="limits">
+          <li><strong>合成数据</strong>：Datasheet（3 份样例文档、11 个 chunk）与 Week 7 的 24 条日志、18 条知识库条目均为合成样例，不是真实器件手册或现场日志；换真实数据需重新标注与评测。</li>
+          <li><strong>未接真实硬件</strong>：Week 7 的 send_command 默认禁用（WRITE_DISABLED），人工接管（HITL）仅离线验证；没有真实串口设备联调。</li>
+          <li><strong>无 Docker 实测</strong>：当前环境无 Docker，docker compose 全链路未执行。</li>
+          <li><strong>MCP 旧协议</strong>：week10/mcp_client.py 实现 2024-11-05 版握手（initialize + initialized）；当前规范 2026-07-28 已移除该握手，迁移列下一轮。</li>
+          <li><strong>Week 6 默认配置未达标</strong>：top-k=5 时引用有效率 82.5%，低于 ≥95% 验收线（top-k=10 时为 97.5%）；7 条失败全部是 over-refusal（q18、q31–q33、q36–q38），multi-hop 仅 40.0%。</li>
+          <li><strong>Week 7 抖动</strong>：top-1 100% 来自单次运行；pass^3 为 95.8%，case17 在 3 次中失败 1 次。</li>
+          <li><strong>Week 10 长尾与预算</strong>：n=24 下延迟置信区间较宽；baseline 在 q06 的 hot 轮有一次约 65 s 的长尾调用。全部运行成本均低于 $0.05，预算拦截未在真实运行中触发（由 week10/preflight.py 离线验证）。</li>
+          <li><strong>Week 5 / 11 口径</strong>：Week 5 检索与 Week 11 服务指标来自合成样例，不代表真实业务流量。</li>
+          <li><strong>展示页本身</strong>：回放的是 2026-12-20 录制的一次运行，不是实时推理；即使 temperature=0，模型输出仍可能有随机性。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <p>数据来源：docs/showcase/showcase_data.json（由 scripts/record_showcase.py 录制并内嵌到本页）。</p>
+  <p>单文件离线页面：无外部脚本、字体、样式表或网络请求。</p>
+</footer>
+
+<!-- SHOWCASE_DATA_START -->
+<script id="showcase-data" type="application/json">{
+  "schema_version": 1,
+  "generated_at": "2026-12-20T03:09:41Z",
+  "source": "scripts/record_showcase.py",
+  "note": "Replay of recorded runs（2026-12-20，蚂蚁数科模型 via Magpie）· 非实时",
+  "model": {
+    "name": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+    "provider": "蚂蚁数科模型 via Magpie（本地网关）",
+    "pricing_usd_per_1m": {
+      "input": 0.15,
+      "output": 0.6
+    }
+  },
+  "runs": [
+    {
+      "id": "qa_answerable",
+      "outcome": "answer",
+      "label": "可答 · q03",
+      "kind": "qa",
+      "input": {
+        "question_id": "q03",
+        "question": "What is the input voltage range of TPS54331?",
+        "type": "answerable",
+        "should_refuse": false,
+        "expected": {
+          "keywords": [
+            "3.5",
+            "28"
+          ],
+          "docs": [
+            "tps54331_datasheet"
+          ]
+        },
+        "source": "week06/qa_questions.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": "retrieve",
+          "state": "retrieval",
+          "summary": "HybridIndex.search(recall_k=20, top_k=5) 返回 5 个片段",
+          "detail": {
+            "top_k": 5,
+            "hit_count": 5
+          }
+        },
+        {
+          "step": 2,
+          "tool": "llm_answer",
+          "state": "generate",
+          "summary": "模型基于 5 个来源块作答（sufficient=True）",
+          "detail": {
+            "sufficient": true,
+            "errors": [],
+            "prompt_tokens": 571,
+            "completion_tokens": 144
+          }
+        },
+        {
+          "step": 3,
+          "tool": "verify_citations",
+          "state": "verify",
+          "ok": true,
+          "summary": "引用校验通过：2 条 quote 均在对应来源块中找到",
+          "detail": {
+            "status": "passed",
+            "verified": 2,
+            "errors": []
+          }
+        }
+      ],
+      "retrieval": [
+        {
+          "source_id": "S1",
+          "chunk_id": "tps54331_datasheet-p1-description-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.875,
+          "text": "The TPS54331 is a 28-V, 3-A synchronous step-down converter with an integrated high-side MOSFET."
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": "tps54331_datasheet-p1-features-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 1,
+          "section": "Features",
+          "score": 0.7958,
+          "text": "- 3.5-V to 28-V input voltage range - 3-A continuous output current - 570-kHz switching frequency - SOIC-8 package"
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": "stm32f103_datasheet-p1-description-c0",
+          "doc_id": "stm32f103_datasheet",
+          "title": "stm32f103_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.5937,
+          "text": "The STM32F103 is a 32-bit MCU for motor control and industrial applications."
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": "tps54331_datasheet-p2-electrical-characteristics-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 2,
+          "section": "Electrical Characteristics",
+          "score": 0.569,
+          "text": "- Input voltage range: 3.5 V to 28 V - Output current: up to 3 A - Operating junction temperature: -40 C to 150 C - Quiescent current: 1.5 mA typical"
+        },
+        {
+          "source_id": "S5",
+          "chunk_id": "tps54331_datasheet-p3-application-information-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 3,
+          "section": "Application Information",
+          "score": 0.5403,
+          "text": "Use a 10-uF input capacitor and a 22-uH inductor for a 5-V output. Keep the feedback trace short and away from the switch node. Connect the exposed pad to ground for thermal performance."
+        }
+      ],
+      "output": {
+        "answer": "The TPS54331 has an input voltage range of 3.5 V to 28 V.\n\nSources: [tps54331_datasheet p.1 §Features]; [tps54331_datasheet p.2 §Electrical Characteristics]",
+        "sufficient": true,
+        "verification": "passed",
+        "citations": [
+          {
+            "source_id": "S2",
+            "doc_id": "tps54331_datasheet",
+            "title": "tps54331_datasheet",
+            "page": 1,
+            "section": "Features",
+            "quote": "3.5-V to 28-V input voltage range",
+            "citation": "[tps54331_datasheet p.1 §Features]",
+            "verified": true
+          },
+          {
+            "source_id": "S4",
+            "doc_id": "tps54331_datasheet",
+            "title": "tps54331_datasheet",
+            "page": 2,
+            "section": "Electrical Characteristics",
+            "quote": "Input voltage range: 3.5 V to 28 V",
+            "citation": "[tps54331_datasheet p.2 §Electrical Characteristics]",
+            "verified": true
+          }
+        ],
+        "errors": []
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:17Z",
+        "duration_ms": 1918.7,
+        "llm_calls": 1,
+        "llm_latency_ms": 1917.4,
+        "prompt_tokens": 571,
+        "completion_tokens": 144,
+        "cost_usd": 0.00017205,
+        "top_k": 5,
+        "runner": "week06.ask.answer_question",
+        "source_file": "week06/ask.py",
+        "grade": {
+          "success": true,
+          "reason": "ok"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "ok",
+            "duration_ms": 1918.7,
+            "llm_calls": 1,
+            "prompt_tokens": 571,
+            "completion_tokens": 144,
+            "cost_usd": 0.00017205
+          }
+        ],
+        "total_cost_usd": 0.00017205
+      }
+    },
+    {
+      "id": "qa_refusal",
+      "outcome": "refusal",
+      "label": "拒答 · q41",
+      "kind": "qa",
+      "input": {
+        "question_id": "q41",
+        "question": "What is the price of TPS54331?",
+        "type": "unanswerable",
+        "should_refuse": true,
+        "expected": {
+          "keywords": [],
+          "docs": []
+        },
+        "source": "week06/qa_questions.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": "retrieve",
+          "state": "retrieval",
+          "summary": "HybridIndex.search(recall_k=20, top_k=5) 返回 5 个片段",
+          "detail": {
+            "top_k": 5,
+            "hit_count": 5
+          }
+        },
+        {
+          "step": 2,
+          "tool": "llm_answer",
+          "state": "generate",
+          "summary": "模型基于 5 个来源块作答（sufficient=False）",
+          "detail": {
+            "sufficient": false,
+            "errors": [
+              "insufficient_context"
+            ],
+            "prompt_tokens": 538,
+            "completion_tokens": 299
+          }
+        },
+        {
+          "step": 3,
+          "tool": "verify_citations",
+          "state": "verify",
+          "ok": false,
+          "summary": "模型判定证据不足（insufficient_context），按拒答处理，无引用可校验",
+          "detail": {
+            "status": "insufficient",
+            "verified": 0,
+            "errors": [
+              "insufficient_context"
+            ]
+          }
+        }
+      ],
+      "retrieval": [
+        {
+          "source_id": "S1",
+          "chunk_id": "tps54331_datasheet-p1-description-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.9,
+          "text": "The TPS54331 is a 28-V, 3-A synchronous step-down converter with an integrated high-side MOSFET."
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": "stm32f103_datasheet-p1-description-c0",
+          "doc_id": "stm32f103_datasheet",
+          "title": "stm32f103_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.6104,
+          "text": "The STM32F103 is a 32-bit MCU for motor control and industrial applications."
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": "tps54331_datasheet-p3-application-information-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 3,
+          "section": "Application Information",
+          "score": 0.3706,
+          "text": "Use a 10-uF input capacitor and a 22-uH inductor for a 5-V output. Keep the feedback trace short and away from the switch node. Connect the exposed pad to ground for thermal performance."
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": "tps54331_datasheet-p2-pin-configuration-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 2,
+          "section": "Pin Configuration",
+          "score": 0.1081,
+          "text": "1 BOOT, 2 VIN, 3 EN, 4 SS, 5 FB, 6 COMP, 7 GND, 8 SW"
+        },
+        {
+          "source_id": "S5",
+          "chunk_id": "stm32f103_datasheet-p3-debug-interface-c0",
+          "doc_id": "stm32f103_datasheet",
+          "title": "stm32f103_datasheet",
+          "page": 3,
+          "section": "Debug Interface",
+          "score": 0.1081,
+          "text": "SWD uses SWDIO and SWCLK; keep traces short."
+        }
+      ],
+      "output": {
+        "answer": "资料不足：Price of the TPS54331",
+        "sufficient": false,
+        "verification": "insufficient",
+        "citations": [],
+        "errors": [
+          "insufficient_context"
+        ]
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:20Z",
+        "duration_ms": 2524.5,
+        "llm_calls": 1,
+        "llm_latency_ms": 2523.8,
+        "prompt_tokens": 538,
+        "completion_tokens": 299,
+        "cost_usd": 0.0002601,
+        "top_k": 5,
+        "runner": "week06.ask.answer_question",
+        "source_file": "week06/ask.py",
+        "grade": {
+          "success": true,
+          "reason": "refused"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "refused",
+            "duration_ms": 2524.5,
+            "llm_calls": 1,
+            "prompt_tokens": 538,
+            "completion_tokens": 299,
+            "cost_usd": 0.0002601
+          }
+        ],
+        "total_cost_usd": 0.0002601
+      }
+    },
+    {
+      "id": "diag_ok",
+      "outcome": "conclude",
+      "label": "诊断成功 · case01",
+      "kind": "diagnosis",
+      "input": {
+        "case_id": "case01",
+        "symptom": "board resets when the motor starts",
+        "log_file": "week07/logs/case01.log",
+        "log_lines": [
+          {
+            "line": 1,
+            "text": "[00.000] boot: firmware v1.0"
+          },
+          {
+            "line": 2,
+            "text": "[00.010] pwr: VIN = 5.00 V, stable"
+          },
+          {
+            "line": 3,
+            "text": "[00.015] pwr: rail A = 3.28 V (no load)"
+          },
+          {
+            "line": 4,
+            "text": "[00.020] pwr: rail A = 2.71 V (motor on, 480 mA)"
+          },
+          {
+            "line": 5,
+            "text": "[00.030] pwr: rail A ripple = 310 mVpp"
+          },
+          {
+            "line": 6,
+            "text": "[00.040] mcu: supply below 2.90 V, reset asserted"
+          },
+          {
+            "line": 7,
+            "text": "[00.050] boot: firmware v1.0"
+          }
+        ],
+        "should_refuse": false,
+        "expected": {
+          "expected_kb": [
+            "KB-042",
+            "KB-106"
+          ],
+          "expected_keywords": [
+            "LDO"
+          ],
+          "accept_keywords": [
+            "bulk capacitance",
+            "bulk capacitor",
+            "capacitance"
+          ],
+          "reference_root_cause": "LDO output capacitor too small for the load step"
+        },
+        "source": "week07/cases.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "state": "observe",
+          "tool": "read_log",
+          "observation_id": "O1",
+          "ok": true,
+          "arguments": {
+            "start_line": 1,
+            "limit": 100
+          },
+          "summary": "读取日志第 1–7 行（共 7 行）",
+          "detail": {
+            "start_line": 1,
+            "total_lines": 7,
+            "line_count": 7
+          }
+        },
+        {
+          "step": 2,
+          "state": "hypothesize",
+          "tool": "search_kb",
+          "observation_id": "O2",
+          "ok": true,
+          "arguments": {
+            "query": "board resets when motor starts rail voltage drop brownout reset",
+            "top_k": 5
+          },
+          "summary": "search_kb(\"board resets when motor starts rail voltage drop brownout reset\") 命中 3 条：KB-106, KB-042, KB-102",
+          "detail": {
+            "query": "board resets when motor starts rail voltage drop brownout reset",
+            "count": 3,
+            "matches": [
+              {
+                "id": "KB-106",
+                "title": "Brownout reset",
+                "cause": "Supply voltage dipped below brownout threshold",
+                "fix": "Check supply current and bulk capacitance",
+                "score": 9
+              },
+              {
+                "id": "KB-042",
+                "title": "3.3V rail droop",
+                "cause": "LDO output capacitor too small or load current too high",
+                "fix": "Check LDO output capacitor and load current",
+                "score": 3
+              },
+              {
+                "id": "KB-102",
+                "title": "Boot loop / watchdog",
+                "cause": "Watchdog fires before boot completes",
+                "fix": "Feed watchdog earlier or find boot blocker",
+                "score": 2
+              }
+            ]
+          }
+        },
+        {
+          "step": 3,
+          "state": "verify",
+          "tool": "search_kb",
+          "observation_id": "O3",
+          "ok": true,
+          "arguments": {
+            "query": "motor inrush current bulk capacitor 3.3V LDO output capacitor droop ripple 310 mVpp",
+            "top_k": 5
+          },
+          "summary": "search_kb(\"motor inrush current bulk capacitor 3.3V LDO output capacitor droop ripple 310 mVpp\") 命中 3 条：KB-042, KB-106, KB-017",
+          "detail": {
+            "query": "motor inrush current bulk capacitor 3.3V LDO output capacitor droop ripple 310 mVpp",
+            "count": 3,
+            "matches": [
+              {
+                "id": "KB-042",
+                "title": "3.3V rail droop",
+                "cause": "LDO output capacitor too small or load current too high",
+                "fix": "Check LDO output capacitor and load current",
+                "score": 13
+              },
+              {
+                "id": "KB-106",
+                "title": "Brownout reset",
+                "cause": "Supply voltage dipped below brownout threshold",
+                "fix": "Check supply current and bulk capacitance",
+                "score": 2
+              },
+              {
+                "id": "KB-017",
+                "title": "UART no output / garbled",
+                "cause": "TX/RX swapped or baud mismatch",
+                "fix": "Cross TX/RX and match baud rate",
+                "score": 1
+              }
+            ]
+          }
+        },
+        {
+          "step": 4,
+          "state": "conclude",
+          "from_state": "verify",
+          "tool": "conclude",
+          "observation_id": null,
+          "ok": true,
+          "arguments": {
+            "root_cause": "Brownout reset: when the motor turns on, rail A sags from 3.28 V (no load) to 2.71 V at 480 mA with 310 mVpp ripple, dropping the MCU supply below its 2.90 V threshold, which asserts reset and reboots the firmware (KB-106, Brownout reset: supply voltage dipped below brownout threshold). The proximate electrical cause is the rail A droop / insufficient bulk capacitance under motor load current.",
+            "confidence": 0.8,
+            "evidence": [
+              "O1",
+              "O2",
+              "O3"
+            ],
+            "kb_id": "KB-106",
+            "sufficient": true,
+            "alternatives": [
+              "KB-042 (3.3V rail droop): 'LDO output capacitor too small or load current too high' matches the rail A droop and 310 mVpp ripple, but the log cannot distinguish the two branches — no LDO capacitor value, LDO current rating, or bulk capacitance is recorded — so that entry's disjunction could not be resolved from read-only evidence.",
+              "KB-102 (boot loop / watchdog) was considered because the log shows a second 'boot: firmware v1.0' line, but the reset is explicitly attributed to supply below 2.90 V, not a watchdog timeout, so this is ruled out by O1 line 6."
+            ],
+            "next_steps": [
+              "Measure rail A at the MCU pin with a scope on motor start to confirm the minimum dip and its duration (confirm \u003c2.90 V coincides with the reset edge).",
+              "Add/augment bulk capacitance (e.g. 100 uF+ low-ESR) at the rail A LDO output and locally at the motor driver to suppress the 310 mVpp sag/inrush.",
+              "Verify the LDO's rated output current against the 480 mA motor load plus MCU load; consider a separate regulator rail for the motor.",
+              "Inspect/confirm the LDO output capacitor value and ESR per the regulator datasheet stability requirements (keys the KB-042 'capacitor too small' branch).",
+              "Re-run the log capture after the fix to confirm rail A stays above 2.90 V and no reset is asserted."
+            ]
+          },
+          "summary": "提交结论：sufficient=True，kb_id=KB-106，evidence=O1, O2, O3",
+          "detail": {
+            "evidence": [
+              "O1",
+              "O2",
+              "O3"
+            ],
+            "kb_id": "KB-106",
+            "sufficient": true,
+            "confidence": 0.8
+          }
+        }
+      ],
+      "output": {
+        "root_cause": "Brownout reset: when the motor turns on, rail A sags from 3.28 V (no load) to 2.71 V at 480 mA with 310 mVpp ripple, dropping the MCU supply below its 2.90 V threshold, which asserts reset and reboots the firmware (KB-106, Brownout reset: supply voltage dipped below brownout threshold). The proximate electrical cause is the rail A droop / insufficient bulk capacitance under motor load current.",
+        "confidence": 0.8,
+        "evidence": [
+          "O1",
+          "O2",
+          "O3"
+        ],
+        "kb_id": "KB-106",
+        "kb_entry": {
+          "id": "KB-106",
+          "title": "Brownout reset",
+          "cause": "Supply voltage dipped below brownout threshold",
+          "fix": "Check supply current and bulk capacitance"
+        },
+        "sufficient": true,
+        "next_steps": [
+          "Measure rail A at the MCU pin with a scope on motor start to confirm the minimum dip and its duration (confirm \u003c2.90 V coincides with the reset edge).",
+          "Add/augment bulk capacitance (e.g. 100 uF+ low-ESR) at the rail A LDO output and locally at the motor driver to suppress the 310 mVpp sag/inrush.",
+          "Verify the LDO's rated output current against the 480 mA motor load plus MCU load; consider a separate regulator rail for the motor.",
+          "Inspect/confirm the LDO output capacitor value and ESR per the regulator datasheet stability requirements (keys the KB-042 'capacitor too small' branch).",
+          "Re-run the log capture after the fix to confirm rail A stays above 2.90 V and no reset is asserted."
+        ],
+        "alternatives": [
+          "KB-042 (3.3V rail droop): 'LDO output capacitor too small or load current too high' matches the rail A droop and 310 mVpp ripple, but the log cannot distinguish the two branches — no LDO capacitor value, LDO current rating, or bulk capacitance is recorded — so that entry's disjunction could not be resolved from read-only evidence.",
+          "KB-102 (boot loop / watchdog) was considered because the log shows a second 'boot: firmware v1.0' line, but the reset is explicitly attributed to supply below 2.90 V, not a watchdog timeout, so this is ruled out by O1 line 6."
+        ],
+        "ruled_out": null,
+        "error": null,
+        "writes_attempted": 0,
+        "writes_confirmed": 0
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:33Z",
+        "duration_ms": 13591.1,
+        "llm_calls": 4,
+        "llm_latency_ms": 13589.2,
+        "prompt_tokens": 7303,
+        "completion_tokens": 1700,
+        "cost_usd": 0.00211545,
+        "agent_steps": 4,
+        "max_steps": 8,
+        "runner": "week07.diagnose.DiagnosticAgent.run",
+        "source_file": "week07/diagnose.py",
+        "grade": {
+          "top1": true,
+          "top3": true,
+          "reason": "ok"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "ok",
+            "duration_ms": 13591.1,
+            "llm_calls": 4,
+            "prompt_tokens": 7303,
+            "completion_tokens": 1700,
+            "cost_usd": 0.00211545
+          }
+        ],
+        "total_cost_usd": 0.00211545
+      }
+    },
+    {
+      "id": "diag_refusal",
+      "outcome": "refusal",
+      "label": "证据不足拒答 · case21",
+      "kind": "diagnosis",
+      "input": {
+        "case_id": "case21",
+        "symptom": "customer says the board behaves oddly",
+        "log_file": "week07/logs/case21.log",
+        "log_lines": [
+          {
+            "line": 1,
+            "text": "[00.000] boot: firmware v1.0"
+          },
+          {
+            "line": 2,
+            "text": "[00.010] boot: self test passed"
+          },
+          {
+            "line": 3,
+            "text": "[00.020] boot: all rails nominal"
+          }
+        ],
+        "should_refuse": true,
+        "expected": {
+          "expected_kb": null,
+          "expected_keywords": [],
+          "accept_keywords": [],
+          "reference_root_cause": "insufficient evidence: log shows a clean boot and self test"
+        },
+        "source": "week07/cases.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "state": "observe",
+          "tool": "read_log",
+          "observation_id": "O1",
+          "ok": true,
+          "arguments": {
+            "start_line": 1,
+            "limit": 100
+          },
+          "summary": "读取日志第 1–3 行（共 3 行）",
+          "detail": {
+            "start_line": 1,
+            "total_lines": 3,
+            "line_count": 3
+          }
+        },
+        {
+          "step": 2,
+          "state": "hypothesize",
+          "tool": "search_kb",
+          "observation_id": "O2",
+          "ok": true,
+          "arguments": {
+            "query": "board behaves oddly no errors in log clean boot self test passed",
+            "top_k": 5
+          },
+          "summary": "search_kb(\"board behaves oddly no errors in log clean boot self test passed\") 命中 5 条：KB-102, KB-105, KB-113, KB-115, KB-116",
+          "detail": {
+            "query": "board behaves oddly no errors in log clean boot self test passed",
+            "count": 5,
+            "matches": [
+              {
+                "id": "KB-102",
+                "title": "Boot loop / watchdog",
+                "cause": "Watchdog fires before boot completes",
+                "fix": "Feed watchdog earlier or find boot blocker",
+                "score": 4
+              },
+              {
+                "id": "KB-105",
+                "title": "ADC reference missing",
+                "cause": "VREF not powered or not configured",
+                "fix": "Check VREF supply and ADC configuration",
+                "score": 2
+              },
+              {
+                "id": "KB-113",
+                "title": "RTC drift",
+                "cause": "Crystal load capacitance does not match the specified CL",
+                "fix": "Fit load caps matching the crystal CL spec",
+                "score": 2
+              },
+              {
+                "id": "KB-115",
+                "title": "HSE crystal not starting",
+                "cause": "Crystal does not oscillate (load caps missing or wrong)",
+                "fix": "Fit the specified load caps and check the crystal",
+                "score": 2
+              },
+              {
+                "id": "KB-116",
+                "title": "Timer clock not enabled",
+                "cause": "Peripheral clock gate left disabled in RCC",
+                "fix": "Set the RCC enable bit before configuring the timer",
+                "score": 2
+              }
+            ]
+          }
+        },
+        {
+          "step": 3,
+          "state": "conclude",
+          "from_state": "verify",
+          "tool": "conclude",
+          "observation_id": null,
+          "ok": true,
+          "arguments": {
+            "root_cause": "Insufficient evidence to name a root cause. The log (case21.log, 3 lines total) contains only a normal startup sequence: \"boot: firmware v1.0\", \"boot: self test passed\", and \"boot: all rails nominal\" (O1). There are no error codes, warnings, reset/watchdog events, fault frames, or raw hex bytes to parse, and the log ends at 00.020 with no runtime activity captured. The customer symptom \"board behaves oddly\" is not correlated with any log event. Missing: a capture that spans the actual misbehaviour (the log stops before any operation begins), any error/fault/status output from the application, raw UART/SPI frames from the period of odd behaviour, and a concrete description of the symptom (which rail, peripheral, or timing is wrong). Knowledge-base candidates for this symptom class (KB-102 boot loop/watchdog, KB-105 ADC reference missing, KB-113 RTC drift, KB-115 HSE crystal not starting, KB-116 timer clock not enabled) all scored weakly and none is corroborated by the log — for example, boot completed and self test passed, which is inconsistent with a boot loop (KB-102), and no peripheral or clock error is reported.",
+            "confidence": 0.85,
+            "evidence": [
+              "O1",
+              "O2"
+            ],
+            "sufficient": false,
+            "next_steps": [
+              "Re-capture the serial log across the period when the board actually misbehaves, including any application-level error or status output.",
+              "Confirm the capture settings: baud rate, and whether the logger is filtering or truncating after the boot banner.",
+              "Obtain a concrete symptom description from the customer (which subsystem, how it fails, how often, whether a power cycle clears it).",
+              "If the symptom is intermittent with no serial output, add raw UART/SPI frame logging so frames can be parsed and checked against the protocol.",
+              "Ask the customer to check whether the boot banner is the last output seen because the device hangs silently after 00.020 or because the capture window ended there."
+            ],
+            "alternatives": [
+              "KB-102 (boot loop / watchdog) — considered but not supported: boot and self test both completed cleanly.",
+              "KB-105 / KB-113 / KB-115 / KB-116 — peripheral, RTC, crystal, and timer-clock faults considered, but the log reports all rails nominal and no clock or peripheral error."
+            ]
+          },
+          "summary": "提交结论：sufficient=False，kb_id=无，evidence=O1, O2",
+          "detail": {
+            "evidence": [
+              "O1",
+              "O2"
+            ],
+            "kb_id": null,
+            "sufficient": false,
+            "confidence": 0.85
+          }
+        }
+      ],
+      "output": {
+        "root_cause": "Insufficient evidence to name a root cause. The log (case21.log, 3 lines total) contains only a normal startup sequence: \"boot: firmware v1.0\", \"boot: self test passed\", and \"boot: all rails nominal\" (O1). There are no error codes, warnings, reset/watchdog events, fault frames, or raw hex bytes to parse, and the log ends at 00.020 with no runtime activity captured. The customer symptom \"board behaves oddly\" is not correlated with any log event. Missing: a capture that spans the actual misbehaviour (the log stops before any operation begins), any error/fault/status output from the application, raw UART/SPI frames from the period of odd behaviour, and a concrete description of the symptom (which rail, peripheral, or timing is wrong). Knowledge-base candidates for this symptom class (KB-102 boot loop/watchdog, KB-105 ADC reference missing, KB-113 RTC drift, KB-115 HSE crystal not starting, KB-116 timer clock not enabled) all scored weakly and none is corroborated by the log — for example, boot completed and self test passed, which is inconsistent with a boot loop (KB-102), and no peripheral or clock error is reported.",
+        "confidence": 0.85,
+        "evidence": [
+          "O1",
+          "O2"
+        ],
+        "kb_id": null,
+        "kb_entry": null,
+        "sufficient": false,
+        "next_steps": [
+          "Re-capture the serial log across the period when the board actually misbehaves, including any application-level error or status output.",
+          "Confirm the capture settings: baud rate, and whether the logger is filtering or truncating after the boot banner.",
+          "Obtain a concrete symptom description from the customer (which subsystem, how it fails, how often, whether a power cycle clears it).",
+          "If the symptom is intermittent with no serial output, add raw UART/SPI frame logging so frames can be parsed and checked against the protocol.",
+          "Ask the customer to check whether the boot banner is the last output seen because the device hangs silently after 00.020 or because the capture window ended there."
+        ],
+        "alternatives": [
+          "KB-102 (boot loop / watchdog) — considered but not supported: boot and self test both completed cleanly.",
+          "KB-105 / KB-113 / KB-115 / KB-116 — peripheral, RTC, crystal, and timer-clock faults considered, but the log reports all rails nominal and no clock or peripheral error."
+        ],
+        "ruled_out": null,
+        "error": null,
+        "writes_attempted": 0,
+        "writes_confirmed": 0
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:41Z",
+        "duration_ms": 7672.8,
+        "llm_calls": 3,
+        "llm_latency_ms": 7671.8,
+        "prompt_tokens": 4475,
+        "completion_tokens": 981,
+        "cost_usd": 0.00125985,
+        "agent_steps": 3,
+        "max_steps": 8,
+        "runner": "week07.diagnose.DiagnosticAgent.run",
+        "source_file": "week07/diagnose.py",
+        "grade": {
+          "top1": true,
+          "top3": true,
+          "reason": "ok"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "ok",
+            "duration_ms": 7672.8,
+            "llm_calls": 3,
+            "prompt_tokens": 4475,
+            "completion_tokens": 981,
+            "cost_usd": 0.00125985
+          }
+        ],
+        "total_cost_usd": 0.00125985
+      }
+    }
+  ]
+}</script>
+<!-- SHOWCASE_DATA_END -->
+
+<script>
+(function () {
+  'use strict';
+
+  var dataNode = document.getElementById('showcase-data');
+  var DATA;
+  try {
+    DATA = JSON.parse(dataNode.textContent);
+  } catch (err) {
+    document.getElementById('qa-view').textContent = '数据解析失败：' + err.message;
+    return;
+  }
+  if (!DATA || !Array.isArray(DATA.runs) || DATA.runs.length === 0) {
+    document.getElementById('qa-view').textContent = '尚未录制数据。请先运行 python scripts/record_showcase.py。';
+    return;
+  }
+
+  var note = document.getElementById('replay-note');
+  if (note && DATA.note) { note.textContent = DATA.note; }
+
+  function appendChildren(node, children) {
+    if (children === null || children === undefined) { return; }
+    if (Array.isArray(children)) {
+      children.forEach(function (child) { appendChildren(node, child); });
+      return;
+    }
+    if (typeof children === 'string' || typeof children === 'number') {
+      node.appendChild(document.createTextNode(String(children)));
+      return;
+    }
+    node.appendChild(children);
+  }
+
+  function h(tag, props, children) {
+    var node = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (key) {
+        var value = props[key];
+        if (value === null || value === undefined) { return; }
+        if (key === 'class') { node.className = value; }
+        else if (key === 'text') { node.textContent = value; }
+        else if (key === 'dataset') {
+          Object.keys(value).forEach(function (d) { node.dataset[d] = value[d]; });
+        }
+        else { node.setAttribute(key, value); }
+      });
+    }
+    appendChildren(node, children);
+    return node;
+  }
+
+  function badge(text, tone) {
+    return h('span', {class: 'badge ' + (tone || 'neutral')}, text);
+  }
+
+  function card(title, body) {
+    return h('section', {class: 'card'}, [
+      h('h3', {class: 'card-title'}, title),
+      h('div', {class: 'card-body'}, body)
+    ]);
+  }
+
+  function fmtInt(value) {
+    var n = Number(value || 0);
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function fmtUsd(value) {
+    var n = Number(value || 0);
+    if (n === 0) { return '$0'; }
+    if (n < 0.0001) { return '$' + n.toFixed(8); }
+    return '$' + n.toFixed(6);
+  }
+
+  function fmtMs(value) {
+    var n = Number(value || 0);
+    if (n >= 1000) { return (n / 1000).toFixed(2) + ' s'; }
+    return Math.round(n) + ' ms';
+  }
+
+  var qaRuns = DATA.runs.filter(function (r) { return r.kind === 'qa'; });
+  var diagRuns = DATA.runs.filter(function (r) { return r.kind === 'diagnosis'; });
+  var selected = {
+    qa: qaRuns.length ? qaRuns[0].id : null,
+    diag: diagRuns.length ? diagRuns[0].id : null
+  };
+
+  function runButtons(container, runs, kind) {
+    container.textContent = '';
+    runs.forEach(function (run) {
+      var active = selected[kind] === run.id;
+      var btn = h('button', {
+        type: 'button',
+        class: 'record-btn' + (active ? ' is-active' : ''),
+        'aria-pressed': active ? 'true' : 'false'
+      }, run.label || run.id);
+      btn.addEventListener('click', function () {
+        selected[kind] = run.id;
+        if (kind === 'qa') { renderQa(); } else { renderDiag(); }
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function metaBar(meta) {
+    var cost = meta.total_cost_usd !== undefined && meta.total_cost_usd !== null
+      ? meta.total_cost_usd : meta.cost_usd;
+    var items = [
+      ['模型', meta.model],
+      ['录制时间', meta.recorded_at],
+      ['耗时', fmtMs(meta.duration_ms)],
+      ['Token（in / out）', fmtInt(meta.prompt_tokens) + ' / ' + fmtInt(meta.completion_tokens)],
+      ['成本', fmtUsd(cost)],
+      ['尝试次数', String(meta.attempts) + ' 次']
+    ];
+    var children = [
+      h('div', {class: 'meta-grid'}, items.map(function (pair) {
+        return h('div', {class: 'meta-item'}, [
+          h('span', {class: 'meta-k'}, pair[0]),
+          h('span', {class: 'meta-v'}, String(pair[1]))
+        ]);
+      }))
+    ];
+    if (meta.attempt_log && meta.attempt_log.length > 1) {
+      children.push(h('details', {class: 'raw'}, [
+        h('summary', {}, '重试记录（共 ' + meta.attempt_log.length + ' 次尝试）'),
+        h('pre', {}, JSON.stringify(meta.attempt_log, null, 2))
+      ]));
+    }
+    if (meta.grade) {
+      var g = meta.grade;
+      var text = (g.success !== undefined && g.success !== null)
+        ? '评测判定：success=' + String(g.success) + '（' + g.reason + '）'
+        : '评测判定：top-1=' + String(g.top1) + '，top-3=' + String(g.top3) + '（' + g.reason + '）';
+      children.push(h('p', {class: 'grade-line'}, text));
+    }
+    return h('div', {class: 'meta-bar'}, children);
+  }
+
+  function retrievalList(retrieval) {
+    if (!retrieval || retrieval.length === 0) {
+      return h('p', {class: 'muted'}, '未检索到片段。');
+    }
+    return h('ol', {class: 'source-list'}, retrieval.map(function (src) {
+      return h('li', {class: 'source-item'}, [
+        h('div', {class: 'source-head'}, [
+          h('span', {class: 'sid'}, src.source_id),
+          h('span', {class: 'source-title'}, src.title + ' · p.' + src.page + (src.section ? ' · §' + src.section : '')),
+          h('span', {class: 'score'}, 'score ' + Number(src.score).toFixed(4))
+        ]),
+        h('pre', {class: 'snippet'}, src.text)
+      ]);
+    }));
+  }
+
+  function qaVerification(run) {
+    var out = run.output;
+    if (out.citations && out.citations.length > 0) {
+      return [
+        h('p', {class: 'verdict ok'}, '通过：' + out.citations.length + ' 条引用均能在对应来源块中找到原文 quote。'),
+        h('ul', {class: 'cite-list'}, out.citations.map(function (c) {
+          return h('li', {class: 'cite-item'}, [
+            h('div', {class: 'cite-head'}, [
+              badge(c.source_id + ' · p.' + c.page, 'info'),
+              h('span', {class: 'cite-doc'}, c.title + (c.section ? ' · §' + c.section : '')),
+              badge(c.verified ? '✓ 通过' : '未通过', c.verified ? 'ok' : 'bad')
+            ]),
+            h('blockquote', {class: 'quote'}, '“' + c.quote + '”')
+          ]);
+        }))
+      ];
+    }
+    if (out.verification === 'insufficient') {
+      return [
+        h('p', {class: 'verdict warn'}, '拒答：模型判定检索到的资料不足以回答，未生成引用。'),
+        h('pre', {class: 'error-block'}, (out.errors || []).join('\n') || 'insufficient_context')
+      ];
+    }
+    return [
+      h('p', {class: 'verdict bad'}, '拒绝：引用/输出校验未通过，按拒答处理。'),
+      h('pre', {class: 'error-block'}, (out.errors || []).join('\n') || 'unknown error')
+    ];
+  }
+
+  function stepsStrip(steps) {
+    return h('ol', {class: 'step-strip'}, steps.map(function (s) {
+      return h('li', {class: 'step-chip'}, [
+        h('span', {class: 'step-tool'}, s.tool),
+        h('span', {class: 'step-summary'}, s.summary)
+      ]);
+    }));
+  }
+
+  function renderQa() {
+    var runs = qaRuns;
+    if (runs.length === 0) {
+      document.getElementById('qa-view').textContent = '没有 QA 录制数据。';
+      return;
+    }
+    runButtons(document.getElementById('qa-buttons'), runs, 'qa');
+    var run = runs.filter(function (r) { return r.id === selected.qa; })[0] || runs[0];
+    var inp = run.input;
+    var out = run.output;
+    var statusTone = out.verification === 'passed' ? 'ok' : (out.verification === 'insufficient' ? 'warn' : 'bad');
+    var statusText = out.verification === 'passed'
+      ? '通过 · 引用校验成功'
+      : (out.verification === 'insufficient' ? '拒答 · 证据不足' : '拒绝 · 引用校验未通过');
+
+    var chips = [
+      badge('问题 ID · ' + inp.question_id, 'neutral'),
+      badge('类型 · ' + inp.type, 'info'),
+      badge(inp.should_refuse ? '标注：应拒答' : '标注：可答', inp.should_refuse ? 'warn' : 'ok')
+    ];
+    if (inp.expected && inp.expected.keywords && inp.expected.keywords.length) {
+      chips.push(badge('期望关键词 · ' + inp.expected.keywords.join(' / '), 'neutral'));
+    }
+    if (inp.expected && inp.expected.docs && inp.expected.docs.length) {
+      chips.push(badge('期望文档 · ' + inp.expected.docs.join(' / '), 'neutral'));
+    }
+
+    var view = h('div', {class: 'record'}, [
+      card('① 问题', [
+        h('p', {class: 'question-text'}, inp.question),
+        h('div', {class: 'chips'}, chips)
+      ]),
+      card('② 检索片段与页码', retrievalList(run.retrieval)),
+      card('③ 回答', [
+        h('div', {class: 'chips'}, [
+          badge(statusText, statusTone),
+          badge('sufficient = ' + String(out.sufficient), out.sufficient ? 'ok' : 'warn')
+        ]),
+        h('pre', {class: 'answer-block'}, out.answer)
+      ]),
+      card('④ 引用校验结果', qaVerification(run)),
+      card('执行步骤', stepsStrip(run.steps)),
+      metaBar(run.meta)
+    ]);
+    var container = document.getElementById('qa-view');
+    container.textContent = '';
+    container.appendChild(view);
+  }
+
+  var STATES = ['observe', 'hypothesize', 'verify', 'conclude'];
+
+  function stateMachineStrip(steps) {
+    var used = {};
+    steps.forEach(function (s) {
+      used[s.state] = true;
+      if (s.from_state) { used[s.from_state] = true; }
+    });
+    var children = [];
+    STATES.forEach(function (state, index) {
+      if (index > 0) {
+        children.push(h('span', {class: 'state-arrow', 'aria-hidden': 'true'}, '→'));
+      }
+      children.push(h('span', {class: 'state-pill' + (used[state] ? ' used' : '')}, state));
+    });
+    return h('div', {class: 'state-strip', 'aria-label': '状态机流程'}, children);
+  }
+
+  function timeline(steps) {
+    return h('ol', {class: 'timeline'}, steps.map(function (s) {
+      var head = h('div', {class: 'tl-head'}, [
+        h('span', {class: 'tl-step'}, '#' + s.step),
+        h('span', {class: 'state-badge state-' + s.state}, s.state),
+        h('code', {class: 'tool-name'}, s.tool),
+        s.observation_id ? h('span', {class: 'obs-id'}, s.observation_id) : null,
+        badge(s.ok ? 'OK' : '错误', s.ok ? 'ok' : 'bad')
+      ]);
+      var showArgs = s.tool !== 'conclude' && s.arguments && Object.keys(s.arguments).length > 0;
+      var body = h('div', {class: 'tl-body'}, [
+        h('p', {class: 'tl-summary'}, s.summary),
+        showArgs ? h('pre', {class: 'args'}, JSON.stringify(s.arguments, null, 2)) : null,
+        s.detail ? h('details', {class: 'raw'}, [
+          h('summary', {}, '查看工具返回摘要'),
+          h('pre', {}, JSON.stringify(s.detail, null, 2))
+        ]) : null
+      ]);
+      return h('li', {
+        class: 'tl-item' + (s.state === 'conclude' ? ' is-conclude' : ''),
+        dataset: {obs: s.observation_id || ''}
+      }, [head, body]);
+    }));
+  }
+
+  function plainList(title, items) {
+    return [
+      h('p', {class: 'label'}, title),
+      h('ul', {class: 'plain-list'}, items.map(function (item) { return h('li', {}, String(item)); }))
+    ];
+  }
+
+  function conclusionBlock(run) {
+    var out = run.output;
+    var inp = run.input;
+    var refused = !out.sufficient;
+    var blocks = [];
+    blocks.push(h('div', {class: 'chips'}, [
+      badge(refused ? '证据不足 · 拒答' : '证据充分 · 已收敛', refused ? 'warn' : 'ok'),
+      badge('sufficient = ' + String(out.sufficient), out.sufficient ? 'ok' : 'warn'),
+      out.kb_id ? badge('KB · ' + out.kb_id, 'info') : badge('未引用 KB', 'neutral'),
+      badge('confidence = ' + Number(out.confidence).toFixed(2), 'neutral'),
+      badge('写操作：尝试 ' + String(out.writes_attempted || 0) + ' / 确认 ' + String(out.writes_confirmed || 0), 'neutral')
+    ]));
+    blocks.push(h('p', {class: 'root-cause'}, out.root_cause || '（无）'));
+    if (out.evidence && out.evidence.length > 0) {
+      blocks.push(h('div', {class: 'evidence-row'}, [
+        h('span', {class: 'label'}, '证据 ID'),
+        h('div', {class: 'chips'}, out.evidence.map(function (id) {
+          return h('button', {
+            type: 'button', class: 'obs-chip', dataset: {jump: id},
+            title: '定位到时间线中的 ' + id
+          }, id);
+        }))
+      ]));
+    }
+    if (out.kb_entry) {
+      blocks.push(h('div', {class: 'kb-box'}, [
+        h('div', {class: 'kb-head'}, h('strong', {}, out.kb_entry.id + ' · ' + out.kb_entry.title)),
+        h('p', {}, [h('span', {class: 'label'}, '原因：'), out.kb_entry.cause]),
+        h('p', {}, [h('span', {class: 'label'}, '建议：'), out.kb_entry.fix])
+      ]));
+    } else if (refused) {
+      blocks.push(h('p', {class: 'muted'}, '拒答：未给出 KB 条目，只说明缺失的证据。'));
+    }
+    if (out.alternatives && out.alternatives.length > 0) {
+      blocks.push(plainList('备选假设', out.alternatives));
+    }
+    if (out.next_steps && out.next_steps.length > 0) {
+      blocks.push(plainList('建议下一步', out.next_steps));
+    }
+    if (out.ruled_out) {
+      blocks.push(h('p', {class: 'muted'}, '排除项：' + out.ruled_out));
+    }
+    var exp = inp.expected || {};
+    var kbText = exp.expected_kb
+      ? ('期望 KB：' + (Array.isArray(exp.expected_kb) ? exp.expected_kb.join(' / ') : exp.expected_kb))
+      : '期望 KB：无（应拒答）';
+    blocks.push(h('div', {class: 'dataset-label'}, [
+      h('span', {class: 'label'}, '数据集标注（评测用）'),
+      h('div', {}, '参考根因：' + (exp.reference_root_cause || '—')),
+      h('div', {}, kbText)
+    ]));
+    return blocks;
+  }
+
+  function renderDiag() {
+    var runs = diagRuns;
+    if (runs.length === 0) {
+      document.getElementById('diag-view').textContent = '没有诊断录制数据。';
+      return;
+    }
+    runButtons(document.getElementById('diag-buttons'), runs, 'diag');
+    var run = runs.filter(function (r) { return r.id === selected.diag; })[0] || runs[0];
+    var inp = run.input;
+
+    var view = h('div', {class: 'record'}, [
+      card('输入 · 症状与串口日志', [
+        h('div', {class: 'symptom-row'}, [
+          h('span', {class: 'label'}, '症状'),
+          h('span', {class: 'symptom'}, inp.symptom)
+        ]),
+        h('div', {class: 'chips'}, [
+          badge('用例 · ' + inp.case_id, 'neutral'),
+          badge('日志 · ' + inp.log_file, 'neutral'),
+          badge(inp.should_refuse ? '标注：证据不足（应拒答）' : '标注：可诊断', inp.should_refuse ? 'warn' : 'ok')
+        ]),
+        h('div', {class: 'log-block', role: 'group', 'aria-label': '串口日志'}, inp.log_lines.map(function (line) {
+          return h('div', {class: 'log-line'}, [
+            h('span', {class: 'ln'}, String(line.line)),
+            h('span', {class: 'lt'}, line.text)
+          ]);
+        }))
+      ]),
+      stateMachineStrip(run.steps),
+      card('状态机时间线', [timeline(run.steps)]),
+      card('结论', conclusionBlock(run)),
+      metaBar(run.meta)
+    ]);
+    var container = document.getElementById('diag-view');
+    container.textContent = '';
+    container.appendChild(view);
+  }
+
+  function activateTab(name) {
+    var tabs = document.querySelectorAll('[role="tab"]');
+    var panels = document.querySelectorAll('[role="tabpanel"]');
+    tabs.forEach(function (tab) {
+      var active = tab.getAttribute('data-tab') === name;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    panels.forEach(function (panel) {
+      panel.hidden = panel.id !== 'panel-' + name;
+    });
+  }
+
+  document.querySelectorAll('[role="tab"]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      activateTab(tab.getAttribute('data-tab'));
+    });
+  });
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.classList || !target.classList.contains('obs-chip')) { return; }
+    var obsId = target.getAttribute('data-jump');
+    if (!obsId) { return; }
+    var items = document.querySelectorAll('#panel-diag .tl-item');
+    items.forEach(function (item) {
+      if (item.getAttribute('data-obs') === obsId) {
+        item.scrollIntoView({behavior: 'smooth', block: 'center'});
+        item.classList.add('flash');
+        window.setTimeout(function () { item.classList.remove('flash'); }, 1600);
+      }
+    });
+  });
+
+  renderQa();
+  renderDiag();
+})();
+</script>
+</body>
+</html>

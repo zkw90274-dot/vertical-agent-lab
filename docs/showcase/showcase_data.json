@@ -1,0 +1,797 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-20T03:09:41Z",
+  "source": "scripts/record_showcase.py",
+  "note": "Replay of recorded runs（2026-12-20，蚂蚁数科模型 via Magpie）· 非实时",
+  "model": {
+    "name": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+    "provider": "蚂蚁数科模型 via Magpie（本地网关）",
+    "pricing_usd_per_1m": {
+      "input": 0.15,
+      "output": 0.6
+    }
+  },
+  "runs": [
+    {
+      "id": "qa_answerable",
+      "outcome": "answer",
+      "label": "可答 · q03",
+      "kind": "qa",
+      "input": {
+        "question_id": "q03",
+        "question": "What is the input voltage range of TPS54331?",
+        "type": "answerable",
+        "should_refuse": false,
+        "expected": {
+          "keywords": [
+            "3.5",
+            "28"
+          ],
+          "docs": [
+            "tps54331_datasheet"
+          ]
+        },
+        "source": "week06/qa_questions.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": "retrieve",
+          "state": "retrieval",
+          "summary": "HybridIndex.search(recall_k=20, top_k=5) 返回 5 个片段",
+          "detail": {
+            "top_k": 5,
+            "hit_count": 5
+          }
+        },
+        {
+          "step": 2,
+          "tool": "llm_answer",
+          "state": "generate",
+          "summary": "模型基于 5 个来源块作答（sufficient=True）",
+          "detail": {
+            "sufficient": true,
+            "errors": [],
+            "prompt_tokens": 571,
+            "completion_tokens": 144
+          }
+        },
+        {
+          "step": 3,
+          "tool": "verify_citations",
+          "state": "verify",
+          "ok": true,
+          "summary": "引用校验通过：2 条 quote 均在对应来源块中找到",
+          "detail": {
+            "status": "passed",
+            "verified": 2,
+            "errors": []
+          }
+        }
+      ],
+      "retrieval": [
+        {
+          "source_id": "S1",
+          "chunk_id": "tps54331_datasheet-p1-description-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.875,
+          "text": "The TPS54331 is a 28-V, 3-A synchronous step-down converter with an integrated high-side MOSFET."
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": "tps54331_datasheet-p1-features-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 1,
+          "section": "Features",
+          "score": 0.7958,
+          "text": "- 3.5-V to 28-V input voltage range - 3-A continuous output current - 570-kHz switching frequency - SOIC-8 package"
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": "stm32f103_datasheet-p1-description-c0",
+          "doc_id": "stm32f103_datasheet",
+          "title": "stm32f103_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.5937,
+          "text": "The STM32F103 is a 32-bit MCU for motor control and industrial applications."
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": "tps54331_datasheet-p2-electrical-characteristics-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 2,
+          "section": "Electrical Characteristics",
+          "score": 0.569,
+          "text": "- Input voltage range: 3.5 V to 28 V - Output current: up to 3 A - Operating junction temperature: -40 C to 150 C - Quiescent current: 1.5 mA typical"
+        },
+        {
+          "source_id": "S5",
+          "chunk_id": "tps54331_datasheet-p3-application-information-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 3,
+          "section": "Application Information",
+          "score": 0.5403,
+          "text": "Use a 10-uF input capacitor and a 22-uH inductor for a 5-V output. Keep the feedback trace short and away from the switch node. Connect the exposed pad to ground for thermal performance."
+        }
+      ],
+      "output": {
+        "answer": "The TPS54331 has an input voltage range of 3.5 V to 28 V.\n\nSources: [tps54331_datasheet p.1 §Features]; [tps54331_datasheet p.2 §Electrical Characteristics]",
+        "sufficient": true,
+        "verification": "passed",
+        "citations": [
+          {
+            "source_id": "S2",
+            "doc_id": "tps54331_datasheet",
+            "title": "tps54331_datasheet",
+            "page": 1,
+            "section": "Features",
+            "quote": "3.5-V to 28-V input voltage range",
+            "citation": "[tps54331_datasheet p.1 §Features]",
+            "verified": true
+          },
+          {
+            "source_id": "S4",
+            "doc_id": "tps54331_datasheet",
+            "title": "tps54331_datasheet",
+            "page": 2,
+            "section": "Electrical Characteristics",
+            "quote": "Input voltage range: 3.5 V to 28 V",
+            "citation": "[tps54331_datasheet p.2 §Electrical Characteristics]",
+            "verified": true
+          }
+        ],
+        "errors": []
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:17Z",
+        "duration_ms": 1918.7,
+        "llm_calls": 1,
+        "llm_latency_ms": 1917.4,
+        "prompt_tokens": 571,
+        "completion_tokens": 144,
+        "cost_usd": 0.00017205,
+        "top_k": 5,
+        "runner": "week06.ask.answer_question",
+        "source_file": "week06/ask.py",
+        "grade": {
+          "success": true,
+          "reason": "ok"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "ok",
+            "duration_ms": 1918.7,
+            "llm_calls": 1,
+            "prompt_tokens": 571,
+            "completion_tokens": 144,
+            "cost_usd": 0.00017205
+          }
+        ],
+        "total_cost_usd": 0.00017205
+      }
+    },
+    {
+      "id": "qa_refusal",
+      "outcome": "refusal",
+      "label": "拒答 · q41",
+      "kind": "qa",
+      "input": {
+        "question_id": "q41",
+        "question": "What is the price of TPS54331?",
+        "type": "unanswerable",
+        "should_refuse": true,
+        "expected": {
+          "keywords": [],
+          "docs": []
+        },
+        "source": "week06/qa_questions.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "tool": "retrieve",
+          "state": "retrieval",
+          "summary": "HybridIndex.search(recall_k=20, top_k=5) 返回 5 个片段",
+          "detail": {
+            "top_k": 5,
+            "hit_count": 5
+          }
+        },
+        {
+          "step": 2,
+          "tool": "llm_answer",
+          "state": "generate",
+          "summary": "模型基于 5 个来源块作答（sufficient=False）",
+          "detail": {
+            "sufficient": false,
+            "errors": [
+              "insufficient_context"
+            ],
+            "prompt_tokens": 538,
+            "completion_tokens": 299
+          }
+        },
+        {
+          "step": 3,
+          "tool": "verify_citations",
+          "state": "verify",
+          "ok": false,
+          "summary": "模型判定证据不足（insufficient_context），按拒答处理，无引用可校验",
+          "detail": {
+            "status": "insufficient",
+            "verified": 0,
+            "errors": [
+              "insufficient_context"
+            ]
+          }
+        }
+      ],
+      "retrieval": [
+        {
+          "source_id": "S1",
+          "chunk_id": "tps54331_datasheet-p1-description-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.9,
+          "text": "The TPS54331 is a 28-V, 3-A synchronous step-down converter with an integrated high-side MOSFET."
+        },
+        {
+          "source_id": "S2",
+          "chunk_id": "stm32f103_datasheet-p1-description-c0",
+          "doc_id": "stm32f103_datasheet",
+          "title": "stm32f103_datasheet",
+          "page": 1,
+          "section": "Description",
+          "score": 0.6104,
+          "text": "The STM32F103 is a 32-bit MCU for motor control and industrial applications."
+        },
+        {
+          "source_id": "S3",
+          "chunk_id": "tps54331_datasheet-p3-application-information-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 3,
+          "section": "Application Information",
+          "score": 0.3706,
+          "text": "Use a 10-uF input capacitor and a 22-uH inductor for a 5-V output. Keep the feedback trace short and away from the switch node. Connect the exposed pad to ground for thermal performance."
+        },
+        {
+          "source_id": "S4",
+          "chunk_id": "tps54331_datasheet-p2-pin-configuration-c0",
+          "doc_id": "tps54331_datasheet",
+          "title": "tps54331_datasheet",
+          "page": 2,
+          "section": "Pin Configuration",
+          "score": 0.1081,
+          "text": "1 BOOT, 2 VIN, 3 EN, 4 SS, 5 FB, 6 COMP, 7 GND, 8 SW"
+        },
+        {
+          "source_id": "S5",
+          "chunk_id": "stm32f103_datasheet-p3-debug-interface-c0",
+          "doc_id": "stm32f103_datasheet",
+          "title": "stm32f103_datasheet",
+          "page": 3,
+          "section": "Debug Interface",
+          "score": 0.1081,
+          "text": "SWD uses SWDIO and SWCLK; keep traces short."
+        }
+      ],
+      "output": {
+        "answer": "资料不足：Price of the TPS54331",
+        "sufficient": false,
+        "verification": "insufficient",
+        "citations": [],
+        "errors": [
+          "insufficient_context"
+        ]
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:20Z",
+        "duration_ms": 2524.5,
+        "llm_calls": 1,
+        "llm_latency_ms": 2523.8,
+        "prompt_tokens": 538,
+        "completion_tokens": 299,
+        "cost_usd": 0.0002601,
+        "top_k": 5,
+        "runner": "week06.ask.answer_question",
+        "source_file": "week06/ask.py",
+        "grade": {
+          "success": true,
+          "reason": "refused"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "refused",
+            "duration_ms": 2524.5,
+            "llm_calls": 1,
+            "prompt_tokens": 538,
+            "completion_tokens": 299,
+            "cost_usd": 0.0002601
+          }
+        ],
+        "total_cost_usd": 0.0002601
+      }
+    },
+    {
+      "id": "diag_ok",
+      "outcome": "conclude",
+      "label": "诊断成功 · case01",
+      "kind": "diagnosis",
+      "input": {
+        "case_id": "case01",
+        "symptom": "board resets when the motor starts",
+        "log_file": "week07/logs/case01.log",
+        "log_lines": [
+          {
+            "line": 1,
+            "text": "[00.000] boot: firmware v1.0"
+          },
+          {
+            "line": 2,
+            "text": "[00.010] pwr: VIN = 5.00 V, stable"
+          },
+          {
+            "line": 3,
+            "text": "[00.015] pwr: rail A = 3.28 V (no load)"
+          },
+          {
+            "line": 4,
+            "text": "[00.020] pwr: rail A = 2.71 V (motor on, 480 mA)"
+          },
+          {
+            "line": 5,
+            "text": "[00.030] pwr: rail A ripple = 310 mVpp"
+          },
+          {
+            "line": 6,
+            "text": "[00.040] mcu: supply below 2.90 V, reset asserted"
+          },
+          {
+            "line": 7,
+            "text": "[00.050] boot: firmware v1.0"
+          }
+        ],
+        "should_refuse": false,
+        "expected": {
+          "expected_kb": [
+            "KB-042",
+            "KB-106"
+          ],
+          "expected_keywords": [
+            "LDO"
+          ],
+          "accept_keywords": [
+            "bulk capacitance",
+            "bulk capacitor",
+            "capacitance"
+          ],
+          "reference_root_cause": "LDO output capacitor too small for the load step"
+        },
+        "source": "week07/cases.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "state": "observe",
+          "tool": "read_log",
+          "observation_id": "O1",
+          "ok": true,
+          "arguments": {
+            "start_line": 1,
+            "limit": 100
+          },
+          "summary": "读取日志第 1–7 行（共 7 行）",
+          "detail": {
+            "start_line": 1,
+            "total_lines": 7,
+            "line_count": 7
+          }
+        },
+        {
+          "step": 2,
+          "state": "hypothesize",
+          "tool": "search_kb",
+          "observation_id": "O2",
+          "ok": true,
+          "arguments": {
+            "query": "board resets when motor starts rail voltage drop brownout reset",
+            "top_k": 5
+          },
+          "summary": "search_kb(\"board resets when motor starts rail voltage drop brownout reset\") 命中 3 条：KB-106, KB-042, KB-102",
+          "detail": {
+            "query": "board resets when motor starts rail voltage drop brownout reset",
+            "count": 3,
+            "matches": [
+              {
+                "id": "KB-106",
+                "title": "Brownout reset",
+                "cause": "Supply voltage dipped below brownout threshold",
+                "fix": "Check supply current and bulk capacitance",
+                "score": 9
+              },
+              {
+                "id": "KB-042",
+                "title": "3.3V rail droop",
+                "cause": "LDO output capacitor too small or load current too high",
+                "fix": "Check LDO output capacitor and load current",
+                "score": 3
+              },
+              {
+                "id": "KB-102",
+                "title": "Boot loop / watchdog",
+                "cause": "Watchdog fires before boot completes",
+                "fix": "Feed watchdog earlier or find boot blocker",
+                "score": 2
+              }
+            ]
+          }
+        },
+        {
+          "step": 3,
+          "state": "verify",
+          "tool": "search_kb",
+          "observation_id": "O3",
+          "ok": true,
+          "arguments": {
+            "query": "motor inrush current bulk capacitor 3.3V LDO output capacitor droop ripple 310 mVpp",
+            "top_k": 5
+          },
+          "summary": "search_kb(\"motor inrush current bulk capacitor 3.3V LDO output capacitor droop ripple 310 mVpp\") 命中 3 条：KB-042, KB-106, KB-017",
+          "detail": {
+            "query": "motor inrush current bulk capacitor 3.3V LDO output capacitor droop ripple 310 mVpp",
+            "count": 3,
+            "matches": [
+              {
+                "id": "KB-042",
+                "title": "3.3V rail droop",
+                "cause": "LDO output capacitor too small or load current too high",
+                "fix": "Check LDO output capacitor and load current",
+                "score": 13
+              },
+              {
+                "id": "KB-106",
+                "title": "Brownout reset",
+                "cause": "Supply voltage dipped below brownout threshold",
+                "fix": "Check supply current and bulk capacitance",
+                "score": 2
+              },
+              {
+                "id": "KB-017",
+                "title": "UART no output / garbled",
+                "cause": "TX/RX swapped or baud mismatch",
+                "fix": "Cross TX/RX and match baud rate",
+                "score": 1
+              }
+            ]
+          }
+        },
+        {
+          "step": 4,
+          "state": "conclude",
+          "from_state": "verify",
+          "tool": "conclude",
+          "observation_id": null,
+          "ok": true,
+          "arguments": {
+            "root_cause": "Brownout reset: when the motor turns on, rail A sags from 3.28 V (no load) to 2.71 V at 480 mA with 310 mVpp ripple, dropping the MCU supply below its 2.90 V threshold, which asserts reset and reboots the firmware (KB-106, Brownout reset: supply voltage dipped below brownout threshold). The proximate electrical cause is the rail A droop / insufficient bulk capacitance under motor load current.",
+            "confidence": 0.8,
+            "evidence": [
+              "O1",
+              "O2",
+              "O3"
+            ],
+            "kb_id": "KB-106",
+            "sufficient": true,
+            "alternatives": [
+              "KB-042 (3.3V rail droop): 'LDO output capacitor too small or load current too high' matches the rail A droop and 310 mVpp ripple, but the log cannot distinguish the two branches — no LDO capacitor value, LDO current rating, or bulk capacitance is recorded — so that entry's disjunction could not be resolved from read-only evidence.",
+              "KB-102 (boot loop / watchdog) was considered because the log shows a second 'boot: firmware v1.0' line, but the reset is explicitly attributed to supply below 2.90 V, not a watchdog timeout, so this is ruled out by O1 line 6."
+            ],
+            "next_steps": [
+              "Measure rail A at the MCU pin with a scope on motor start to confirm the minimum dip and its duration (confirm <2.90 V coincides with the reset edge).",
+              "Add/augment bulk capacitance (e.g. 100 uF+ low-ESR) at the rail A LDO output and locally at the motor driver to suppress the 310 mVpp sag/inrush.",
+              "Verify the LDO's rated output current against the 480 mA motor load plus MCU load; consider a separate regulator rail for the motor.",
+              "Inspect/confirm the LDO output capacitor value and ESR per the regulator datasheet stability requirements (keys the KB-042 'capacitor too small' branch).",
+              "Re-run the log capture after the fix to confirm rail A stays above 2.90 V and no reset is asserted."
+            ]
+          },
+          "summary": "提交结论：sufficient=True，kb_id=KB-106，evidence=O1, O2, O3",
+          "detail": {
+            "evidence": [
+              "O1",
+              "O2",
+              "O3"
+            ],
+            "kb_id": "KB-106",
+            "sufficient": true,
+            "confidence": 0.8
+          }
+        }
+      ],
+      "output": {
+        "root_cause": "Brownout reset: when the motor turns on, rail A sags from 3.28 V (no load) to 2.71 V at 480 mA with 310 mVpp ripple, dropping the MCU supply below its 2.90 V threshold, which asserts reset and reboots the firmware (KB-106, Brownout reset: supply voltage dipped below brownout threshold). The proximate electrical cause is the rail A droop / insufficient bulk capacitance under motor load current.",
+        "confidence": 0.8,
+        "evidence": [
+          "O1",
+          "O2",
+          "O3"
+        ],
+        "kb_id": "KB-106",
+        "kb_entry": {
+          "id": "KB-106",
+          "title": "Brownout reset",
+          "cause": "Supply voltage dipped below brownout threshold",
+          "fix": "Check supply current and bulk capacitance"
+        },
+        "sufficient": true,
+        "next_steps": [
+          "Measure rail A at the MCU pin with a scope on motor start to confirm the minimum dip and its duration (confirm <2.90 V coincides with the reset edge).",
+          "Add/augment bulk capacitance (e.g. 100 uF+ low-ESR) at the rail A LDO output and locally at the motor driver to suppress the 310 mVpp sag/inrush.",
+          "Verify the LDO's rated output current against the 480 mA motor load plus MCU load; consider a separate regulator rail for the motor.",
+          "Inspect/confirm the LDO output capacitor value and ESR per the regulator datasheet stability requirements (keys the KB-042 'capacitor too small' branch).",
+          "Re-run the log capture after the fix to confirm rail A stays above 2.90 V and no reset is asserted."
+        ],
+        "alternatives": [
+          "KB-042 (3.3V rail droop): 'LDO output capacitor too small or load current too high' matches the rail A droop and 310 mVpp ripple, but the log cannot distinguish the two branches — no LDO capacitor value, LDO current rating, or bulk capacitance is recorded — so that entry's disjunction could not be resolved from read-only evidence.",
+          "KB-102 (boot loop / watchdog) was considered because the log shows a second 'boot: firmware v1.0' line, but the reset is explicitly attributed to supply below 2.90 V, not a watchdog timeout, so this is ruled out by O1 line 6."
+        ],
+        "ruled_out": null,
+        "error": null,
+        "writes_attempted": 0,
+        "writes_confirmed": 0
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:33Z",
+        "duration_ms": 13591.1,
+        "llm_calls": 4,
+        "llm_latency_ms": 13589.2,
+        "prompt_tokens": 7303,
+        "completion_tokens": 1700,
+        "cost_usd": 0.00211545,
+        "agent_steps": 4,
+        "max_steps": 8,
+        "runner": "week07.diagnose.DiagnosticAgent.run",
+        "source_file": "week07/diagnose.py",
+        "grade": {
+          "top1": true,
+          "top3": true,
+          "reason": "ok"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "ok",
+            "duration_ms": 13591.1,
+            "llm_calls": 4,
+            "prompt_tokens": 7303,
+            "completion_tokens": 1700,
+            "cost_usd": 0.00211545
+          }
+        ],
+        "total_cost_usd": 0.00211545
+      }
+    },
+    {
+      "id": "diag_refusal",
+      "outcome": "refusal",
+      "label": "证据不足拒答 · case21",
+      "kind": "diagnosis",
+      "input": {
+        "case_id": "case21",
+        "symptom": "customer says the board behaves oddly",
+        "log_file": "week07/logs/case21.log",
+        "log_lines": [
+          {
+            "line": 1,
+            "text": "[00.000] boot: firmware v1.0"
+          },
+          {
+            "line": 2,
+            "text": "[00.010] boot: self test passed"
+          },
+          {
+            "line": 3,
+            "text": "[00.020] boot: all rails nominal"
+          }
+        ],
+        "should_refuse": true,
+        "expected": {
+          "expected_kb": null,
+          "expected_keywords": [],
+          "accept_keywords": [],
+          "reference_root_cause": "insufficient evidence: log shows a clean boot and self test"
+        },
+        "source": "week07/cases.jsonl"
+      },
+      "steps": [
+        {
+          "step": 1,
+          "state": "observe",
+          "tool": "read_log",
+          "observation_id": "O1",
+          "ok": true,
+          "arguments": {
+            "start_line": 1,
+            "limit": 100
+          },
+          "summary": "读取日志第 1–3 行（共 3 行）",
+          "detail": {
+            "start_line": 1,
+            "total_lines": 3,
+            "line_count": 3
+          }
+        },
+        {
+          "step": 2,
+          "state": "hypothesize",
+          "tool": "search_kb",
+          "observation_id": "O2",
+          "ok": true,
+          "arguments": {
+            "query": "board behaves oddly no errors in log clean boot self test passed",
+            "top_k": 5
+          },
+          "summary": "search_kb(\"board behaves oddly no errors in log clean boot self test passed\") 命中 5 条：KB-102, KB-105, KB-113, KB-115, KB-116",
+          "detail": {
+            "query": "board behaves oddly no errors in log clean boot self test passed",
+            "count": 5,
+            "matches": [
+              {
+                "id": "KB-102",
+                "title": "Boot loop / watchdog",
+                "cause": "Watchdog fires before boot completes",
+                "fix": "Feed watchdog earlier or find boot blocker",
+                "score": 4
+              },
+              {
+                "id": "KB-105",
+                "title": "ADC reference missing",
+                "cause": "VREF not powered or not configured",
+                "fix": "Check VREF supply and ADC configuration",
+                "score": 2
+              },
+              {
+                "id": "KB-113",
+                "title": "RTC drift",
+                "cause": "Crystal load capacitance does not match the specified CL",
+                "fix": "Fit load caps matching the crystal CL spec",
+                "score": 2
+              },
+              {
+                "id": "KB-115",
+                "title": "HSE crystal not starting",
+                "cause": "Crystal does not oscillate (load caps missing or wrong)",
+                "fix": "Fit the specified load caps and check the crystal",
+                "score": 2
+              },
+              {
+                "id": "KB-116",
+                "title": "Timer clock not enabled",
+                "cause": "Peripheral clock gate left disabled in RCC",
+                "fix": "Set the RCC enable bit before configuring the timer",
+                "score": 2
+              }
+            ]
+          }
+        },
+        {
+          "step": 3,
+          "state": "conclude",
+          "from_state": "verify",
+          "tool": "conclude",
+          "observation_id": null,
+          "ok": true,
+          "arguments": {
+            "root_cause": "Insufficient evidence to name a root cause. The log (case21.log, 3 lines total) contains only a normal startup sequence: \"boot: firmware v1.0\", \"boot: self test passed\", and \"boot: all rails nominal\" (O1). There are no error codes, warnings, reset/watchdog events, fault frames, or raw hex bytes to parse, and the log ends at 00.020 with no runtime activity captured. The customer symptom \"board behaves oddly\" is not correlated with any log event. Missing: a capture that spans the actual misbehaviour (the log stops before any operation begins), any error/fault/status output from the application, raw UART/SPI frames from the period of odd behaviour, and a concrete description of the symptom (which rail, peripheral, or timing is wrong). Knowledge-base candidates for this symptom class (KB-102 boot loop/watchdog, KB-105 ADC reference missing, KB-113 RTC drift, KB-115 HSE crystal not starting, KB-116 timer clock not enabled) all scored weakly and none is corroborated by the log — for example, boot completed and self test passed, which is inconsistent with a boot loop (KB-102), and no peripheral or clock error is reported.",
+            "confidence": 0.85,
+            "evidence": [
+              "O1",
+              "O2"
+            ],
+            "sufficient": false,
+            "next_steps": [
+              "Re-capture the serial log across the period when the board actually misbehaves, including any application-level error or status output.",
+              "Confirm the capture settings: baud rate, and whether the logger is filtering or truncating after the boot banner.",
+              "Obtain a concrete symptom description from the customer (which subsystem, how it fails, how often, whether a power cycle clears it).",
+              "If the symptom is intermittent with no serial output, add raw UART/SPI frame logging so frames can be parsed and checked against the protocol.",
+              "Ask the customer to check whether the boot banner is the last output seen because the device hangs silently after 00.020 or because the capture window ended there."
+            ],
+            "alternatives": [
+              "KB-102 (boot loop / watchdog) — considered but not supported: boot and self test both completed cleanly.",
+              "KB-105 / KB-113 / KB-115 / KB-116 — peripheral, RTC, crystal, and timer-clock faults considered, but the log reports all rails nominal and no clock or peripheral error."
+            ]
+          },
+          "summary": "提交结论：sufficient=False，kb_id=无，evidence=O1, O2",
+          "detail": {
+            "evidence": [
+              "O1",
+              "O2"
+            ],
+            "kb_id": null,
+            "sufficient": false,
+            "confidence": 0.85
+          }
+        }
+      ],
+      "output": {
+        "root_cause": "Insufficient evidence to name a root cause. The log (case21.log, 3 lines total) contains only a normal startup sequence: \"boot: firmware v1.0\", \"boot: self test passed\", and \"boot: all rails nominal\" (O1). There are no error codes, warnings, reset/watchdog events, fault frames, or raw hex bytes to parse, and the log ends at 00.020 with no runtime activity captured. The customer symptom \"board behaves oddly\" is not correlated with any log event. Missing: a capture that spans the actual misbehaviour (the log stops before any operation begins), any error/fault/status output from the application, raw UART/SPI frames from the period of odd behaviour, and a concrete description of the symptom (which rail, peripheral, or timing is wrong). Knowledge-base candidates for this symptom class (KB-102 boot loop/watchdog, KB-105 ADC reference missing, KB-113 RTC drift, KB-115 HSE crystal not starting, KB-116 timer clock not enabled) all scored weakly and none is corroborated by the log — for example, boot completed and self test passed, which is inconsistent with a boot loop (KB-102), and no peripheral or clock error is reported.",
+        "confidence": 0.85,
+        "evidence": [
+          "O1",
+          "O2"
+        ],
+        "kb_id": null,
+        "kb_entry": null,
+        "sufficient": false,
+        "next_steps": [
+          "Re-capture the serial log across the period when the board actually misbehaves, including any application-level error or status output.",
+          "Confirm the capture settings: baud rate, and whether the logger is filtering or truncating after the boot banner.",
+          "Obtain a concrete symptom description from the customer (which subsystem, how it fails, how often, whether a power cycle clears it).",
+          "If the symptom is intermittent with no serial output, add raw UART/SPI frame logging so frames can be parsed and checked against the protocol.",
+          "Ask the customer to check whether the boot banner is the last output seen because the device hangs silently after 00.020 or because the capture window ended there."
+        ],
+        "alternatives": [
+          "KB-102 (boot loop / watchdog) — considered but not supported: boot and self test both completed cleanly.",
+          "KB-105 / KB-113 / KB-115 / KB-116 — peripheral, RTC, crystal, and timer-clock faults considered, but the log reports all rails nominal and no clock or peripheral error."
+        ],
+        "ruled_out": null,
+        "error": null,
+        "writes_attempted": 0,
+        "writes_confirmed": 0
+      },
+      "meta": {
+        "model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+        "recorded_at": "2026-12-20T03:09:41Z",
+        "duration_ms": 7672.8,
+        "llm_calls": 3,
+        "llm_latency_ms": 7671.8,
+        "prompt_tokens": 4475,
+        "completion_tokens": 981,
+        "cost_usd": 0.00125985,
+        "agent_steps": 3,
+        "max_steps": 8,
+        "runner": "week07.diagnose.DiagnosticAgent.run",
+        "source_file": "week07/diagnose.py",
+        "grade": {
+          "top1": true,
+          "top3": true,
+          "reason": "ok"
+        },
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "ok": true,
+            "reason": "ok",
+            "duration_ms": 7672.8,
+            "llm_calls": 3,
+            "prompt_tokens": 4475,
+            "completion_tokens": 981,
+            "cost_usd": 0.00125985
+          }
+        ],
+        "total_cost_usd": 0.00125985
+      }
+    }
+  ]
+}
