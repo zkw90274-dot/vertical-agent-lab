@@ -1,6 +1,6 @@
 # Week 11 预检报告（无 LLM / 无 Docker）
 
-> 本报告验证服务核心与部署配置，**不是** 真实 HTTP 全链路验证。
+> 本报告验证服务核心与部署配置，**不是** 真实 HTTP 全链路验证（Docker / 真实 HTTP 实测记录见 `docs/VERIFICATION.md` §8）。
 
 - 检查项：9
 - 通过：9
@@ -30,17 +30,19 @@
 - Dockerfile/compose/runbook 存在且关键配置一致。
 - `.env` 与 `logs/` 不会进镜像或 Git。
 
-**不能证明**：
+**不能证明**（本脚本离线运行，不调用 Docker、不启动服务、不发 HTTP 请求）：
 
-- `docker compose up` 真的能跑起来（本机无 Docker）。
-- HTTP 路由真的返回正确状态码（本机无 FastAPI）。
+- 容器能否真正启动并通过健康检查（实测见 `docs/VERIFICATION.md` §8）。
+- 真实 HTTP 请求的响应与状态码（离线由 `tests/test_week11_service.py` 的 TestClient 覆盖，容器实测见 `docs/VERIFICATION.md` §8）。
 - 容器内索引构建、模型连通性、TLS/鉴权。
 
 ## 真实环境补验清单
 
-- [ ] `docker compose up -d --build`
-- [ ] `curl /health` 返回 `ok`
-- [ ] `curl -X POST /run` 返回 citations 与 trace_id
-- [ ] `curl /trace/{id}` 能回查
-- [ ] `curl /metrics` 数字增长
-- [ ] 回滚后重跑以上四层
+> 以下六项已于 2026-12-20 在 Docker Desktop 上完成实测，记录见 `docs/VERIFICATION.md` §8。
+
+- [x] `docker compose up -d --build`
+- [x] `curl /health` 返回 `ok`
+- [x] `curl -X POST /run` 返回 citations 与 trace_id
+- [x] `curl /trace/{id}` 能回查
+- [x] `curl /metrics` 数字增长
+- [x] 回滚后重跑以上四层

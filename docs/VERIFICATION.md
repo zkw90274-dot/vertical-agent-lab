@@ -176,3 +176,27 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 评审补丁 | 评测总览 Week 8 卡片补注「run1 单轮；run2 方向翻转；两轮合并有效样本 2/142 vs 0/142，Fisher p≈0.50 不显著；唯一稳定差异为步数 +14%」（编排者补充） |
 | 提交 | `abf2a33` docs(showcase)（6 文件） |
 
+
+## 8. 第五轮复核（会话 H：R5 Docker 实测，2026-12-20）
+
+> 环境：Windows 11 + Docker Desktop（Linux 容器，`docker 29.10.2` / `docker compose v5.8.1`，`docker info` 报 32 CPU / 16.6 GB）。
+> 约束：未改 `.env`、未打印 `.env` 或任何 key；未执行 git 写命令；所有临时 override 文件放在仓库外（`cc/.r5-tmp/`）。
+
+| 项 | 结果 |
+|---|---|
+| R5-1 构建 | `docker compose build` exit 0，首次 **33.4 s**（拉 `python:3.11-slim` + `pip install -r requirements-web.txt` + 镜像内 `python week05/ingest.py`：3 份文档 / 11 chunks，索引 `/app/week05/index/{chunks.jsonl,manifest.json}`）；镜像 `vertical-agent-lab:latest` **270 MB**（ID `fdb8ce52bd2a`）。`docker-compose.yml` 增加 `image: vertical-agent-lab:latest` 固定镜像名（回滚需要，见 §8 回滚行） |
+| R5-3 容器内访问本机 Magpie | 容器内 `host.docker.internal` 解析为 `192.168.65.254`，`GET http://host.docker.internal:3424/v1/models` 返回 **200**，无需 TCP 转发。做法：仓库外临时 override 用 `environment.LLM_BASE_URL: http://host.docker.internal:3424/v1` 覆盖 `env_file` 注入的值（`.env` 未动），`docker compose -f docker-compose.yml -f <override> up -d` |
+| 本机端口冲突 | 宿主 `0.0.0.0:8000` 被系统服务 `iphlpsvc`（svchost PID 6072）占用。首次 override 只写 `ports: ["127.0.0.1:8010:8000"]` 时 compose 合并两端口的 `ports` 列表，同时发布 `0.0.0.0:8000` 与 `127.0.0.1:8010`；容器 healthy，但 `curl http://127.0.0.1:8000/health` 超时（HTTP 000），`8010` 正常。最终用 `ports: !override ["127.0.0.1:8010:8000"]` 替换（`docker compose config` 仅见 `published: "8010"`），实跑 healthy、`/health` 200。已写入 `week11/runbook.md` §11 |
+| R5-2 `/health` | `{"status":"ok","ready":true,"error":null,"uptime_seconds":37.9,"version":"week11"}`，HTTP 200；`docker inspect` 健康状态 `healthy` |
+| R5-2 `POST /run` | 真实模型调用：`{"question":"What is the input voltage range of TPS54331?","top_k":5}` → HTTP 200，1.74 s；`trace_id=03815885cb18463b87fcdf2f1b8dae12`，`sufficient=true`，`citations=2`（`tps54331_datasheet p.1 §Features`、`p.2 §Electrical Characteristics`），回答 “The TPS54331 input voltage range is 3.5 V to 28 V.”；`metrics`：requests 1 / answered 1 / avg_cost_usd 0.00018465 / p95_latency_ms 1738.6 |
+| R5-2 `/trace/{id}` | 200，返回同一记录（`sufficient=true`、`citation_count=2`、`error=null`）；`/trace/nope` → 404 `{"detail":"trace not found"}` |
+| R5-2 `/metrics` | 初始全 0；/run 后 `requests=1, answered=1, success_rate=1.0`；restart 后重置为 0（内存指标，符合预期） |
+| R5-2 `/docs` 等 | `/docs` → 200（1021 B，`<title>Vertical Agent Service - Swagger UI</title>`）；`/openapi.json` 路径 `['/', '/health', '/metrics', '/run', '/trace/{trace_id}']`；`/` → `{"service":"vertical-agent-lab","docs":"/docs","health":"/health"}` |
+| R5-2 日志卷 | 宿主 `logs/week11_service.jsonl` 落盘 1 行 / 265 B（trace_id 同上）；`docker compose logs --tail=8 agent` 可见 uvicorn 访问日志；`restart` 后 `/trace/{id}` 仍 200（trace 持久化），指标归零。`metrics_report.py --log logs/week11_service.jsonl --out <临时路径>` 正常生成报告（2 请求 / 成功率 100% / p95 1738.6 ms）；仓库内 `week11/metrics_report.md` 保留与 `sample_service.log` 配对的合成样例未覆盖 |
+| R5-4 生命周期 | `docker compose restart` → 约 32 s 后 `healthy`，`/health` ok（uptime 31.8）；`down` + `up -d` → `healthy`，`/health` ok（uptime 31.3） |
+| R5-4 回滚演练 | 原 runbook §8 的 `docker tag <previous-image> vertical-agent-lab:previous` + `docker compose up -d` 不成立（compose 构建的镜像名是项目名派生，`up` 也不会用 `previous` tag），已改写为镜像 tag 回滚并演练：① `docker tag vertical-agent-lab:latest vertical-agent-lab:previous`；② 模拟坏版本（基于 `previous` 构建 `CMD uvicorn week11.app:missing_module` 的 `latest`）→ `up -d --force-recreate --no-build` → 容器 `Restarting (3)`、RestartCount=4、日志 `Attribute "missing_module" not found in module "week11.app"`、`/health` HTTP 000；③ `down` → `docker tag previous latest` → `up -d --no-build --force-recreate` → `healthy`；四层复验：`/health` ok、`/run` 200 / 1.22 s / trace_id `b3ab2031353b4579875ce2b7a580b91c` / sufficient / 2 citations、`/trace/{id}` 200 error=null、`/metrics` requests=1；坏镜像 `aa93d4bc0b3f` 已删 |
+| R5-5 镜像卫生 | `docker run --rm --entrypoint sh vertical-agent-lab:latest -c "ls -la /app \| grep -i env"` → 仅 `.env.example`（918 B）；`find /app -iname '*.pdf'` 无结果；`/app/.git`、`/app/.venv` 不存在；`/app/logs` 不在镜像内（运行时由卷挂载创建）。全程未输出 `.env` 内容或 key |
+| R5-6 文档 | `docs/VERIFICATION.md` 本节；`week11/runbook.md` §1/§8/§9/§11（固定镜像名、真实回滚步骤、本机 Docker Desktop + 本地网关 + 8000 端口占用）；`week11/preflight.py` 去掉「本机无 Docker / 本机无 FastAPI」旧文案并重生成 `week11/preflight.md`（9/9）；`week12/交付检查清单.md` §0/§4/§5/§6/§8 补勾 Docker 7 项与打 tag（`v1.0`/`v1.1`），注明 Demo 录屏用户决定不做 |
+| 清理 | `docker compose down` → 容器与网络已移除，`docker ps -a` 无残留；未启动 TCP 转发进程（无需清理）；保留镜像 `vertical-agent-lab:latest` 与 `:previous`（同一 ID `fdb8ce52bd2a`，270 MB） |
+| 验收 | `.venv` 全量 pytest **377 passed**；`scripts/verify_docs_consistency.py` **14/14 PASS** |
+| 未完成 / 备注 | 本机宿主 8000 端口被 `iphlpsvc` 占用，实测用 `8010`；`logs/week11_service.jsonl` 为本轮实测产物（gitignored）；`real_datasheet_qa/` 为另一会话（R6）在写，未触碰 |

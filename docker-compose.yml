@@ -1,6 +1,8 @@
 services:
   agent:
     build: .
+    # Fixed image name so rollback can re-tag a previous image (see week11/runbook.md §8).
+    image: vertical-agent-lab:latest
     ports:
       - "8000:8000"
     env_file:
