@@ -1,2 +1,3 @@
 -r requirements.txt
-mcp>=1.0,<3
+# >=2.4: stateless MCP 2026-07-28 (server/discover, _meta, resultType)
+mcp>=2.4,<3

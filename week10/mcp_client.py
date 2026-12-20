@@ -1,15 +1,20 @@
-"""Minimal MCP stdio client for the Week 9 server.
+"""Minimal MCP stdio client for the Week 9 server (protocol 2026-07-28).
 
-This is intentionally small: newline-delimited JSON-RPC, one reader thread,
-request/response matching by id. It is enough to call tools/list and
-tools/call from the Week 10 pipeline.
+The 2026-07-28 revision makes MCP stateless:
 
-Protocol note (D8): this client implements the legacy 2024-11-05 MCP
-handshake (`initialize` request, then the initialized notification, before
-tools/list and tools/call). The v4 report §4.5 points out that the current
-2026-07-28 revision has removed this `initialize` handshake; migrating the
-client is scheduled for the next round and is intentionally NOT attempted
-here (no first-hand check of the new specification yet).
+- no ``initialize`` / ``notifications/initialized`` handshake;
+- every request carries its protocol version and client capabilities in
+  ``params._meta``:
+    ``io.modelcontextprotocol/protocolVersion`` = ``"2026-07-28"``
+    ``io.modelcontextprotocol/clientCapabilities`` = ``{}``
+- the client calls ``server/discover`` first and requires the server's
+  ``supportedVersions`` to include our protocol version;
+- every result carries ``resultType``; this minimal client accepts only
+  ``"complete"`` (MRTR ``inputRequired`` rounds are not implemented).
+
+Wire shape verified against the official ``mcp`` SDK 2.4.0 server
+(``week09/mcp_server/server.py``) on 2026-12-20. The legacy 2024-11-05
+handshake that the v4 report §4.5 flagged as removed is no longer used.
 """
 
 from __future__ import annotations
@@ -23,6 +28,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+
+PROTOCOL_VERSION = "2026-07-28"
+PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
+CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities"
 
 
 class MCPError(RuntimeError):
@@ -38,6 +47,14 @@ def default_server_command() -> list[str]:
         sys.executable,
         str(ROOT / "week09" / "mcp_server" / "server.py"),
     ]
+
+
+def request_meta() -> dict[str, Any]:
+    """Per-request envelope metadata required by the 2026-07-28 spec."""
+    return {
+        PROTOCOL_VERSION_META_KEY: PROTOCOL_VERSION,
+        CLIENT_CAPABILITIES_META_KEY: {},
+    }
 
 
 def extract_tool_payload(result: dict[str, Any]) -> dict[str, Any]:
@@ -83,7 +100,12 @@ class MCPStdioClient:
         )
         self._reader.start()
         self._next_id = 0
-        self.initialize()
+        self.server_info: dict[str, Any] = {}
+        try:
+            self.discover()
+        except Exception:
+            self.close()
+            raise
 
     def _read_loop(self) -> None:
         assert self.process.stdout is not None
@@ -119,12 +141,14 @@ class MCPStdioClient:
     ) -> dict[str, Any]:
         self._next_id += 1
         request_id = self._next_id
+        request_params: dict[str, Any] = dict(params or {})
+        request_params["_meta"] = request_meta()
         self._send(
             {
                 "jsonrpc": "2.0",
                 "id": request_id,
                 "method": method,
-                "params": params or {},
+                "params": request_params,
             }
         )
         while True:
@@ -135,24 +159,27 @@ class MCPStdioClient:
                 continue
             if "error" in message:
                 raise MCPError(str(message["error"]))
-            return message.get("result", {})
+            result = message.get("result", {})
+            result_type = result.get("resultType")
+            if result_type != "complete":
+                raise MCPError(
+                    f"unsupported MCP resultType: {result_type!r}"
+                )
+            return result
 
-    def initialize(self) -> dict[str, Any]:
-        result = self.request(
-            "initialize",
-            {
-                "protocolVersion": "2024-11-05",
-                "capabilities": {},
-                "clientInfo": {"name": "week10-client", "version": "1.0"},
-            },
-        )
-        self._send(
-            {"jsonrpc": "2.0", "method": "notifications/initialized"}
-        )
+    def discover(self) -> dict[str, Any]:
+        result = self.request("server/discover")
+        supported = result.get("supportedVersions") or []
+        if PROTOCOL_VERSION not in supported:
+            raise MCPError(
+                f"server does not support MCP {PROTOCOL_VERSION}; "
+                f"supportedVersions={supported}"
+            )
+        self.server_info = result
         return result
 
     def list_tools(self) -> list[str]:
-        result = self.request("tools/list", {})
+        result = self.request("tools/list")
         return [
             tool.get("name", "")
             for tool in result.get("tools", [])

@@ -15,10 +15,14 @@ from week10.experiment import (
     main as experiment_main,
 )
 from week10.mcp_client import (
+    CLIENT_CAPABILITIES_META_KEY,
     MCPError,
     MCPStdioClient,
+    PROTOCOL_VERSION,
+    PROTOCOL_VERSION_META_KEY,
     default_server_command,
     extract_tool_payload,
+    request_meta,
 )
 from week10.pipeline import (
     CONFIGS,
@@ -429,6 +433,9 @@ def test_mcp_client_integration():
         cwd=ROOT,
         timeout=20.0,
     ) as client:
+        assert PROTOCOL_VERSION in client.server_info.get(
+            "supportedVersions", []
+        )
         tools = client.list_tools()
         assert "search_datasheet" in tools
 
@@ -847,9 +854,18 @@ def test_env_example_has_week10_model_placeholders():
     assert "WEEK10_LARGE_MODEL=YOUR_" in text
 
 
-def test_mcp_client_documents_legacy_protocol():
+def test_mcp_client_uses_stateless_2026_07_28_protocol():
     text = (ROOT / "week10" / "mcp_client.py").read_text(encoding="utf-8")
-    head = "\n".join(text.splitlines()[:15])
-    assert "2024-11-05" in head
+    head = "\n".join(text.splitlines()[:20])
     assert "2026-07-28" in head
-    assert "initialize" in head
+    assert "server/discover" in text
+    # The legacy handshake must not appear in the code (docstring excluded).
+    body = text.split('"""', 2)[2]
+    assert "initialize" not in body
+    assert "notifications/initialized" not in body
+    assert not hasattr(MCPStdioClient, "initialize")
+
+    meta = request_meta()
+    assert meta[PROTOCOL_VERSION_META_KEY] == "2026-07-28"
+    assert meta[CLIENT_CAPABILITIES_META_KEY] == {}
+    assert PROTOCOL_VERSION == "2026-07-28"

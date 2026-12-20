@@ -4,7 +4,11 @@ Run from the repository root:
     pip install -r requirements-mcp.txt
     python week09/mcp_server/server.py
 
-The server speaks MCP over stdio. All tools go through week09.guardrails:
+The server speaks the stateless MCP 2026-07-28 revision over stdio
+(``server/discover``; every request carries protocol version and client
+capabilities in ``params._meta``; results carry ``resultType``). The
+official SDK (mcp 2.4.0) also answers the legacy 2024-11-05 initialize
+handshake for older clients. All tools go through week09.guardrails:
 allowlist, argument validation, rate limit, audit log, dry-run.
 """
 
