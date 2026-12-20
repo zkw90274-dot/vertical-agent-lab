@@ -68,7 +68,17 @@ def build_messages(
         "3. 答案中提到的每个关键数值都应能在所给 quote 中找到。\n"
         "4. 只输出一个 JSON 对象，不要 markdown 代码块，格式："
         '{"answer": string, "sufficient": boolean, '
-        '"citations": [{"source_id": "S1", "quote": string}], "missing": [string]}'
+        '"citations": [{"source_id": "S1", "quote": string}], "missing": [string]}\n'
+        "5. 如果问题包含多个小问，请按问题中出现的顺序逐项作答，每个小问给出明确结论，"
+        "不要只回答其中一部分。\n"
+        "6. 回答时必须保留所引片段中的英文原术语、参数名/标签、表头/行名以及数值、单位和符号的原始写法："
+        "不要把原文英文术语替换成中文转述，不要改写数值、单位或符号；"
+        "若片段以表格形式列出多个取值，请按原文顺序与原文格式列出。\n"
+        "7. 若答案涉及公式或计算，请先写出片段给出的中间量或原文依据，再给出最终结果；"
+        "中间量与结果都应能在所给 quote 中找到。\n"
+        "8. 保持 answer 简洁，只写回答问题所需的内容，避免冗长复述或无关展开，以免输出过长被截断。\n"
+        "9. 以上格式要求不改变拒答规则：若片段不足以回答问题，仍须设置 sufficient=false，"
+        "answer 说明无法回答，citations 为空数组；不得为满足格式而猜测或补全片段中没有的信息。"
     )
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -172,7 +182,7 @@ def answer_question(
     k: int = 5,
     model: str | None = None,
     temperature: float = 0.0,
-    max_tokens: int = 3000,
+    max_tokens: int = 4096,
 ) -> dict[str, Any]:
     """Retrieve, ask the LLM, verify citations and return a structured result."""
     started = time.perf_counter()
@@ -296,7 +306,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("-k", type=int, default=5)
     parser.add_argument("--index", default=str(DEFAULT_INDEX_DIR))
     parser.add_argument("--model", default=None, help="override LLM model id")
-    parser.add_argument("--max-tokens", type=int, default=3000, help="completion token budget")
+    parser.add_argument("--max-tokens", type=int, default=4096, help="completion token budget")
     parser.add_argument("--json", action="store_true", help="print raw JSON result")
     args = parser.parse_args(list(argv) if argv is not None else None)
 

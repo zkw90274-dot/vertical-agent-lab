@@ -1,0 +1,15 @@
+Running 120 questions with model=maas-api-antdigital/deepseek-v4.1-flash-1214 k=5 (pricing: $0.15/1M in, $0.6/1M out)
+  [10/120] correct=10/10 refused_una=0/0 elapsed=26.2s
+  [20/120] correct=17/20 refused_una=0/0 elapsed=46.4s
+  [30/120] correct=25/30 refused_una=0/0 elapsed=72.7s
+  [40/120] correct=33/40 refused_una=0/0 elapsed=108.8s
+  [50/120] correct=42/50 refused_una=0/0 elapsed=142.2s
+  [60/120] correct=42/60 refused_una=0/0 elapsed=227.7s
+  [70/120] correct=44/70 refused_una=0/0 elapsed=305.7s
+  [80/120] correct=53/80 refused_una=0/0 elapsed=336.7s
+  [90/120] correct=58/90 refused_una=0/0 elapsed=382.8s
+  [100/120] correct=58/90 refused_una=10/10 elapsed=402.3s
+  [110/120] correct=58/90 refused_una=20/20 elapsed=421.7s
+  [120/120] correct=58/90 refused_una=30/30 elapsed=438.5s
+Wrote real_datasheet_qa\experiments\h5_grounded_format\eval_results.jsonl, real_datasheet_qa\experiments\h5_grounded_format\eval_summary.json, real_datasheet_qa\experiments\h5_grounded_format\report.md in 438.5s
+accuracy=64.4% refusal=100.0% over_refusal=18.9% citation_valid=98.9% cost_usd=0.0640

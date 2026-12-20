@@ -1,0 +1,25 @@
+model=maas-api-antdigital/deepseek-v4.1-flash-1214 pricing=$0.15/1M in, $0.6/1M out; multi_hop questions: 20
+[01/20] q051 OK full_hit@5=1 goldq2/2=1 latency=1827ms docs=['STM32WB.pdf', 'tps62840.pdf']
+[02/20] q052 OK full_hit@5=0 goldq2/2=0 latency=1898ms docs=['mspm0g3507.pdf', 'tps63020.pdf']
+[03/20] q053 OK full_hit@5=0 goldq2/2=0 latency=1593ms docs=['esp32-c3.PDF', 'C963380_电压基准芯片_TL431_规格书_WJ411395.PDF']
+[04/20] q054 OK full_hit@5=1 goldq2/2=1 latency=2963ms docs=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf', 'ES8316.pdf']
+[05/20] q055 OK full_hit@5=0 goldq2/2=0 latency=1345ms docs=['stc32g-cn.pdf', 'ES7210.pdf']
+[06/20] q056 OK full_hit@5=1 goldq2/2=1 latency=1299ms docs=['BOSCH-bst-bmi270-ds000.pdf', 'WM8978CGEFL.pdf']
+[07/20] q057 OK full_hit@5=1 goldq2/2=1 latency=1777ms docs=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF', 'pcm5102a.pdf']
+[08/20] q058 OK full_hit@5=0 goldq2/2=0 latency=2193ms docs=['ICM-42688-P_规格书_WJ56255.PDF', 'SPH0641LU4H-1.pdf']
+[09/20] q059 FALLBACK full_hit@5=0 goldq2/2=1 latency=1271ms docs=['aht20.pdf', 'C496619_CAN收发器_SIT65HVD230DR_规格书_WJ67749.PDF'] reason=alias count mismatch: expected 2, got 1
+[10/20] q060 OK full_hit@5=0 goldq2/2=0 latency=2116ms docs=['C462641_电流源-恒流源_LT3092ETS8#TRPBF_规格书_WJ334406.PDF', 'Solomon-SSD1315.pdf']
+[11/20] q061 OK full_hit@5=0 goldq2/2=0 latency=1659ms docs=['tp4056.pdf', 'C2827823_有刷直流电机驱动芯片_AT8236_规格书_WJ308316.PDF']
+[12/20] q062 OK full_hit@5=1 goldq2/2=1 latency=1277ms docs=['C725791_电池管理_TP4057_规格书_WJ1799239.PDF', 'tb6612.PDF']
+[13/20] q063 OK full_hit@5=1 goldq2/2=1 latency=1747ms docs=['STM32WB.pdf', 'C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF']
+[14/20] q064 OK full_hit@5=1 goldq2/2=1 latency=1663ms docs=['mspm0g3507.pdf', 'ICM-42688-P_规格书_WJ56255.PDF']
+[15/20] q065 OK full_hit@5=0 goldq2/2=0 latency=2454ms docs=['esp32-c3.PDF', 'C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF']
+[16/20] q066 OK full_hit@5=1 goldq2/2=0 latency=1734ms docs=['Espressif-esp32-s3-wroom-1_wroom-1u.pdf', 'aht20.pdf']
+[17/20] q067 OK full_hit@5=1 goldq2/2=0 latency=2227ms docs=['stc32g-cn.pdf', 'ina333.pdf']
+[18/20] q068 OK full_hit@5=1 goldq2/2=0 latency=2261ms docs=['C784817_姿态传感器-陀螺仪_LSM6DSRTR_规格书_WJ00130.PDF', 'C725791_电池管理_TP4057_规格书_WJ1799239.PDF']
+[19/20] q069 OK full_hit@5=0 goldq2/2=0 latency=1682ms docs=['ICM-42688-P_规格书_WJ56255.PDF', 'tps62840.pdf']
+[20/20] q070 OK full_hit@5=1 goldq2/2=1 latency=1663ms docs=['C2847467_3D磁传感器_QMC5883P_规格书_WJ90930.PDF', 'tps63020.pdf']
+========================================================================
+fallback=1/20 (<=2) | full_hit@5=11/20 (>=12) | gold_quote_2of2=9/20 (>=11) | baseline_regressed=1/20 (<=1, ids=['q061']) | non_multi_identical=True
+decomposition calls=20 cost=$0.003223 tokens=8324/3291 latency_avg=1832.5ms wall=37.3s
+GATE OVERALL: FAIL
