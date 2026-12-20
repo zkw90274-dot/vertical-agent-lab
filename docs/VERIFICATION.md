@@ -164,3 +164,15 @@ Manifest: D:\Project\agent\cc\vertical-agent-lab-template\week05\index\manifest.
 | 验收 | `.venv` 全量 pytest **364 passed**；`scripts/verify_docs_consistency.py` **14/14 PASS**；提交 `387f079`（N4）、`bab5311`（N5/N6） |
 | 仍未闭环 | Docker 实测（U5）；Demo 录屏（用户决定不做）；`v1.0` tag（本轮打）；陌生人走查未做 |
 
+## 7. 第四轮复核（会话 G：R4 静态展示页，2026-12-20）
+
+| 项 | 结果 |
+|---|---|
+| 页面 | `docs/showcase/index.html`：单文件、内联 CSS/JS、无外部请求；三视图（Datasheet QA 回放 / 串口诊断回放 / 评测总览）；`docs/index.html` 入口（meta refresh → `showcase/index.html`） |
+| 录制数据 | `docs/showcase/showcase_data.json`：4 条真实录制（模型 `maas-api-antdigital/deepseek-v4.1-flash-1214` via Magpie，`2026-12-20T03:09:41Z`）：QA q03 可答（引用校验通过）、q41 拒答；诊断 case01 成功（KB-106，证据 O1–O3）、case21 证据不足拒答；4 条均首次成功、未重试 |
+| 录制脚本 | `scripts/record_showcase.py`：`--dry-run` 离线校验 exit 0；真实重录原子写入并注入 HTML 数据块 |
+| 测试 | `tests/test_showcase.py` 13 条（fixture schema、引用原文回查、时间线证据、HTML 无外链/含数据、dry-run）；venv 全量 **377 passed**；`verify_docs_consistency.py` **14/14 PASS** |
+| 浏览器复核 | 本地 `http.server` + Kettu 浏览器逐视图检查：QA 可答/拒答、诊断成功/拒答、评测总览均渲染正常；HTML 无任何 `http(s)` 外链 |
+| 评审补丁 | 评测总览 Week 8 卡片补注「run1 单轮；run2 方向翻转；两轮合并有效样本 2/142 vs 0/142，Fisher p≈0.50 不显著；唯一稳定差异为步数 +14%」（编排者补充） |
+| 提交 | `abf2a33` docs(showcase)（6 文件） |
+
