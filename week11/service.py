@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import re
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -19,6 +21,36 @@ from typing import Any, Callable
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TRACE_LOG = ROOT / "logs" / "week11_service.jsonl"
 DEFAULT_INDEX = ROOT / "week05" / "index"
+
+TRACE_ID_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+TRACE_SECRET_RE = re.compile(
+    r"(?i)(bearer\s+[A-Za-z0-9._\-]{6,}"
+    r"|sk-[A-Za-z0-9_\-]{8,}"
+    r"|(?:api[_-]?key|token|password|secret)\s*[=:]\s*\S+"
+    r"|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})"
+)
+
+
+def redact_trace_text(text: str) -> str:
+    """Redact token-like strings and e-mail addresses before writing a trace."""
+    return TRACE_SECRET_RE.sub("[redacted]", text)
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    return raw not in ("0", "false", "no", "off")
 
 
 class ServiceError(RuntimeError):
@@ -93,17 +125,47 @@ class MetricsStore:
 
 
 class TraceStore:
-    def __init__(self, path: str | Path = DEFAULT_TRACE_LOG) -> None:
+    """Append-only JSONL trace store with optional redaction and retention."""
+
+    REDACTED_FIELDS = ("question", "answer", "error", "message")
+
+    def __init__(
+        self,
+        path: str | Path = DEFAULT_TRACE_LOG,
+        *,
+        max_records: int = 200,
+        redact: bool = True,
+    ) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.max_records = max(0, int(max_records))
+        self.redact = bool(redact)
         self._lock = threading.Lock()
 
+    def _prepare(self, record: dict[str, Any]) -> dict[str, Any]:
+        if not self.redact:
+            return dict(record)
+        prepared = dict(record)
+        for key in self.REDACTED_FIELDS:
+            value = prepared.get(key)
+            if isinstance(value, str):
+                prepared[key] = redact_trace_text(value)
+        return prepared
+
     def append(self, record: dict[str, Any]) -> None:
+        prepared = self._prepare(record)
         with self._lock:
-            with self.path.open("a", encoding="utf-8") as handle:
-                handle.write(
-                    json.dumps(record, ensure_ascii=False) + "\n"
-                )
+            lines: list[str] = []
+            if self.path.exists():
+                lines = [
+                    line
+                    for line in self.path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+            lines.append(json.dumps(prepared, ensure_ascii=False))
+            if self.max_records > 0 and len(lines) > self.max_records:
+                lines = lines[-self.max_records :]
+            self.path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def get(self, trace_id: str) -> dict[str, Any] | None:
         with self._lock:
@@ -119,6 +181,32 @@ class TraceStore:
                 if record.get("trace_id") == trace_id:
                     return record
         return None
+
+
+class FixedWindowRateLimiter:
+    """In-memory per-client rate limiter (60 s sliding window)."""
+
+    def __init__(self, limit_per_minute: int, window_s: float = 60.0) -> None:
+        self.limit = max(0, int(limit_per_minute))
+        self.window_s = window_s
+        self._lock = threading.Lock()
+        self._events: dict[str, list[float]] = {}
+
+    def allow(self, key: str, now: float | None = None) -> tuple[bool, float]:
+        """Return (allowed, retry_after_seconds). limit <= 0 disables limiting."""
+        if self.limit <= 0:
+            return True, 0.0
+        current = time.monotonic() if now is None else now
+        cutoff = current - self.window_s
+        with self._lock:
+            events = [t for t in self._events.get(key, []) if t > cutoff]
+            if len(events) >= self.limit:
+                self._events[key] = events
+                retry_after = max(0.0, events[0] + self.window_s - current)
+                return False, retry_after
+            events.append(current)
+            self._events[key] = events
+            return True, 0.0
 
 
 @dataclass
@@ -145,8 +233,13 @@ def run_request(
     state: ServiceState,
     question: str,
     top_k: int = 5,
+    *,
+    request_id: str | None = None,
 ) -> dict[str, Any]:
-    trace_id = uuid.uuid4().hex
+    if request_id and TRACE_ID_RE.fullmatch(request_id):
+        trace_id = request_id
+    else:
+        trace_id = uuid.uuid4().hex
     started = time.perf_counter()
 
     try:
@@ -207,7 +300,11 @@ def run_request(
 
 
 def create_default_state() -> ServiceState:
-    trace_store = TraceStore(DEFAULT_TRACE_LOG)
+    trace_store = TraceStore(
+        DEFAULT_TRACE_LOG,
+        max_records=_env_int("WEEK11_TRACE_MAX_RECORDS", 200),
+        redact=_env_flag("WEEK11_TRACE_REDACT", True),
+    )
     metrics = MetricsStore()
 
     try:
@@ -218,6 +315,9 @@ def create_default_state() -> ServiceState:
         from week06.ask import answer_question
 
         settings = load_settings()
+        service_retries = _env_int("WEEK11_LLM_MAX_RETRIES", 2)
+        if settings.max_retries != max(0, service_retries):
+            settings = replace(settings, max_retries=max(0, service_retries))
         client = LLMClient(settings)
         index = load_index(DEFAULT_INDEX)
         cost_log = CostLog(ROOT / "logs" / "week11_costs.csv")

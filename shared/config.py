@@ -20,6 +20,12 @@ class Settings:
     timeout_s: float = 30.0
     input_price_per_1m: float = 0.0
     output_price_per_1m: float = 0.0
+    # Retries are off by default so evaluation runs stay reproducible;
+    # interactive callers (Tern console, services) opt in explicitly.
+    max_retries: int = 0
+    retry_base_delay_s: float = 0.5
+    retry_max_delay_s: float = 8.0
+    retry_deadline_s: float = 20.0  # total budget for one chat() call; <= 0 disables
 
 
 def _read_float(name: str, default: float) -> float:
@@ -30,6 +36,16 @@ def _read_float(name: str, default: float) -> float:
         return float(raw)
     except ValueError as exc:
         raise RuntimeError(f"{name} must be a number, got: {raw!r}") from exc
+
+
+def _read_int(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be an integer, got: {raw!r}") from exc
 
 
 def load_settings(env_file: str | Path | None = None) -> Settings:
@@ -68,4 +84,8 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         timeout_s=_read_float("LLM_TIMEOUT_SECONDS", 30.0),
         input_price_per_1m=_read_float("LLM_INPUT_PRICE_PER_1M", 0.0),
         output_price_per_1m=_read_float("LLM_OUTPUT_PRICE_PER_1M", 0.0),
+        max_retries=max(0, _read_int("LLM_MAX_RETRIES", 0)),
+        retry_base_delay_s=max(0.0, _read_float("LLM_RETRY_BASE_DELAY_SECONDS", 0.5)),
+        retry_max_delay_s=max(0.0, _read_float("LLM_RETRY_MAX_DELAY_SECONDS", 8.0)),
+        retry_deadline_s=_read_float("LLM_RETRY_DEADLINE_SECONDS", 20.0),
     )

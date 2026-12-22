@@ -65,3 +65,14 @@ python week09/security_tests.py
 - `week09/audit.log`
 
 审计日志字段：时间、request_id、session_id、caller、tool、args（敏感字段脱敏）、ok、error_code、duration_ms。
+
+## 工具描述快照（防工具元数据漂移）
+
+工具描述是模型可见指令，也是供应链攻击面（tool poisoning / rug pull）。仓库用 `tools_snapshot.json` 固定工具名、描述、参数 schema 与返回注解的 sha256：
+
+```bash
+python week09/mcp_server/tool_snapshot.py          # 校验；有漂移返回非 0
+python week09/mcp_server/tool_snapshot.py --write  # 人工复核改动后更新快照
+```
+
+`tests/test_week09_mcp_tools_snapshot.py` 会在描述或参数被改动时失败；改工具后请先审阅 diff 再 `--write`，不要无脑刷新快照。快照只覆盖 `server.py` 的 AST 元数据，不替代依赖审计与最小权限。

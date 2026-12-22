@@ -18,13 +18,13 @@
 ## 参考实现（建议先自己写一遍，再看）
 
 - `service.py`：指标存储、JSONL trace 存储、请求处理、健康检查；不依赖 FastAPI，可单独测试
-- `app.py`：FastAPI 适配层，暴露 `/health`、`/run`、`/trace/{trace_id}`、`/metrics`
+- `app.py`：FastAPI 适配层，暴露 `/health`、`/run`、`/trace/{trace_id}`、`/metrics`；可选 `WEEK11_API_KEY` 鉴权、每客户端限流、请求体上限、`/run` 软超时、`X-Request-ID` 贯穿 trace
 - `metrics_report.py`：从 trace JSONL 生成 Markdown 指标报告
 - `sample_service.log` + `metrics_report.md`：合成样例与对应报告
 - `Dockerfile`、`docker-compose.yml`、`.dockerignore`、`requirements-web.txt`
 - `runbook.md`：启动/停止/回滚/常见故障/验证清单
 - `preflight.py` + `preflight.md`：服务核心与部署配置的离线预检（不需要 FastAPI / Docker）
-- `tests/test_week11_service.py`：10 条测试；FastAPI 未安装时端点测试自动跳过
+- `tests/test_week11_service.py`：14 条测试（含 trace 脱敏/保留、限流单元、鉴权/429/413/504/Request-ID 端点测试）；FastAPI 未安装时端点测试自动跳过
 - `tests/test_week11_preflight.py`：18 条测试
 
 ```bash
@@ -59,14 +59,15 @@ python week11/metrics_report.py \
 
 ### 关键设计
 
-- **trace_id 贯穿请求**：`/run` 生成 trace_id，写入 JSONL；`/trace/{id}` 直接回读。
+- **trace_id/请求 ID 贯穿请求**：`/run` 使用中间件生成的 `X-Request-ID`（未提供则自动生成）作为 trace_id，写入 JSONL；`/trace/{id}` 直接回读；`TraceStore` 默认脱敏邮箱/令牌式字符串并只保留最近 200 条。
 - **指标在内存里**：请求数、已回答、拒答、错误、成功率、错误率、平均成本、P95 延迟。
 - **启动降级**：`.env` 或索引缺失时服务仍启动，`/health` 返回 `degraded`，`/run` 返回 503，而不是容器直接崩溃。
+- **服务保护（可选，默认开启限流/体上限/超时）**：`WEEK11_API_KEY` 设置后 `/run`、`/trace`、`/metrics` 需 `X-API-Key` 或 Bearer；默认每客户端 60 次/分钟；体 >16 KB 返回 413；`/run` 超过 45 s 返回 504；`WEEK11_LLM_MAX_RETRIES` 默认 2 对瞬时 429/5xx/超时做退避重试。详见 `runbook.md` §12。
 - **Docker healthcheck**：每 30 秒请求 `/health`；但健康检查通过只代表进程活着，业务验证还要看 `/run` + `/trace` + `/metrics`。
 - **runbook 明确回滚**：先降级/回滚，再重新验证四层，而不是只看 `docker ps`。
 - **样例指标报告**：`sample_service.log` 是 5 条合成记录，`metrics_report.md` 用于展示报告格式，不代表真实流量。
 
-> 当前环境未安装 FastAPI，端点测试自动跳过；安装 `requirements-web.txt` 后可运行 `test_app_endpoints`。
+> 系统 Python 未安装 FastAPI 时端点测试自动跳过；安装 `requirements-web.txt` 后可运行端点测试。
 
 ## 预检（不需要 FastAPI / Docker）
 

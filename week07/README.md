@@ -29,6 +29,8 @@
 - `eval_diagnose.py`：top-1/top-3、**KB 命中率**、**拒答准确率**、平均步数、写操作统计、失败分类、Markdown 报告
 - `baseline_diagnose.py`：三种退化基线（复印日志 / 只报症状 / 关键词 oracle），**不调用模型**
 - `state_machine.md`：状态、工具、证据规则、HITL、失败模式
+- `semantic_judge.py`：机械判分漏判时的盲评兜底（只在受限条件下调用，不改变主判分逻辑）
+- `judge_bias_probe.py`：裁判位置偏差/冗长偏差探针（默认脚本化自检、不调模型；`--live` 才调用配置的模型；未与人工标签校准）
 - `tests/test_week07_diagnose.py`：离线测试，不联网
 
 ```bash

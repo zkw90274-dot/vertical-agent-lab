@@ -381,7 +381,7 @@
 - H1：零成本门禁失败（`multi_hop full_hit@5` 0.050 < 0.20；simple 0.680；table_timing 0.750），未调用 LLM，代码已回退
 - H2：按预注册阈值通过——43/90（47.8%）、过度拒答 38/90（42.2%）、引用有效率 64/65（98.5%）、不可答拒答 30/30、成本 $0.0565、墙钟约 311.6 s。q082 不再因 Ω 被拒但缺英文关键词（`kw_ok=false`）未转正确；+1 来自 q039（temperature=0 模型波动）
 - H3：门禁通过并复现预注册前只读模拟（`multi_hop full_hit@5` 0.400、simple 0.880、table_timing 0.900；检索延迟 1.677 ms）；全量 120 题有效运行，准确率 53/90（58.9%）、过度拒答 17/90（18.9%）、不可答拒答 30/30、引用有效率 95/96（98.96%）、full_hit@5 0.778；分类型 simple 37/50、multi_hop 2/20、table_timing 14/20。按预注册判定：主指标 1 达标、主指标 2（multi_hop ≥ 5/20）未达标（2/20）、四项护栏全部达标 → **未通过（部分达成）**
-- 测试：`python -m pytest -q`（系统 Python 3.14）→ 419 passed, 1 skipped；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ 420 passed；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例
+- 测试：`python -m pytest -q`（系统 Python 3.14）→ 419 通过 / 1 跳过；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ 420 通过；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例（当轮快照；后续新增测试后当前计数以 README 为准）
 - `python scripts/verify_docs_consistency.py` → 14/14 PASS
 
 ### 卡点与未完成
@@ -411,7 +411,7 @@
 - H5 全量 120 题：准确率 58/90（64.4%）、12 道目标题转对 6/12、过度拒答 17/90、不可答拒答 30/30、引用 91/92（98.91%，被拒 1 条 q063 S1）；解析失败 1（q060）+ 模型调用失败 4（q053/q059/q065/q085）= 5/120 > 3/120 护栏未过 → 预注册判定 **未通过（部分通过）**；用户决定保留
 - H6 全量 120 题（120/120，退出码 0，墙钟 414.0 s，成本 $0.06588）：准确率 62/90（68.9%）、解析失败+模型调用失败 1/120（仅 q085）、不可答拒答 30/30、simple 43/50、multi_hop 4/20、table_timing 15/20；过度拒答 19/90 > 17 与引用有效 93/95（97.89%，被拒 2 条：q054 S2、q063 S1）两护栏未过 → 预注册判定 **未通过（部分通过）**；用户决定保留
 - 累计（同一 120 题，探索性）：原始基线 42/90（46.7%）→ H2 43/90 → H3 53/90（58.9%）→ H5 58/90（64.4%）→ H6 62/90（68.9%）
-- 测试：`python -m pytest -q`（系统 Python 3.14）→ 419 passed, 1 skipped；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ 420 passed；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例
+- 测试：`python -m pytest -q`（系统 Python 3.14）→ 419 通过 / 1 跳过；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ 420 通过；共收集 420 条，skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有用例（当轮快照；后续新增测试后当前计数以 README 为准）
 - `python scripts/verify_docs_consistency.py` → 14/14 PASS
 
 ### 卡点与未完成
@@ -424,6 +424,88 @@
 - 未记录
 
 **结论**：已完成并同步文档（见 `docs/VERIFICATION.md` §13）
+
+---
+
+## 追加记录：R11 Tern 交互控制台（2026-12-20，AI 协作）
+
+> 逐周记录之外的单次工作追加；AI 协作，时间花费未记录（非个人工时）。
+
+### 实际完成
+- 方案评审：调研 `stencil-hq/tern`（MIT，Rust，v1.0.0）与 `tern-sdk` 0.2.0（PyPI，Python ≥3.11，纯标准库），对比 TSP 交互屏 / ACP 聊天壳 / 浏览器块三条路径；经用户确认采用方案 A 并允许在本机安装 Tern
+- 本机安装 Tern 1.0.0（官方 PowerShell 安装脚本，签名校验通过，per-user 安装到 `%LOCALAPPDATA%\Programs\Tern`）
+- 代码：新增 `real_datasheet_qa/tern_app.py`（Tern Surface Protocol 屏幕应用：问答页 + 评测概览页 + 纯文本回退 `--eval` / `--question`；复用 `ask.answer_question` 与已提交的 `eval_summary.json`，不改检索/提示词/评分默认值；Windows 控制台代码页切 65001 并在退出时恢复）
+- 测试：新增 `tests/test_tern_app.py`（23 项离线测试：摘要/示例加载、草稿编辑、键位、工作线程、四态视图与 reconcile；未装 `tern-sdk` 时整体 skip）
+- 依赖：新增 `requirements-ui.txt`（`tern-sdk==0.2.0`）并纳入 `requirements-all.txt`，`uv pip compile` 重锁 `requirements.lock`（61 个包，仅新增 tern-sdk 4 行）
+
+### 评测/测试结果
+- Tern 1.0.0 headless `tern shot` 实测（正式 `tern_app.py` 在 Tern 真实渲染管线内）：空闲页、真实问答（TP4056，“已回答”+通过校验引用+检索 top-5+四步轨迹）、拒答（NE555，“拒答”+缺少证据）、调用失败（`--index` 不存在：错误卡+重试）、评测概览（分题型表+H1–H6 历程）五态截图均正常；`--question` 纯文本两问（可答/拒答）与 `--eval` 输出正常
+- 发现并修复 Windows 编码坑：Tern 伪终端按控制台输出代码页（中文 Windows 默认 cp936）解码程序写出的 UTF-8 字节，含中文的 TSP 帧被解坏（Tern 报 `malformed f body: expected ... column N`）；改为连接前 `SetConsoleOutputCP(65001)` / `SetConsoleCP(65001)` 并在退出时恢复后渲染正常（最小 hello 对照 + 正式应用均验证）
+- 测试：`python -m pytest -q`（系统 Python 3.14，未装 fastapi / tern-sdk）→ 419 通过 / 24 跳过；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ 443 通过；全新 3.11 venv 从 `requirements.lock` 安装后 443 通过；共收集 443 条（当轮快照；后续计数以 README 为准）
+- 用户实机反馈后补修（同一轮）：通过 Tern 守护进程控制通道检查用户打开的窗口——进程存活、`capture --surfaces` 能看到已渲染回答、`Tab` 切视图与注入文本/按键提交新问题均正常（0.6 s 出现加载态、约 6 s 后出新答案），确认主循环未卡死；针对可能的卡顿观感补了三处：每次渲染后显式保持输入框焦点（点击示例行/结果返回后不再依赖 FocusEvent 才恢复焦点）、加载态显示“已等待 N s”并每 0.5 s 刷新、主内容放入可滚动容器（620 px 短窗口滚轮可看到完整 trace）；新增 1 项测试（共 23 项）
+- `python scripts/verify_docs_consistency.py` → 14/14 PASS
+
+### 卡点与未完成
+- Tern 是本地桌面壳（2026-12 公开、v1.0.0、52 open issues），GitHub Pages 访客不可见；公开展示仍靠 `docs/showcase/index.html`
+- 仅显示层集成，不在 120 题评测口径内；默认流程指标不变（H6：62/90，68.9%）
+- 仅用 headless `tern shot` 实测，未做交互式桌面窗口人工走查；Tern 协议仍在快速演进，保留纯文本回退
+- 改动在工作区，尚未提交（等待用户确认）
+
+### 时间花费
+- 未记录
+
+**结论**：方案 A 已完成并实测（见 `docs/VERIFICATION.md` §14）
+
+---
+
+## 追加记录：R12 Agent 常见坑与优化手法深度调研（2026-12-22，AI 协作）
+
+> 逐周记录之外的单次工作追加；AI 协作，时间花费未记录（非个人工时）。
+
+### 实际完成
+- 多源检索与核实：官方指南/文档（Anthropic、OpenAI、OWASP、MCP、OpenTelemetry、Google SRE 等）、工程博客（AWS、Stripe、Fowler、Cognition、Chroma、Invariant Labs、Hamel Husain 等）、论文（arXiv API 按 ID 核实，含 2026 年 1–12 月 9 篇）、GitHub 仓库（API 核实 star/license/最近推送）。
+- 产出 `docs/agent-pitfalls-research.md`：9 个域 58 条“坑/症状 → 优化手法 → 来源 → 本项目现状”清单、覆盖统计（已覆盖 16 / 部分 34 / 缺口 5 / 暂缓 3）、P0/P1/P2 补强路线与“明确不做”清单、68 条来源（S1–S68，核实日期 2026-12-22）。
+- 主要结论：项目在评测纪律、引用校验、数据合规、安全底线与可复现工程上已强于常见练手项目；最薄弱的是运行时韧性（重试/退避/熔断/幂等）、上下文工程、服务层鉴权/限流/TLS、间接提示注入与 MCP 工具元数据完整性；`docs/architecture.md` 仍为空白模板。
+- 本轮仅新增调研文档与索引同步，未改代码、题库、评分或实验产物。
+
+### 卡点与未完成
+- P0/P1/P2 补强项尚未执行（等待用户确认范围）；P2 需先写预注册并探测本地网关能力（embedding/rerank/prompt cache/批处理）。
+- 厂商报告数字未在本地复现，文中已逐条标注【厂商报告】。
+
+**结论**：深度调研完成，见 `docs/agent-pitfalls-research.md`（复核记录见 `docs/VERIFICATION.md` §15）
+
+---
+
+## 追加记录：R13 P0 + P1 补强落地（2026-12-22，AI 协作）
+
+> 逐周记录之外的单次工作追加；AI 协作，时间花费未记录（非个人工时）。
+
+### 实际完成
+- P0 文档收口：按实际代码重写 `docs/architecture.md`（取代空白模板）；`week12/final_report.md` 增补 §8.1「明确不做/暂缓」并更新 §6/§7/§8；README 补边界与 env 表；`real_datasheet_qa/failure_analysis.md` 增补 H6 剩余 28 道失败→RAG 七类故障点映射（6/7/6/5/3 + 1 模型错误）。
+- P1-1 运行时韧性：`shared/llm.py` 支持可配置有界重试（指数退避 + full jitter、遵守 `Retry-After` 并受上限约束、总 `retry_deadline_s`、只重试 429/5xx/超时/连接错误；空 content 与非 JSON 不重试）；`shared/config.py` 增 `LLM_MAX_RETRIES` 等配置，默认 0 保持评测可复现；Tern 默认 2、Week 11 服务默认 2；`tests/test_llm_resilience.py` 10 项。
+- P1-2 安全：`week09/guardrails.py` 增只读工具输出 `untrusted` 标记/`untrusted_warning`、`wrap_untrusted` 定界、写操作 `idempotency_key` 回放/冲突、审计文本模式脱敏；`security_tests.py` 13→19 项；`week12/worst_case_drill.py` 5→6 场景（含间接注入与重复写）。
+- P1-3 服务加固：`week11/app.py` 增可选 API key（`X-API-Key`/Bearer）、每客户端限流（429 + `Retry-After`）、请求体上限（413）、`/run` 软超时（504）、`X-Request-ID` 贯穿 trace；`week11/service.py` `TraceStore` 默认脱敏邮箱/令牌并保留最近 200 条，`run_request` 支持 `request_id`；runbook §10/§12 与 README 更新。
+- P1-4 评测卫生：新增 `real_datasheet_qa/stats_intervals.py` 与 `stats_intervals.md`（Wilson 95% CI + 配对精确 McNemar：可答题 68.9% [58.7%, 77.5%]，基线→H6 p≈1.1e-5；21 题转对、1 题转错 q090）；`docs/literature/n1-holdout-v0.2-protocol.md`（v0.1 人工复核清单 + v0.2 留出集协议草案，未造题）；`week07/judge_bias_probe.py`（位置/冗长偏差探针，脚本化自检；`--live` 才调模型）。
+- P1-5 MCP 工具元数据快照：`week09/mcp_server/tool_snapshot.py` + `tools_snapshot.json`（3 个工具 AST 元数据 sha256，测试检测漂移）。
+- 文档同步：README、`real_datasheet_qa/README.md`、week07/09/11/12 README、`week11/runbook.md`、`week12/交付检查清单.md`、`docs/agent-pitfalls-research.md`（R13 进展；覆盖矩阵 已覆盖 17 / 部分 36 / 缺口 2 / 暂缓 3）、`docs/VERIFICATION.md` §16、`.env.example`；week12/week11 preflight 重新生成。
+
+### 评测/测试结果
+- `.venv`：472 passed；系统 Python 3.14：446 通过 / 26 跳过；全新 3.11 venv 从 `requirements.lock` 安装后 472 通过；共收集 472 条
+- `python week09/security_tests.py` → 19/19 PASS；`python week12/worst_case_drill.py` → 6/6 PASS；`python week07/judge_bias_probe.py` 自检正常；`python week12/preflight.py` 8/8；`python week11/preflight.py` 9/9
+- `python real_datasheet_qa/stats_intervals.py` 生成 `stats_intervals.md`（数据口径未改）
+- `python scripts/verify_docs_consistency.py` → 14/14 PASS
+- 未改 N1 题库/评分/既有实验产物/默认流程（`ask.py`、`retriever.py` 未动）；未读取或打印 `.env`
+
+### 卡点与未完成
+- P2 实验（检索增强、模型级联、长上下文/压缩、N1 v0.2 造题与运行、prompt caching/batch 探测）未启动
+- 服务 TLS/多租户未做；限流为单进程内存态；请求体上限只查 `Content-Length`；软超时不强杀线程
+- 正则注入扫描仍可被绕过；LLM 裁判偏差探针未与人工标签校准；N1 仍无独立留出集
+- 本轮改动与 R11 Tern、R12 调研改动一起提交
+
+### 时间花费
+- 未记录
+
+**结论**：P0 + P1 已全部落地并测试通过（见 `docs/VERIFICATION.md` §16）
 
 ---
 

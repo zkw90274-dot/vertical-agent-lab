@@ -1,6 +1,7 @@
 """Offline tests for Week 11 service core, metrics and endpoints."""
 
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from week11.metrics_report import (
     summarize,
 )
 from week11.service import (
+    FixedWindowRateLimiter,
     MetricsStore,
     ServiceError,
     ServiceState,
@@ -203,3 +205,105 @@ def test_docker_files_exist():
     assert (ROOT / "docker-compose.yml").exists()
     assert (ROOT / "requirements-web.txt").exists()
     assert (ROOT / "week11" / "runbook.md").exists()
+
+
+def test_trace_store_redacts_and_retains(tmp_path):
+    store = TraceStore(tmp_path / "trace.jsonl", max_records=2, redact=True)
+    store.append({"trace_id": "t1", "question": "mail me at user@example.com"})
+    store.append({"trace_id": "t2", "question": "api_key=sk-secret123456"})
+    store.append({"trace_id": "t3", "question": "plain question"})
+
+    raw = (tmp_path / "trace.jsonl").read_text(encoding="utf-8")
+    assert len(raw.splitlines()) == 2
+    assert "user@example.com" not in raw
+    assert "sk-secret123456" not in raw
+    assert store.get("t1") is None
+    assert store.get("t2")["question"] == "[redacted]"
+    assert store.get("t3")["question"] == "plain question"
+
+
+def test_fixed_window_rate_limiter_unit():
+    limiter = FixedWindowRateLimiter(2, window_s=60.0)
+    assert limiter.allow("a", now=0.0) == (True, 0.0)
+    assert limiter.allow("a", now=1.0) == (True, 0.0)
+    allowed, retry = limiter.allow("a", now=2.0)
+    assert allowed is False
+    assert retry == pytest.approx(58.0)
+    assert limiter.allow("b", now=2.0)[0] is True
+    assert limiter.allow("a", now=60.5)[0] is True
+    assert FixedWindowRateLimiter(0).allow("x")[0] is True
+
+
+def _client(tmp_path, guard=None, answer_fn=None):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from week11.app import create_app
+
+    state = make_state(tmp_path, answer_fn or (lambda question, top_k: FakeAnswer()))
+    return TestClient(create_app(state, guard=guard))
+
+
+def test_app_auth_rate_limit_and_request_id(tmp_path):
+    pytest.importorskip("fastapi")
+    from week11.app import GuardSettings
+
+    client = _client(
+        tmp_path,
+        guard=GuardSettings(api_key="k-secret", rate_limit_per_minute=3),
+    )
+    assert client.get("/health").status_code == 200
+    assert client.post("/run", json={"question": "q"}).status_code == 401
+    wrong = client.post("/run", json={"question": "q"}, headers={"X-API-Key": "wrong"})
+    assert wrong.status_code == 401
+
+    first = client.post(
+        "/run",
+        json={"question": "q"},
+        headers={"X-API-Key": "k-secret", "X-Request-ID": "req-1"},
+    )
+    assert first.status_code == 200
+    assert first.headers["X-Request-ID"] == "req-1"
+    assert first.json()["trace_id"] == "req-1"
+    trace = client.get("/trace/req-1", headers={"Authorization": "Bearer k-secret"})
+    assert trace.status_code == 200
+    assert trace.json()["trace_id"] == "req-1"
+
+    second = client.post(
+        "/run",
+        json={"question": "q"},
+        headers={"Authorization": "Bearer k-secret"},
+    )
+    assert second.status_code == 200
+    assert second.headers["X-Request-ID"]
+
+    third = client.post(
+        "/run", json={"question": "q"}, headers={"X-API-Key": "k-secret"}
+    )
+    assert third.status_code == 429
+    assert "Retry-After" in third.headers
+    assert third.headers["X-Request-ID"]
+
+
+def test_app_body_limit_and_request_timeout(tmp_path):
+    pytest.importorskip("fastapi")
+    from week11.app import GuardSettings
+
+    limited = _client(
+        tmp_path,
+        guard=GuardSettings(rate_limit_per_minute=0, max_body_bytes=64),
+    )
+    too_large = limited.post("/run", json={"question": "x" * 200})
+    assert too_large.status_code == 413
+
+    def slow_answer(question, top_k):
+        time.sleep(0.3)
+        return FakeAnswer()
+
+    slow = _client(
+        tmp_path,
+        guard=GuardSettings(rate_limit_per_minute=0, request_timeout_s=0.05),
+        answer_fn=slow_answer,
+    )
+    timed_out = slow.post("/run", json={"question": "slow"})
+    assert timed_out.status_code == 504
+    assert timed_out.headers["X-Request-ID"]

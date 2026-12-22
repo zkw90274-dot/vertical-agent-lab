@@ -111,7 +111,7 @@ def test_check_summary_report_hides_pending(monkeypatch):
 def test_check_drill_coverage(tmp_path):
     result = check_drill_coverage(tmp_path)
     assert result.passed is True
-    assert "5/5" in result.detail
+    assert "6/6" in result.detail
 
 
 def test_check_drill_coverage_missing_scenario(monkeypatch):

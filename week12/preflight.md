@@ -12,9 +12,9 @@
 |---|---|---|
 | pending-not-faked | PASS | pending rows carry no fabricated numbers |
 | missing-artifact | PASS | 5 rows, all pending on an empty root |
-| summary-report | PASS | report lists 1 pending item(s) |
-| drill-coverage | PASS | 5/5 scenarios pass |
-| final-report | PASS | 8 sections present; 1 explicit placeholder(s) |
+| summary-report | PASS | report lists 0 pending item(s) |
+| drill-coverage | PASS | 6/6 scenarios pass |
+| final-report | PASS | 8 sections present; 0 explicit placeholder(s) |
 | checklist-paths | PASS | 21 referenced paths checked |
 | repo-hygiene | PASS | runtime files ignored by git and excluded from image |
 | artifact-inventory | PASS | 4 offline deliverables present |
@@ -24,7 +24,7 @@
 **能证明**：
 
 - 评测汇总不会把缺失项伪装成数字。
-- 五类最坏情况演练都覆盖且通过。
+- 六类最坏情况演练都覆盖且通过（含间接注入与重复写）。
 - 最终报告章节完整，占位符只有显式标注的作者名。
 - 交付清单引用的路径真实存在。
 - `.env` 存在，但被 `.gitignore` / `.dockerignore` 忽略；索引与日志同样被忽略。

@@ -23,6 +23,7 @@
 | `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation）；含 manifest 型号实体路由（H3） |
 | `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
+| `tern_app.py` | 可选 Tern 交互控制台（TSP 屏幕应用；复用 `ask.answer_question` 与已提交的评测摘要；非 Tern 环境回退纯文本） |
 | `questions.jsonl` | 120 题题库（9 个字段，见下） |
 | `build_questions.py` | LLM 起草 + 机器校验生成题库（seed=20261220） |
 | `questions_provenance.json` | 题库 provenance（模型、时间、配额、拒绝原因、抽检修正） |
@@ -33,10 +34,13 @@
 | `baseline_report.md` / `baseline_summary.json` | 退化基线报告与汇总 |
 | `eval_results.jsonl` / `eval_summary.json` | 逐题结果（数字可回溯）与汇总/元信息 |
 | `failure_analysis.md` | 基于逐题结果整理的失败根因分析（被 `report.md` 第 6 节引用；正文分析的是 H2/H3 之前的原始基线，文末附 H3 与 H6 之后剩余失败概览） |
+| `stats_intervals.py` / `stats_intervals.md` | 从已提交 JSONL 复算 Wilson 95% CI 与配对精确 McNemar（不改评分、不调模型）；R13 新增；`failure_analysis.md` 文末另有 H6 失败→RAG 七类故障点映射 |
 | `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留） |
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
-| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6） |
+| `tests/test_tern_app.py` | Tern 控制台离线测试（23 项：数据加载、草稿编辑、键盘、工作线程、视图与 reconcile；未装 `tern-sdk` 时整体 skip） |
+| `tests/test_n1_stats_intervals.py` | N1 统计区间/配对检验复算测试（4 项） |
+| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6）、`n1-holdout-v0.2-protocol.md`（v0.2 留出集与人工复核协议草案，未造题） |
 
 ## 30 份选取与 excluded 摘要
 
@@ -81,6 +85,9 @@ python real_datasheet_qa/build_questions.py
 # 7)（可选）只重建 report.md（不调 LLM）
 python real_datasheet_qa/eval.py --report-only
 
+# 7b) 统计区间与配对检验复算（不调 LLM；写 stats_intervals.md）
+python real_datasheet_qa/stats_intervals.py
+
 # 8) 单题交互
 python real_datasheet_qa/retriever.py "TP4056 最大充电电流" -k 5
 python real_datasheet_qa/ask.py "What is the maximum charging current that the TP4056 supports?"
@@ -99,6 +106,25 @@ python -u real_datasheet_qa/eval.py \
 ```
 
 `ingest.py` 的 `--only-manifest` 是默认行为（只索引 manifest 的 30 份）；PDF 目录缺失或 sha256 不匹配会直接报错退出。测试离线运行：`pytest tests/test_real_datasheet_qa.py`（依赖真实 PDF 的测试在目录不存在时自动 skip）。
+
+## Tern 交互控制台（可选 UI）
+
+用 [Tern](https://github.com/stencil-hq/tern) 1.0.0 的 Tern Surface Protocol 把 N1 问答做成在 Tern 终端里运行的原生界面（`tern-sdk==0.2.0`，Python ≥3.11，仅标准库，MIT）。不改变 `ask.py` 默认流程、评测口径与静态展示页；不安装 Tern 时程序自动回退纯文本。
+
+```bash
+pip install -r requirements-ui.txt          # 安装 tern-sdk==0.2.0
+# 安装 Tern 1.0.0（Windows PowerShell：irm https://stencil.so/tern.ps1 | iex；macOS/Linux：curl -fsSL https://stencil.so/tern.sh | sh）
+python real_datasheet_qa/tern_app.py        # 在 Tern 终端窗格内运行：打开交互控制台
+python real_datasheet_qa/tern_app.py --eval # 任意终端：纯文本打印评测概览
+python real_datasheet_qa/tern_app.py --question "TP4056 充电电流上限是多少？"  # 任意终端：单问纯文本
+```
+
+- **问答页**：输入框 + 4 条题库示例（simple / multi_hop / table_timing / unanswerable，点击即提问）；提交后工作线程调用 `ask.answer_question`，显示回答/拒答/解析失败/调用失败四态与重试按钮、通过校验的引用表（编号/文档/页/原文）、被拒引用表与告警、检索 top-5 表（含 BM25 分数与片段预览）、四步处理轨迹（检索 → 生成 → 引用校验 → 判定）。
+- **评测概览页**：顶部统计条（当前默认 H6：准确率 68.9%、过度拒答 21.1%、不可答拒答 100%、引用有效率 97.89%）、当前分题型表、原始基线→H2→H3→H5→H6 历程表（全部从已提交的 `eval_summary.json` 读取，不硬编码数字）。
+- **按键**：`Enter` 提交，`Tab` 切换视图，`Esc` 在问答页先清空草稿、空草稿时退出（评测页返回问答），`Ctrl+C`/`Ctrl+D` 退出；右上角“退出”按钮。
+- **Windows 注意**：Tern 的伪终端按控制台输出代码页解码程序写出的 UTF-8 字节；中文 Windows 默认 cp936 会把含中文的帧 JSON 解坏（Tern 报 `malformed f body`）。`tern_app.py` 在连接前把控制台输入/输出代码页切到 65001 并在退出时恢复，无需手工 `chcp`。
+- **边界**：Tern 是本地桌面壳，GitHub Pages 访客看不到原生界面；Tern 项目 2026-12 才公开（v1.0.0），协议可能演进，故保留纯文本回退。每次提问走真实本地网关（H6 实测均值约 $0.00055/题、3.26 s），只在提交时调用；对 429/5xx/超时默认重试 2 次（`--max-retries` 可调，`shared/llm.py`）。
+- **实测**：Tern 1.0.0 离线 `tern shot` 场景截图保存在 `docs/showcase/tern/`（[回答 `ask-answer.png`](../docs/showcase/tern/ask-answer.png)、[拒答 `ask-refused.png`](../docs/showcase/tern/ask-refused.png)、[调用失败 `ask-error.png`](../docs/showcase/tern/ask-error.png)、[评测概览 `eval.png`](../docs/showcase/tern/eval.png)、[空闲 `ask-idle.png`](../docs/showcase/tern/ask-idle.png)），复核记录见 `docs/VERIFICATION.md` §14。
 
 ## 题库 120 题：来源与校验
 
@@ -127,6 +153,8 @@ python -u real_datasheet_qa/eval.py \
 ### 当前默认流程结果（2026-12-20，H2+H3+H5+H6 之后）
 
 > 来源：`experiments/h6_max_tokens/report.md`、`eval_summary.json`、`eval_results.jsonl`；预注册与判定见 `docs/literature/n1-preregistration-h6.md` §7。默认流程 = 原始基线 + H2（`common.py` 引用校验 Unicode 兼容归一）+ H3（`retriever.py` 型号实体路由）+ H5（`ask.py` 提示词要求逐小问作答、保留原文英文术语/标签/数值单位写法）+ H6（`ask.py` 答案调用 `max_tokens` 默认 4096），代码改动保留在工作区（`ask.py` sha256 `0805a8d0…`）。
+>
+> 统计区间与配对检验（R13，从 JSONL 复算）：见 `stats_intervals.md`。可答题准确率 68.9%（Wilson 95% CI 58.7%–77.5%）；过度拒答 21.1%（14.0%–30.6%）；multi_hop 4/20=20.0%（8.1%–41.6%）；原始基线→H6 配对精确 McNemar p≈1.1e-5（不一致 22 对：21 题转对、1 题转错 q090；未做多重比较校正，同一 120 题探索性）。
 
 模型 `maas-api-antdigital/deepseek-v4.1-flash-1214`，temperature=0，top-k=5，120 题，墙钟 **414.0 s**，总成本 **$0.06588**（224,979 prompt tokens / 53,551 completion tokens，计价 $0.15 / $0.6 每 1M），平均延迟 **3262.7 ms**（中位 2267.9，P95 9569.8），检索平均 **3.02 ms**。
 

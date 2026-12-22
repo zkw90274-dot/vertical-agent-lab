@@ -88,3 +88,21 @@
   - 模型错误 1：q085（table_timing，模型调用失败，`tRECHG, 200` 未命中）。
 - 被拒引用 2 条：q054 S2（ES8316.pdf p.6）与 q063 S1（STM32WB.pdf p.128），均为所引页原文非连续子串。
 - 分类型准确率：simple 43/50（86.0%）、multi_hop 4/20（20.0%）、table_timing 15/20（75.0%）。
+
+### 附：H6 剩余失败对照 RAG 七类故障点（2026-12-22）
+
+> 七类来自 Barnett et al., *Seven Failure Points When Engineering a RAG System*（arXiv:2401.05856）：FP1 Missing Content、FP2 Missed the Top Ranked Documents、FP3 Not in Context（consolidation 限制）、FP4 Not Extracted、FP5 Wrong Format、FP6 Incorrect Specificity、FP7 Incomplete（原文用词 Incomplete）。下面按 H6 `eval_results.jsonl` 的检索字段与拒答/作答状态做机械分组（不改评分）。
+
+| 分组（H6） | 题数 | 题号 | 最接近的故障点 | 建议方向 |
+|---|---|---|---|---|
+| 拒答且 top-5 不含 gold 页（hit@5=0） | 6 | q012、q028、q058、q069、q079、q084 | FP1 缺失内容 / FP2 漏掉排名靠前文档 | 检索覆盖（实体路由误伤、查询改写、混合检索/重排） |
+| 拒答且 hit@5=1、full_hit@5=0（证据不完整） | 7 | q052、q053、q064、q065、q066、q067、q070 | FP3 未进上下文（两跳只拿到一跳） | 多跳检索/上下文扩展；H4 子查询门禁未过，需新预注册 |
+| 拒答但 full_hit@5=1（证据在上下文里仍拒答） | 6 | q014、q046、q061、q068、q086、q090 | FP4 未抽取（模型层） / FP7 回答不完整 | 提示词/答案格式（H5 已做一轮）、模型拒答策略评估 |
+| 作答但缺关键词且 full_hit@5=1 | 5 | q013、q016、q054、q056、q057 | FP6 特异性不符（含关键词字面/标注冗余） | 关键词评分/标注复核（q055 类异常）；答案表达 |
+| 作答但缺关键词且 full_hit@5=0 | 3 | q043、q055、q060 | FP1/FP3 证据不足 + FP7 不完整 | 检索 + 拒答校准；q055 关键词标注异常 |
+| 模型调用失败 | 1 | q085 | 不在七类内（系统/生成长度截断） | 客户端重试 + 输出预算（H6 已将 max_tokens 提到 4096） |
+
+- 合计 6+7+6+5+3+1 = 28 = 过度拒答 19 + 作答缺关键词 8 + 模型错误 1。
+- 被拒引用 2 条（q054 S2、q063 S1）属引文生成/定位格式问题（接近 FP5 Wrong Format 的引用变体），按规则丢弃但不改变判定（q063 仍正确）。
+- 说明：这是按现有字段的机械归类，一题可能跨多类（例如 FP3 与 FP7 同时存在）；未在失败题上追加调参，避免对同一 120 题进一步过拟合。
+- 区间与配对检验从已提交 JSONL 复算，见 `stats_intervals.md`（Wilson 95% CI 与原始基线→H6 配对 McNemar p≈1.1e-5）。

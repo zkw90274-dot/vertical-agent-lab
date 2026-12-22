@@ -1,0 +1,82 @@
+{
+  "note": "Tool metadata is part of the security boundary. Review any change to descriptions or schemas before updating this snapshot.",
+  "server": "week09/mcp_server/server.py",
+  "tools": [
+    {
+      "name": "device_command",
+      "description": "Simulate a device command. Real writes are disabled by default.",
+      "parameters": [
+        {
+          "name": "command",
+          "annotation": "str",
+          "required": true
+        },
+        {
+          "name": "dry_run",
+          "annotation": "bool",
+          "required": false,
+          "default": "True"
+        },
+        {
+          "name": "confirm_token",
+          "annotation": "str | None",
+          "required": false,
+          "default": "None"
+        }
+      ],
+      "returns": "dict",
+      "sha256": "bd4a7aca8a8662e31ea524eb1038265639941fe58c8b84aef70c384863efdd0c"
+    },
+    {
+      "name": "read_serial_log",
+      "description": "Read a whitelisted serial log case. Read-only.",
+      "parameters": [
+        {
+          "name": "case_id",
+          "annotation": "str",
+          "required": true
+        },
+        {
+          "name": "start_line",
+          "annotation": "int",
+          "required": false,
+          "default": "1"
+        },
+        {
+          "name": "limit",
+          "annotation": "int",
+          "required": false,
+          "default": "50"
+        }
+      ],
+      "returns": "dict",
+      "sha256": "c0429d299e288272fdc302b49e34517043c5d2e22d37c10ff2beed13546f7f05"
+    },
+    {
+      "name": "search_datasheet",
+      "description": "Search the local datasheet index. Read-only.",
+      "parameters": [
+        {
+          "name": "query",
+          "annotation": "str",
+          "required": true
+        },
+        {
+          "name": "top_k",
+          "annotation": "int",
+          "required": false,
+          "default": "5"
+        },
+        {
+          "name": "doc_prefix",
+          "annotation": "str",
+          "required": false,
+          "default": "''"
+        }
+      ],
+      "returns": "dict",
+      "sha256": "82c9ffc86e7fcca116bc99f0479d40e5ee6a7ad2d9fb74c913da78d8e087258c"
+    }
+  ],
+  "combined_sha256": "312da563f238a94b2d57b94c06ac73302d5069513a0c578c48c285032c82f0ba"
+}

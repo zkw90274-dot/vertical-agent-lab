@@ -4,6 +4,7 @@
 
 - 学习路线：`docs/PLAN.md`
 - 配套调研报告：`docs/REPORT.md`
+- Agent 工程坑与优化调研：`docs/agent-pitfalls-research.md`（2026-12-22，覆盖矩阵 + 补强建议）
 - 每周记录：`docs/LOG.md`
 - 交付检查清单：`week12/交付检查清单.md`
 - 最终报告：模板见 `docs/final_report.md`，已填样例见 `week12/final_report.md`
@@ -32,12 +33,16 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。
 
+本地交互控制台（Tern，可选）：在 [Tern](https://github.com/stencil-hq/tern) 1.0.0 终端中运行 `python real_datasheet_qa/tern_app.py`（先 `pip install -r requirements-ui.txt`）打开原生界面——实时提问（回答/拒答/错误三态、通过与被拒引用、检索 top-5、处理轨迹）与评测概览；非 Tern 环境自动回退纯文本（`--eval`、`--question "..."`）。Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 的默认流程，GitHub Pages 访客不安装 Tern 时仍看上方静态展示页。界面截图：[`docs/showcase/tern/ask-answer.png`](docs/showcase/tern/ask-answer.png)、[`docs/showcase/tern/eval.png`](docs/showcase/tern/eval.png)。
+
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
 python real_datasheet_qa/verify_questions.py                 # 校验 120 题题库（配额/子串/去重）
 python real_datasheet_qa/eval.py --dry-run                   # 离线预检，不调用 LLM
 python real_datasheet_qa/baseline.py                         # 退化基线（不调用 LLM，top-1 < 30%）
 python real_datasheet_qa/eval.py                             # 真实全量评测（调用本地网关 Ant 模型）
+python real_datasheet_qa/tern_app.py --eval                  # Tern 控制台纯文本回退：评测概览
+python real_datasheet_qa/tern_app.py                         # 在 Tern 终端内打开交互控制台
 ```
 
 ---
@@ -84,9 +89,9 @@ pytest
 
 ### 依赖锁定（可复现安装）
 
-- `requirements-all.txt`：核心 + 四组可选依赖（dev / rag / mcp / web）的合并入口；
-- `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（60 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-20，H2+H3+H5+H6 之后）：共 420 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi）→ **419 passed, 1 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的既有 Web 用例）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi）→ **420 passed**。本轮未重跑全新 venv / CI；
+- `requirements-all.txt`：核心 + 五组可选依赖（dev / rag / mcp / web / ui）的合并入口；
+- `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（61 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
+- 测试状态（2026-12-22，R13 补强之后）：共 472 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **446 passed, 26 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 23 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **472 passed**；全新 3.11 venv 从 `requirements.lock` 安装后同样 472 passed；
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---
@@ -103,13 +108,15 @@ vertical-agent-lab/
 ├── requirements-rag.txt        # 第 5 周起按需安装
 ├── requirements-mcp.txt        # MCP SDK（2026-07-28 协议，>=2.4）
 ├── requirements-web.txt        # FastAPI / uvicorn
-├── requirements-all.txt        # 四组依赖合并入口（lock 来源）
+├── requirements-ui.txt         # Tern 交互控制台（tern-sdk==0.2.0）
+├── requirements-all.txt        # 五组依赖合并入口（lock 来源）
 ├── requirements.lock           # uv 生成的通用锁定文件（含哈希；CI 使用）
 ├── pyproject.toml
 ├── docs/
 │   ├── PLAN.md                 # 12 周检查清单
 │   ├── REPORT.md               # 调研报告 v4（2026-12-12 重新取证版）
 │   ├── LOG.md                  # 每周复盘
+│   ├── agent-pitfalls-research.md  # Agent 常见坑与优化手法深度调研（2026-12-22）
 │   ├── architecture.md         # 架构图与设计说明
 │   ├── final_report.md         # 最终报告模板
 │   └── literature/             # N1 文献笔记、缺口检索与预注册（H1–H6）
@@ -147,6 +154,12 @@ vertical-agent-lab/
 | `LLM_TIMEOUT_SECONDS` | 否 | 请求超时，默认 30 |
 | `LLM_INPUT_PRICE_PER_1M` | 否 | 输入价格（USD / 1M tokens），用于成本统计 |
 | `LLM_OUTPUT_PRICE_PER_1M` | 否 | 输出价格（USD / 1M tokens），用于成本统计 |
+| `LLM_MAX_RETRIES` | 否 | 瞬时失败（429/5xx/超时/连接）重试次数，默认 0（评测保持单次可复现）；Tern 控制台默认 2、Week 11 服务默认 2 |
+| `LLM_RETRY_BASE_DELAY_SECONDS` / `LLM_RETRY_MAX_DELAY_SECONDS` | 否 | 指数退避 + full jitter 的基数/上限，默认 0.5 / 8 |
+| `LLM_RETRY_DEADLINE_SECONDS` | 否 | 单次 chat 的总重试时间预算，默认 20；≤0 关闭 |
+| `WEEK11_API_KEY` | 否 | Week 11 服务鉴权密钥（设置后 `/run`、`/trace`、`/metrics` 需 `X-API-Key` 或 Bearer） |
+| `WEEK11_RATE_LIMIT_PER_MINUTE` / `WEEK11_MAX_BODY_BYTES` / `WEEK11_REQUEST_TIMEOUT_SECONDS` | 否 | 服务保护：每客户端每分钟限流（默认 60，0 关闭）、请求体上限（默认 16384 B）、`/run` 软超时（默认 45 s，0 关闭） |
+| `WEEK11_TRACE_REDACT` / `WEEK11_TRACE_MAX_RECORDS` / `WEEK11_LLM_MAX_RETRIES` | 否 | trace 脱敏（默认开）、保留条数（默认 200）、服务内 LLM 重试次数（默认 2） |
 
 > `shared/llm.py` 假设服务端兼容 OpenAI 的 `/chat/completions` 接口。如果你用的是其他协议，只需要改 `shared/llm.py` 里的请求部分，其他代码不用动。
 
@@ -178,10 +191,10 @@ vertical-agent-lab/
 - Week 6 参考实现：`week06/ask.py`（检索问答、引用 quote 校验、拒答）+ `week06/eval_qa.py`（50 题评测）
 - Week 7 参考实现：`week07/diagnose.py`（串口日志诊断状态机、证据 ID、HITL）+ `week07/eval_diagnose.py`（24 条用例 top-1/top-3/KB 命中率/拒答）+ `week07/baseline_diagnose.py`（退化基线）
 - Week 8 参考实现：`week08/experiment.py`（pass^3、baseline vs improved、失败分类、before/after 报告）
-- Week 9 参考实现：`week09/guardrails.py`（白名单、校验、速率限制、审计、dry-run）+ `week09/mcp_server/server.py`（MCP 工具）
+- Week 9 参考实现：`week09/guardrails.py`（白名单、校验、速率限制、审计脱敏、dry-run、幂等键、不可信输出标记）+ `week09/mcp_server/server.py`（MCP 工具）+ `tools_snapshot.json`（工具描述哈希钉住）
 - Week 10 参考实现：`week10/pipeline.py`（MCP 集成、缓存、模型路由、预算/重试/步数上限）+ `week10/experiment.py`（消融与 before/after）
-- Week 11 参考实现：`week11/app.py`（FastAPI `/health` `/run` `/trace` `/metrics`）+ `week11/service.py` + Dockerfile/compose + `metrics_report.py`
-- Week 12 参考实现：`week12/eval_summary.py`（评测汇总）+ `week12/worst_case_drill.py`（五类最坏情况演练）+ `week12/final_report.md`
+- Week 11 参考实现：`week11/app.py`（FastAPI `/health` `/run` `/trace` `/metrics`；可选 API key、限流、体上限、软超时、`X-Request-ID`）+ `week11/service.py` + Dockerfile/compose + `metrics_report.py`
+- Week 12 参考实现：`week12/eval_summary.py`（评测汇总）+ `week12/worst_case_drill.py`（六类最坏情况演练，含间接注入与重复写）+ `week12/final_report.md`
 - 每周工作区与验收标准
 - Windows 环境自检与安装脚本
 
@@ -299,7 +312,7 @@ week08/before_after.csv       # 逐用例 before/after
 week08/failure_analysis.md    # 失败分析一页纸
 week08/eval_runs/             # 两轮原始运行日志与报告
 week08/hard/                  # 20 条难例集的消融报告与日志
-week09/security_tests.md      # 13 项安全测试
+week09/security_tests.md      # 19 项安全测试
 week09/audit.log              # 审计日志
 week10/integration.md         # 成本/延迟消融（需 API key）
 week11/metrics_report.md      # 服务指标报告
@@ -314,7 +327,8 @@ week12/final_report.md        # 最终报告
 - **真实数据**：样例 Datasheet 与日志是合成的；换成你的文档/日志后需要重新标注评测集。
 - **Docker 实测范围**：已在 Docker Desktop 上验证 compose 构建、`/health`、`/run`、`/trace`、`/metrics` 与镜像 tag 回滚（`docs/VERIFICATION.md` §8）；未做公网/集群部署。
 - **真实设备**：`device_command` 只模拟，不控硬件；接真实设备必须另加急停/联锁。
-- **鉴权与公网部署**：Week 11 服务没有 API key 鉴权、TLS、多租户隔离，不能直接公网暴露。
+- **鉴权与公网部署**：Week 11 服务已有可选 API key、每客户端限流、请求体上限、软超时与 trace 脱敏/保留期；TLS 需由反向代理终止，未做多租户隔离，仍不能直接公网裸露部署。
+- **明确不做 / 暂缓**：多 Agent 编排、长期记忆、GraphRAG/向量数据库、框架迁移、微调/RL、流式接口（理由与依据见 `docs/agent-pitfalls-research.md` §5 与 `week12/final_report.md` §8.1）；已覆盖/部分覆盖/缺口的逐项矩阵见 `docs/agent-pitfalls-research.md`。
 
 这些正是学习目标。`examples/minimal_chat.py`、`week01/chat.py`、`week02/structured.py`、`week03/agent.py`、`week04/eval.py`、`week05/rag.py`、`week06/ask.py`、`week07/diagnose.py`、`week08/experiment.py`、`week09/guardrails.py`、`week10/pipeline.py`、`week11/app.py` 和 `week12/eval_summary.py` 都只是参考，不要直接当成作业提交。
 

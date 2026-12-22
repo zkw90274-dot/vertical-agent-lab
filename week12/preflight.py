@@ -3,7 +3,7 @@
 Checks:
 1. eval_summary marks missing artifacts as pending, not as numbers.
 2. eval_summary does not invent values for absent files.
-3. worst-case drill covers the five required scenarios.
+3. worst-case drill covers the six required scenarios.
 4. final_report has all required sections and no unmarked placeholders.
 5. Delivery checklist references only files that exist.
 6. Repo hygiene: no .env, no generated runtime data tracked.
@@ -48,6 +48,7 @@ REQUIRED_DRILL_SCENARIOS = {
     "模型超时",
     "预算超支",
     "未确认写操作",
+    "间接注入与重复写",
 }
 
 
@@ -342,7 +343,7 @@ def render(checks: list[Check], metrics: dict[str, Any]) -> str:
         "**能证明**：",
         "",
         "- 评测汇总不会把缺失项伪装成数字。",
-        "- 五类最坏情况演练都覆盖且通过。",
+        "- 六类最坏情况演练都覆盖且通过（含间接注入与重复写）。",
         "- 最终报告章节完整，占位符只有显式标注的作者名。",
         "- 交付清单引用的路径真实存在。",
         "- `.env` 存在，但被 `.gitignore` / `.dockerignore` 忽略；索引与日志同样被忽略。",

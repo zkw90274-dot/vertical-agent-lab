@@ -125,8 +125,9 @@ docker compose up -d --build
 ## 10. 安全与运维
 
 - `.env` 不进镜像、不进 Git；轮换 key 后重启服务。
-- `logs/` 可能含问题文本，按数据分级保留/脱敏。
-- 生产环境在容器外再加 API 网关、鉴权、限流、TLS。
+- `logs/` trace 默认脱敏（邮箱与 `token=`/`Bearer …`/`sk-…` 等模式替换为 `[redacted]`）并只保留最近 200 条（`WEEK11_TRACE_REDACT=1`、`WEEK11_TRACE_MAX_RECORDS=200`）；仍建议按数据分级设置保留期。
+- 服务内置可选保护（见 §12）：API key、每客户端限流、请求体上限、`/run` 软超时、`X-Request-ID`、LLM 瞬时失败重试（默认 2 次）。
+- 生产环境在容器外再加 API 网关、TLS 终止（反向代理）与多租户隔离；服务本身未实现 TLS/多租户。
 - 真实设备控制不要直接暴露在这个服务里；走 Week 9 的 guardrail + 硬件急停。
 
 ## 11. 本机 Docker Desktop + 本地网关（实测注意事项，2026-12-20）
@@ -159,3 +160,29 @@ docker compose up -d --build
    之后把验证命令里的 `8000` 换成 `8010`。容器内端口不变，`HEALTHCHECK` 不受影响。
 
 3. **本地网关不是公网服务。** 不要把 `host.docker.internal`、端口转发或 `--network host` 写进生产/公网部署；它们只用于本机联调。
+
+## 12. 可选加固开关（2026-12-22）
+
+| 环境变量 | 默认 | 行为 |
+|---|---|---|
+| `WEEK11_API_KEY` | 未设置（不鉴权） | 设置后 `/run`、`/trace/{id}`、`/metrics` 需 `X-API-Key: <key>` 或 `Authorization: Bearer <key>`；`/health` 与 `/` 保持公开；失败返回 401 |
+| `WEEK11_RATE_LIMIT_PER_MINUTE` | 60 | 每客户端 60 s 滑动窗口；超限返回 429 + `Retry-After`；0 关闭。设置 API key 时按 key 哈希限流，否则按客户端地址 |
+| `WEEK11_MAX_BODY_BYTES` | 16384 | 大于该值的请求体直接返回 413（检查 `Content-Length`） |
+| `WEEK11_REQUEST_TIMEOUT_SECONDS` | 45 | `/run` 软超时，超时返回 504（工作线程可能继续到 HTTP 自身超时）；0 关闭 |
+| `WEEK11_TRACE_REDACT` | 1 | trace 写入前脱敏 `question`/`answer`/`error` 中的邮箱与令牌式字符串 |
+| `WEEK11_TRACE_MAX_RECORDS` | 200 | trace 文件只保留最近 N 条（0 = 不限制） |
+| `WEEK11_LLM_MAX_RETRIES` | 2 | 服务内 LLM 调用对 429/5xx/超时/连接错误的重试次数（评测仍默认 0） |
+
+- 响应头 `X-Request-ID`：客户端传入合法值（`[A-Za-z0-9_.-]{1,64}`）则沿用并作为 `trace_id`，否则自动生成；可用于日志与 `/trace/{id}` 关联。
+- 鉴权示例（开启 `WEEK11_API_KEY` 后）：
+
+```bash
+curl -X POST http://127.0.0.1:8000/run ^
+  -H "Content-Type: application/json" ^
+  -H "X-API-Key: <WEEK11_API_KEY>" ^
+  -H "X-Request-ID: demo-001" ^
+  -d "{\"question\":\"What is the input voltage range of TPS54331?\",\"top_k\":5}"
+```
+
+- TLS 不在服务内实现：用 Nginx/Caddy 等反向代理终止 HTTPS，再把 `WEEK11_API_KEY`/限流作为第二道防线；多租户隔离目前不在范围内。
+- 已知限制：请求体上限只检查 `Content-Length`（分块传输需网关侧再限制）；软超时不会强杀线程；限流是单进程内存态，多副本需外部限流。

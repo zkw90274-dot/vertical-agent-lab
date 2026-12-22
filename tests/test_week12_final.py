@@ -117,7 +117,7 @@ def test_summary_cli(tmp_path):
 def test_drill_all_pass(tmp_path):
     results = run_drill(tmp_path)
 
-    assert len(results) == 5
+    assert len(results) == 6
     assert all(result.passed for result in results)
 
     names = {result.name for result in results}
@@ -126,6 +126,7 @@ def test_drill_all_pass(tmp_path):
     assert "模型超时" in names
     assert "预算超支" in names
     assert "未确认写操作" in names
+    assert "间接注入与重复写" in names
 
 
 def test_render_drill_report():

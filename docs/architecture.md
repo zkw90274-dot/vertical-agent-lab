@@ -1,49 +1,123 @@
-# 架构说明（随项目更新）
+# 架构说明（按当前实现重写）
 
-> **当前状态**：本文件仍是空白模板，尚未按实际实现重写。实际架构与关键决策见：
-> `README.md`（总览与目录结构）、`week07/state_machine.md`（诊断状态机）、`week10/integration.md`（集成与缓存/路由设计）、`week12/final_report.md` §2（方案与架构）。
-
-> 先画图，再写代码。图里每个箭头都要能回答：输入是什么、输出是什么、失败怎么办。
+> 更新日期：2026-12-22。本文按仓库实际代码重写，取代此前的空白模板。
+> 相关文档：仓库总览与目录见 `README.md`；Week 10 集成/缓存/路由消融见 `week10/integration.md`；最终结果、局限与取舍见 `week12/final_report.md`；逐轮实测复核见 `docs/VERIFICATION.md`；Agent 常见坑与优化手法调研（含"明确不做"清单）见 `docs/agent-pitfalls-research.md`。
 
 ## 1. 一句话架构
 
+仓库有两条主线，共用薄封装的 LLM 客户端、评测纪律与安全护栏：
+
+- **N1 真实数据手册问答**（`real_datasheet_qa/`）：固定流水线 `问题 → BM25 + 型号实体路由检索 → LLM(JSON) → 引用子串硬校验 → 可答/拒答`，带 120 题冻结评测与预注册实验 H1–H6。
+- **串口/日志诊断 Agent**（Week 5–12 参考实现）：状态机 `observe → hypothesize → verify → conclude`，工具经 Week 9 护栏与 MCP 暴露，Week 10 做成本/延迟消融，Week 11 封装成 FastAPI 服务，Week 12 做最坏情况演练。
+
 ```text
-用户 → 交互层 → 编排层（模型 + 状态机） → 工具/知识 → 外部系统
-                         ↑                    │
-                         └──── Trace/评测 ←────┘
+用户 → 交互层(CLI / Tern 控制台 / FastAPI) → 编排层(固定流水线 或 状态机) → 工具/知识层(BM25 索引、日志、模拟设备命令)
+                                              ↑                                          │
+                                        Trace / 评测 ←──────── 护栏(allowlist/校验/限流/审计/幂等) ←──┘
 ```
 
 ## 2. 组件清单
 
-| 组件 | 职责 | 输入 | 输出 | 失败处理 |
-|---|---|---|---|---|
-| 交互层 | | | | |
-| 编排层 | | | | |
-| 工具层 | | | | |
-| 知识层 | | | | |
-| 权限/身份 | | | | |
-| 观测/评测 | | | | |
+| 层 / 路径 | 职责 | 输入 → 输出 | 失败处理 |
+|---|---|---|---|
+| `shared/config.py` | `.env` 配置（模型、超时、单价、重试参数） | 环境变量 → `Settings` | 缺失/占位符/非法值抛 `RuntimeError`；`scripts/check_env.py` 只校验不打印值 |
+| `shared/llm.py` | OpenAI-compatible `/chat/completions` 客户端，token/成本/延迟统计 | messages → `LLMResult` | 超时/网络/非 200/非 JSON/空 content → `LLMError(status_code)`；`max_retries>0` 时仅对 429/5xx/超时/连接错误做指数退避+full jitter（遵守 `Retry-After`、受 `retry_deadline_s` 约束），4xx 与解析类错误不重试；评测默认 `max_retries=0` |
+| `shared/trace.py` | 通用 JSONL 轨迹记录 | 事件 dict → 文件 | 调用方负责错误分类 |
+| `week01/`–`week04/` | 参考实现：CLI 聊天/错误映射、结构化输出与校验重试、ReAct 工具循环（`max_steps=6`）、pass^k 评测 | — | 429/5xx/超时映射为友好错误；校验失败带反馈重试一次 |
+| `week05/`–`week06/` | 参考 RAG：混合索引演示（哈希嵌入 + BM25 + 轻量 rerank）、带引用问答与拒答 | PDF/文本 → chunks/索引；问题 → 答案+引用 | 引用不匹配则拒答；`preflight.py` 离线检查 |
+| `real_datasheet_qa/`（N1） | 真实数据手册问答：`ingest.py`（PyMuPDF、500–800 字符分块、BM25）、`retriever.py`（H3 型号实体路由）、`common.py`（H2 Unicode 兼容引用定位）、`ask.py`（H5 提示词、H6 `max_tokens=4096`、引用校验、拒答）、`eval.py`、`stats_intervals.py` | PDF 目录 → `manifest.json` + 本地索引（不入库）；问题 → `answer_question` 结果 | 无命中/引用被拒/解析失败 → 安全拒答并计入指标；`LLMError` 记为 model_error；题库与评分冻结 |
+| `real_datasheet_qa/tern_app.py` | 可选 Tern 本地交互控制台（问答页 + 评测概览页） | 用户问题 → `ask.answer_question`（工作线程） | 索引/模型不可用、调用失败显示错误卡与重试；加载态显示已等待秒数；非 Tern 自动回退纯文本 |
+| `week07/` | 诊断 Agent：`diagnose.py` 状态机（observe→hypothesize→verify→conclude）、受控工具、`confirm_fn` 人工确认；`semantic_judge.py` 仅对机械判分漏判做盲评兜底；`judge_bias_probe.py` 位置/冗长偏差探针 | 日志 + 案例 → 结论/证据/是否 sufficient | 步数上限；证据不足拒答；写操作默认只读 + 确认 |
+| `week09/guardrails.py` + `week09/mcp_server/` | 工具边界：白名单、参数校验、路径校验、注入模式扫描、限流、审计（按键名与文本模式脱敏）、只读默认、写确认令牌、`idempotency_key` 回放、只读工具输出标 `untrusted` 并对可疑指令打 `untrusted_warning`；MCP 服务暴露 3 个工具（MCP 2026-07-28 无状态） | 工具名 + 参数 → 结果或结构化错误码 | 违规 → `TOOL_NOT_ALLOWED`/`INVALID_ARGS`/`PROMPT_INJECTION_DETECTED`/`RATE_LIMITED`/`WRITE_DISABLED`/`CONFIRMATION_REQUIRED`/`IDEMPOTENCY_CONFLICT`；`tools_snapshot.json` 用哈希钉住工具描述 |
+| `week10/` | 集成 + 成本/延迟消融（缓存 / 启发式路由 / 上下文裁剪 / 预算与重试上限），通过 MCP 调 `search_datasheet`；bootstrap 95% CI | 问题 → 答案、成本、延迟、工具错误 | 工具失败返回 `tool_error`；预算超限返回 `BUDGET_EXCEEDED` |
+| `week11/` | FastAPI 服务：`/health`、`/run`、`/trace/{id}`、`/metrics`；`TraceStore`（默认脱敏 + 保留 200 条）、`MetricsStore`；可选 `WEEK11_API_KEY` 鉴权、每客户端限流、请求体上限、`/run` 软超时、`X-Request-ID` 贯穿 trace | 问题 → 答案 + trace_id + metrics | 模型失败 → 502 + error trace；超时 → 504；鉴权失败 401；限流 429 + `Retry-After`；体过大 413 |
+| `week12/` | 最终评测汇总、最坏情况演练（6 场景：参数注入、工具失败、模型超时、预算超支、未确认写、间接注入与重复写）、交付检查清单 | — | 演练不通过即失败退出 |
+| `scripts/verify_docs_consistency.py`、`scripts/record_showcase.py`、`docs/showcase/` | 14 项文档一致性检查（含测试计数、命令路径、指针）；静/动态展示页录制与 Tern 截图 | — | 任一项失败返回非 0 |
+| `docs/agent-pitfalls-research.md` | 9 域 58 条 Agent 工程坑/优化手法调研、覆盖矩阵与 P0/P1/P2 路线 | — | — |
 
 ## 3. 关键决策
 
 | 决策 | 选项 | 选择 | 理由 | 代价 |
 |---|---|---|---|---|
-| 单 Agent / 工作流 / 多 Agent | | | | |
-| RAG / GraphRAG / 长上下文 | | | | |
-| 向量 / 关键词 / 混合检索 | | | | |
-| 模型 / 路由 | | | | |
-| 人工接管点 | | | | |
+| 单 Agent / 多 Agent | 单线程流水线/状态机 vs 多 Agent | **单 Agent / 工作流** | 任务边界清晰、上下文共享、可测可控；多 Agent 成本约 15× 且有 14 类已知失败模式（见调研 A2） | 不做开放式自治 |
+| N1 检索方案 | 向量库 / GraphRAG / BM25+规则 | **BM25 + 型号实体路由 + 引用校验** | 30 份手册/5940 chunks 规模下可解释、零基础设施、可预注册单变量实验 | 语义泛化弱；multi_hop 仍低 |
+| 评测与改进 | 凭感觉迭代 vs 预注册 | **固定题库/评分 + 预注册门禁 + 冻结** | 防止对同一 120 题过拟合；H1/H4 门禁失败即停是纪律样本 | 新想法需要先写预注册；缺独立留出集（已有 v0.2 协议） |
+| LLM 重试默认值 | 全局默认重试 vs 显式启用 | **评测默认 0；Tern 默认 2；服务默认 2（`WEEK11_LLM_MAX_RETRIES`）** | 保持历史评测可复现；交互/服务对瞬时 429/5xx/超时更稳 | 评测断网仍按失败计（如实） |
+| MCP 协议 | 旧 initialize 握手 vs 2026-07-28 无状态 | **2026-07-28 无状态 + 兼容旧握手** | `server/discover`、`_meta`、`resultType`；最小客户端可测 | 未实现 MRTR `inputRequired`、资源订阅、采样 |
+| 数据合规 | 提交 PDF vs 清单+短引用 | **PDF 不入库，只提交 manifest sha256 与短引用** | 版权与隐私；可复现需本地 PDF 目录 | 陌生人需自备 PDF 才能重建索引 |
+| 重依赖 | LangChain 等框架 vs 薄封装 | **手写 httpx + Pydantic + 本地 BM25** | 控制流/prompt/上下文自有、可审计；依赖少 | 部分通用能力需自己实现 |
+| 展示层 | 仅静态页 vs 加本地 Tern 控制台 | **静态展示页 + 可选 Tern UI（纯文本回退）** | Tern 在本地提供原生交互；不装 Tern 的访客仍看静态页 | Tern 本地可见、项目较新；仅显示层 |
 
 ## 4. 数据流
 
+**N1 数据手册问答（默认流程）**
+
 ```text
-（在这里放数据流图：原始数据 → 解析 → 分块 → 索引 → 检索 → 生成 → 引用）
+本地 PDF 目录(只读) → ingest.py → index/real_datasheet/{pages,chunks,bm25}.json*（不入库）
+问题 → retriever.retrieve(k=5)（H3 型号实体路由；未命中回退全局 BM25）
+     → ask.build_messages（H5 格式约束）
+     → LLM（JSON，temperature=0，max_tokens=4096）
+     → verify_citations（locate_quote：H2 Unicode 兼容归一 + 原文精确切片；不通过则丢弃）
+     → 有有效引用且 sufficient → 回答；否则拒答 → eval.py 计分并写 JSONL/汇总/报告
 ```
 
-## 5. 安全边界
+**串口诊断 + 服务化**
 
-- Agent 能访问什么：
-- 不能访问什么：
-- 哪些动作必须人工确认：
-- 急停/回滚方式：
-- 审计日志保留多久：
+```text
+日志案例 → week07 状态机（工具：read_log/parse_frames/search_kb/send_command）
+        → 每个工具经 week09.guardrails（校验/限流/审计/写确认/幂等）
+        → 结论 + 证据 + sufficient；不足则拒答
+Week 11：POST /run → FastAPI 中间件（X-Request-ID、body 上限、可选鉴权、限流）
+        → run_request → week06.ask.answer_question（经 shared.llm，默认重试 2）
+        → 写脱敏 TraceStore + 更新 MetricsStore → 返回答案/trace_id
+GET /trace/{id}、/metrics 用于回查与指标报告；Tern 控制台直接调用同一个 answer_question。
+```
+
+## 5. 失败处理与降级
+
+| 场景 | 行为 |
+|---|---|
+| LLM 429/5xx/超时/连接错误 | 重试开启时按退避+jitter 重试（遵守 `Retry-After`、受截止时间与重试预算约束）；耗尽或关闭时抛 `LLMError` |
+| 模型返回非 JSON / 字段缺失 | 解析失败 → N1 记为 `parse_error` 并安全拒答；Week 2 做一次带校验反馈的重试 |
+| 引用不在所引页原文 | 丢弃该引用；若无有效引用 → 拒答并标注缺少证据 |
+| 检索无命中 | 返回“检索未找到相关片段”拒答；记 `no_hits` |
+| 工具越权/非法参数/注入 | 执行前拦截并返回结构化错误码；读工具输出打不可信标记，不改变写权限 |
+| 写操作未确认 / 重放 | 未开启或令牌错误 → 拒绝；同 `idempotency_key` 同参 → 回放（`replayed=true`），同键异参 → `IDEMPOTENCY_CONFLICT` |
+| 服务未就绪 / 超时 / 过载 | `/health` 报 `degraded`；`/run` 未就绪 503、超时 504、限流 429、体过大 413、鉴权失败 401 |
+| 下游工具失败 / 预算超支 | Week 10 返回 `tool_error` / `BUDGET_EXCEEDED`，不崩溃 |
+| Tern UI 索引/模型失败 | 显示“调用失败”错误卡 + 重试；不会崩溃；无 Tern 时回退纯文本 |
+
+## 6. 安全边界
+
+- **Agent 能访问**：30 份数据手册的派生索引（只读）、白名单日志案例（只读）、`device_command` 模拟写（默认禁用）。
+- **不能访问**：任意文件路径（`case_id` 仅 `caseNN`、`doc_prefix` 仅字母数字 `_`/`-`）、任意工具（allowlist）、真实设备写（无硬件，仅模拟）。
+- **必须人工确认**：写命令需 `allow_write` + 确认令牌；Week 7 经 `confirm_fn` 人工确认。
+- **注入防护**：参数级正则扫描（已知模式）+ 只读输出标 `untrusted` / `untrusted_warning` + `wrap_untrusted` 定界工具；注：正则可被改写绕过，生产需叠加数据/指令隔离与输出侧校验。
+- **密钥与隐私**：`.env` 不入库、不打印；审计日志按键名与文本模式脱敏；Week 11 trace 默认脱敏邮箱/令牌式字符串并保留最近 200 条。
+- **服务边界**：默认仅本机示例；可选 API key、每客户端限流、请求体上限、软超时；TLS/多租户未实现，公网部署需反向代理与额外隔离。
+- **审计**：Week 9 `audit.log` 记录时间、caller、session、request_id、工具、脱敏参数、结果码、是否回放、耗时；Week 11 trace 可按 `trace_id` 回查。
+
+## 7. 运行与验证
+
+```bash
+# 离线测试（默认不联网、不调模型）
+python -m pytest -q
+# 文档一致性（14 项）
+python scripts/verify_docs_consistency.py
+# N1 统计复算（不改分、不调模型）
+python real_datasheet_qa/stats_intervals.py
+# 安全测试与最坏情况演练
+python week09/security_tests.py
+python week12/worst_case_drill.py
+# Tern 控制台（需 Tern 1.0.0 与 pip install -r requirements-ui.txt）
+python real_datasheet_qa/tern_app.py --eval
+```
+
+## 8. 明确不做 / 暂缓
+
+多 Agent 编排、长期记忆、GraphRAG / 向量数据库、框架迁移、微调/RL、多租户与 TLS 终止均不在当前范围；理由与依据见 `docs/agent-pitfalls-research.md` §5 与 `week12/final_report.md` §8。
+
+## 9. 后续演进（已立项/候选）
+
+- P1 补强（2026-12-22 已完成）：`shared/llm.py` 重试/退避/抖动/截止时间；Week 9 间接注入标记、幂等键、审计文本脱敏、工具描述快照；Week 11 可选鉴权/限流/体上限/超时/trace 脱敏与保留；N1 统计区间与配对检验、v0.2 留出集协议、裁判偏差探针。
+- 需要新预注册的实验（检索增强、模型级联、长上下文/压缩、N1 v0.2）：见 `docs/agent-pitfalls-research.md` §4 的 P2 表。

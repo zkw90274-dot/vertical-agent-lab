@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-20 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6）为准。
+> 说明（2026-12-22 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强）为准。
 
 ## 1. 环境
 
@@ -272,3 +272,56 @@ Manifest: week05/index/manifest.json
 | 产物路径 | `docs/literature/`（新增 `n1-gap-research.md`、`n1-preregistration-h4.md`、`n1-preregistration-h5.md`、`n1-preregistration-h6.md`）；`real_datasheet_qa/experiments/{h4_subquery,h5_grounded_format,h6_max_tokens}/` |
 | 文档同步 | `real_datasheet_qa/README.md`、根 `README.md`、`docs/LOG.md`、`real_datasheet_qa/failure_analysis.md`、`docs/literature/n1-gap-research.md`、`docs/literature/n1-retrieval-notes.md`、三份 H4/H5/H6 预注册头部、本文件 §13 |
 | 提交 | `6c2d08c` feat(n1)（代码/实验产物/文献笔记）；本文件及 README/LOG 等随文档同步提交 |
+
+
+## 14. 第十一轮复核（会话 R11：Tern 交互控制台，2026-12-20）
+
+> 约束：未改 `ask.py` 默认流程、题库、评分与实验产物；未打印 `.env` 或任何 key；未执行 git 写操作（改动留在工作区）。
+
+| 项 | 结果 |
+|---|---|
+| 项目调研 | `stencil-hq/tern`：MIT、Rust、886★ / 72 fork / 52 open issues、2026-12-08 公开、最新 tag `v1.0.0`、2 位贡献者；Windows x64/ARM64 签名安装包。`tern-sdk`（Python）：MIT、PyPI 0.2.0（2026-10-31）、要求 Python ≥3.11、纯标准库、wheel 74599 B、无传递依赖；实测 `connect()` 在 Tern 外返回 `None`，`tern_sdk.plain(view)` 可输出纯文本回退 |
+| 安装 | 官方 PowerShell 安装脚本（先下载检查再执行）→ `Using Tern 1.0.0 (signature verified)`，下载 87 MB setup 并安装到 `%LOCALAPPDATA%\Programs\Tern`；`tern --version` → `tern 1.0.0 (02e75c1)` |
+| 代码 | 新增 `real_datasheet_qa/tern_app.py`：Tern TSP 屏幕应用（`app="datasheet-qa"`、`mode="screen"`）。问答页（输入框、4 条题库示例、回答/拒答/解析失败/调用失败四态、通过校验引用表、被拒引用表、告警、检索 top-5 表、四步 trace）；评测概览页（当前分题型表 + 原始基线→H6 历程表，均读取已提交 `eval_summary.json`，不硬编码数字）；复用 `ask.answer_question`；LLM 调用在工作线程；Windows 在连接前把控制台代码页切 65001 并在退出时恢复；纯文本回退 `--eval` / `--question` |
+| Windows 编码坑 | 首轮 headless 渲染空白：Tern 返回 `ErrorEvent(ev='error', sf=None, msg='malformed f body: expected `,` or `}` at line 1 column 577')`。最小对照（含中文的 hello 卡片）复现（column 140）；根因是 SDK 用 `os.write` 写 UTF-8 字节，而 ConPTY 按控制台输出代码页（中文 Windows 默认 cp936）解码；`SetConsoleOutputCP(65001)` 后最小对照与正式应用均正常，已封装为 `enable_utf8_console()` 并在退出时恢复 |
+| Tern 实测（headless `tern shot`，Tern 1.0.0 真实渲染管线） | 空闲页（855 元素）、真实问答 `TP4056 充电电流上限是多少？`（964 元素：`已回答`、引用 S5 `tp4056.pdf` p.11、top-5、trace 1872 ms / 1389 tok / $0.00029）、拒答 `NE555 定时器的电源电压工作范围是多少？`（944 元素：`拒答`、缺少证据、0 引用、判定拒答）、调用失败（849 元素，`--index C:/nonexistent_index_dir` → `调用失败` + 重试按钮）、评测概览（909 元素：分题型表 + 历程表 + 说明）五态截图均正常，存于 `docs/showcase/tern/`（`ask-idle.png`、`ask-answer.png`、`ask-refused.png`、`ask-error.png`、`eval.png`） |
+| CLI 回退实测 | `.venv/Scripts/python.exe real_datasheet_qa/tern_app.py --eval` 输出评测概览；`--question` 两问（TP4056 exit 0 已回答；NE555 exit 0 拒答），输出与 Tern 视图同源 |
+| 测试 | 新增 `tests/test_tern_app.py` 23 项（离线：摘要/示例加载、草稿编辑、键位、工作线程、四态视图、滚动与等待计时、reconcile；未装 `tern-sdk` 时整体 skip）；系统 `python -m pytest -q` → **419 passed, 24 skipped**；`.venv` → **443 passed**；全新 3.11 venv 从 `requirements.lock` 安装后 **443 passed**；共收集 443 条 |
+| 用户实机反馈后补修 | 通过 Tern 守护进程控制通道检查用户打开的窗口（`tern ls` / `process` / `capture --surfaces`）：Python 进程存活、界面已渲染回答、`tern send keys Tab` 切到评测概览再切回、`tern send text` + `Enter` 与逐键 `keys n e 5 5 5` + `Enter` 均能触发新请求（0.6 s 后加载态、约 6 s 后新结果），确认主循环无卡死。补修三处：每次渲染后显式 `surface.focus("ask.input")`（点击示例行/结果返回后不依赖 FocusEvent）、加载态显示“已等待 N s”且每 0.5 s 重绘、`main` 包入 `ui.scroll`（1400×620 短窗口 `wheel` 可滚动看到完整 trace）；headless 复测空闲/回答/拒答/错误/评测五态正常 |
+| 依赖 | 新增 `requirements-ui.txt`（`-r requirements.txt` + `tern-sdk==0.2.0`）并加入 `requirements-all.txt`；`uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 重锁：61 个包、104831 B，仅新增 tern-sdk 4 行（2 个 sha256） |
+| 文档一致性 | `python scripts/verify_docs_consistency.py` → **14/14 PASS**（`SUMMARY: 14 passed, 0 failed`） |
+| 文档同步 | 根 `README.md`（N1 段落、命令、依赖锁定/测试计数、目录树）、`real_datasheet_qa/README.md`（目录表、Tern 控制台小节）、`docs/LOG.md`（R11 追加；历史测试计数改为非匹配措辞）、本文件 §14 |
+| 提交 | 未提交（改动留在工作区，等待用户确认） |
+
+
+## 15. 第十二轮复核（会话 R12：Agent 常见坑与优化手法深度调研，2026-12-22）
+
+> 约束：只新增调研文档与索引；未改代码、题库、评分或实验产物；未读取 `.env`；未执行 git 写操作。
+
+| 项 | 结果 |
+|---|---|
+| 来源核实 | 68 条来源（S1–S68）：官方文档/规范经 HTTP 状态与正文核实；论文经 arXiv API 按 ID 核实标题/首次提交日期/摘要（含 2026 年 9 篇）；GitHub 经 API 核实 star/license/最近推送（2026-12-22 时点） |
+| 产出 | `docs/agent-pitfalls-research.md`：9 个域 58 条“坑/症状 → 优化手法 → 来源 → 本项目现状”清单；覆盖统计 已覆盖 16 / 部分 34 / 缺口 5 / 暂缓 3；P0/P1/P2 补强路线（P0 文档收口、P1 四项可执行补强、P2 预注册实验候选）；“明确不做”清单；附录按 12 周映射 |
+| 质量自检 | 逐域计数复核一致（16+34+5+3=58）；厂商收益数字均标【厂商报告】并给出出处；未核实项与缺口写入 §7 |
+| 文档一致性 | `python scripts/verify_docs_consistency.py` → **14/14 PASS** |
+| 测试 | 本轮未改代码/测试，测试规模 443 条不变 |
+| 提交 | 未提交（与 R11 工作区改动一并等待用户确认） |
+
+
+## 16. 第十三轮复核（会话 R13：P0 + P1 补强落地，2026-12-22）
+
+> 约束：未改 N1 题库、评分、既有实验产物与默认流程（`ask.py`、`retriever.py` 未动）；未读取或打印 `.env`；按用户要求与 R11（Tern）、R12（调研）改动一起提交。
+
+| 项 | 结果 |
+|---|---|
+| P0 文档收口 | `docs/architecture.md` 按实际代码重写（含 `README.md`/`week10/integration.md`/`week12/final_report.md` 指针）；`week12/final_report.md` 增 §8.1「明确不做/暂缓」并更新 §6/§7/§8；README 边界与 env 表；`real_datasheet_qa/failure_analysis.md` 增 H6 失败→RAG 七类映射（28=6+7+6+5+3+1） |
+| P1-1 运行时韧性 | `shared/llm.py`：`max_retries>0` 时仅对 429/5xx/超时/连接错误重试，指数退避 + full jitter、遵守 `Retry-After`（受 `retry_max_delay_s` 上限）、总 `retry_deadline_s`、耗尽错误含尝试次数；空 content/非 JSON/4xx 不重试；默认 `max_retries=0`（评测可复现），Tern 默认 2、Week 11 服务默认 2；`tests/test_llm_resilience.py` 10 项 |
+| P1-2 安全 | `week09/guardrails.py`：只读输出 `untrusted`/`untrusted_warning`、`wrap_untrusted` 定界、写 `idempotency_key` 回放/冲突、审计按文本模式脱敏；`security_tests.py` 19/19 PASS；`week12/worst_case_drill.py` 6/6 PASS |
+| P1-3 服务加固 | `week11/app.py`：可选 API key（401）、每客户端限流（429 + Retry-After）、请求体上限（413）、`/run` 软超时（504）、`X-Request-ID` 作为 `trace_id` 贯穿；`week11/service.py` `TraceStore` 默认脱敏邮箱/令牌并保留最近 200 条；`tests/test_week11_service.py` 14 项（系统 Python 因缺 fastapi 跳过 3 项端点用例） |
+| P1-4 评测卫生 | `real_datasheet_qa/stats_intervals.py` → `stats_intervals.md`：Wilson 95% CI（准确率 68.9% [58.7%, 77.5%]、过度拒答 21.1% [14.0%, 30.6%]、multi_hop 20.0% [8.1%, 41.6%]）+ 基线→H6 配对精确 McNemar p≈1.1e-5（21 对转对；1 对转错 q090）；`docs/literature/n1-holdout-v0.2-protocol.md`（协议草案，未造题）；`week07/judge_bias_probe.py`（位置/冗长偏差探针，4 项测试） |
+| P1-5 MCP 工具快照 | `week09/mcp_server/tool_snapshot.py` + `tools_snapshot.json`：`device_command`/`read_serial_log`/`search_datasheet` 元数据 sha256，3 项测试检测漂移 |
+| 测试 | 共收集 472 条；`.venv` **472 passed**；系统 Python 3.14：**446 passed, 26 skipped**；全新 3.11 venv 从 `requirements.lock`（哈希校验）安装后 **472 passed** |
+| 脚本实跑 | `python week09/security_tests.py` 19/19；`python week12/worst_case_drill.py` 6/6；`python week12/preflight.py` 8/8；`python week11/preflight.py` 9/9；`python week07/judge_bias_probe.py` 自检正常 |
+| 文档一致性 | `python scripts/verify_docs_consistency.py` → **14/14 PASS** |
+| 覆盖矩阵更新 | `docs/agent-pitfalls-research.md`：已覆盖 17 / 部分 36 / 缺口 2 / 暂缓 3；剩余缺口 B4（长任务压缩/进度文件）与 G2（熔断/降级） |
+| 提交 | 与 R11/R12 改动合并提交并推送（见 git 记录） |

@@ -1088,6 +1088,10 @@ tabulate==0.10.0 \
     --hash=sha256:e2cfde8f79420f6deeffdeda9aaec3b6bc5abce947655d17ac662b126e48a60d \
     --hash=sha256:f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3
     # via pymupdf
+tern-sdk==0.2.0 \
+    --hash=sha256:38f6ff533bd9eb1bd6a34f7442caabd827339298ec49b3df963b11fcd3617863 \
+    --hash=sha256:9c2a476156555f42745e3321d2766b365574b39d37d61ffcc5acbf8827b6f327
+    # via -r requirements-ui.txt
 truststore==0.10.5 ; sys_platform != 'emscripten' \
     --hash=sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd \
     --hash=sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c
