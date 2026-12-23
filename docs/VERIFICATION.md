@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-22 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强）为准。
+> 说明（2026-12-23 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组）为准。
 
 ## 1. 环境
 
@@ -325,3 +325,21 @@ Manifest: week05/index/manifest.json
 | 文档一致性 | `python scripts/verify_docs_consistency.py` → **14/14 PASS** |
 | 覆盖矩阵更新 | `docs/agent-pitfalls-research.md`：已覆盖 17 / 部分 36 / 缺口 2 / 暂缓 3；剩余缺口 B4（长任务压缩/进度文件）与 G2（熔断/降级） |
 | 提交 | 与 R11/R12 改动合并提交并推送（见 git 记录） |
+
+
+## 17. 第十四轮复核（R13 后续：Tern 配置页与本地 Magpie 路由组，2026-12-23）
+
+> 约束：未改 N1 题库、评分、默认流程（`ask.py`/`retriever.py`）与实验产物；未打印 `.env` 或任何 key；改动经用户确认后提交并打 `v1.6` 标签（见 git 记录）。
+
+| 项 | 结果 |
+|---|---|
+| 配置 UI | `real_datasheet_qa/tern_app.py` 增第三个「配置」标签：`SettingsForm`（纯状态）+ 6 个字段——`LLM_BASE_URL` 本地路由地址、`LLM_MODEL` 模型/路由组、`LLM_API_KEY`（`secret=True` 掩码 + 显示/隐藏按钮，并兼容 `ActionEvent` reveal）、`LLM_INPUT_PRICE_PER_1M`、`LLM_OUTPUT_PRICE_PER_1M`、`LLM_TIMEOUT_SECONDS`；Tab/Shift+Tab 切字段，Enter 保存并应用，Esc 返回问答；校验必填、URL scheme、数值有限且超时 > 0 |
+| 保存与生效 | `shared/config.py`：`update_env_file()` 按行更新/追加 `.env`（保留注释/顺序/其他键，含空格等值 JSON 引号化，临时文件 + `os.replace` 原子写）+ `load_settings(..., override=True)`；`build_console` 保存后重新 `load_settings` 并重建 `LLMClient`，下一次提问立即使用新配置；配置加载失败时表单为空，可在 UI 填完保存 |
+| 连接测试 | `probe_gateway()` 仅 `GET {LLM_BASE_URL}/models`，报告 HTTP 状态/模型数/是否包含当前模型；不返回、不打印 key；在后台线程执行，`poll_worker` 回收结果；真实本地 Magpie 实测返回「连接成功：HTTP 200，47 个模型，已包含 group/claude-chain」 |
+| 本地 Magpie 切换 | `.env`（gitignored，未打印）改为 `LLM_MODEL=group/claude-chain`，单价置 0（`/v1/models` 未提供该路由组单价）；`examples/minimal_chat.py "Reply with exactly: pong"` → `pong`（36+12 tokens，约 1.6 s）；`tern_app.py --question "TP4056 充电电流上限是多少？"` → 已回答 `1000mA`、引用 S5 `tp4056.pdf` p.11、模型 `claude-chain`、4802 ms |
+| Tern 实测 | Tern 1.0.0 headless `tern shot`（`run` 启动 `tern_app.py`，Tab 两次进配置页）：配置页 929 元素渲染正常，截图 `docs/showcase/tern/settings.png`；按 Enter 保存后显示「✓ 已保存到 .env 并应用；下一次提问立即生效。」（931 元素）；顶栏标注改为「评测模型」以区分评测产物模型与当前配置模型 |
+| 测试 | `tests/test_tern_app.py` 23→29 项；新增 `tests/test_config_env.py` 3 项；共收集 **481** 条；`.venv` **481 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）：**449 passed, 32 skipped**（缺 fastapi 3 + 缺 tern-sdk 29） |
+| 文档 | 根 README（Tern 配置页、测试计数、截图）、`real_datasheet_qa/README.md`、`.env.example`、`week12/交付检查清单.md`、`docs/LOG.md`、本节；`scripts/verify_docs_consistency.py` → **14/14 PASS** |
+| 启动器 | 新增 `start_tern.cmd`（CRLF / 纯 ASCII）：检查 `.venv\Scripts\python.exe` 与 `tern-sdk`（缺失打印修复命令并 `pause`）；优先 PATH 中 `tern`，否则回退 `%LOCALAPPDATA%\Programs\Tern\tern.com`/`tern.exe`；`start "" tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"`。实测 `cmd /c .\start_tern.cmd` 后 `tern ls --json` 出现标签命令 `.venv\Scripts\python.exe real_datasheet_qa\tern_app.py`（运行中），`tern capture @focused --surfaces` 显示控制台界面；随后用 `taskkill /F /IM tern.exe` 关闭测试 Tern |
+| 提交 | 经用户确认后与 Tern 配置页、启动器、文档改动一起提交并推送到 `origin/main`，打 `v1.6` 标签；`.env`（本地配置）不入库 |
+| 未验证/限制 | headless 场景坐标 `click` 未触发 TSP 按钮（鼠标点击路径未验证；按钮 `on_click` 回调由离线测试覆盖，Enter 保存路径已实测）；API Key 以本地明文存 `.env`（UI 默认掩码，未做系统密钥链）；未重跑全新 venv（本轮未改依赖）；`start_tern.cmd` 仅在 Windows Tern 1.0.0 + 本机 PATH 环境验证，`TERN` 回退分支未单独实测 |

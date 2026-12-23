@@ -33,7 +33,7 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。
 
-本地交互控制台（Tern，可选）：在 [Tern](https://github.com/stencil-hq/tern) 1.0.0 终端中运行 `python real_datasheet_qa/tern_app.py`（先 `pip install -r requirements-ui.txt`）打开原生界面——实时提问（回答/拒答/错误三态、通过与被拒引用、检索 top-5、处理轨迹）与评测概览；非 Tern 环境自动回退纯文本（`--eval`、`--question "..."`）。Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 的默认流程，GitHub Pages 访客不安装 Tern 时仍看上方静态展示页。界面截图：[`docs/showcase/tern/ask-answer.png`](docs/showcase/tern/ask-answer.png)、[`docs/showcase/tern/eval.png`](docs/showcase/tern/eval.png)。
+本地交互控制台（Tern，可选）：在 [Tern](https://github.com/stencil-hq/tern) 1.0.0 终端中运行 `python real_datasheet_qa/tern_app.py`（先 `pip install -r requirements-ui.txt`），或直接双击仓库根目录的 `start_tern.cmd`（检查 `.venv` 与 `tern-sdk` 后用 `tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"` 打开 Tern 窗口并运行控制台）打开原生界面——实时提问（回答/拒答/错误三态、通过与被拒引用、检索 top-5、处理轨迹）、评测概览与配置页（本地路由地址 `LLM_BASE_URL`、模型/路由组 `LLM_MODEL`（本地 Magpie 示例 `group/claude-chain`）、API Key（掩码显示）、单价与超时；保存原子写回仓库根 `.env` 并立即重建客户端，「测试连接」只请求 `GET /models`）；非 Tern 环境自动回退纯文本（`--eval`、`--question "..."`）。Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 的默认流程，GitHub Pages 访客不安装 Tern 时仍看上方静态展示页。界面截图：[`docs/showcase/tern/ask-answer.png`](docs/showcase/tern/ask-answer.png)、[`docs/showcase/tern/eval.png`](docs/showcase/tern/eval.png)、[`docs/showcase/tern/settings.png`](docs/showcase/tern/settings.png)。
 
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
@@ -91,7 +91,7 @@ pytest
 
 - `requirements-all.txt`：核心 + 五组可选依赖（dev / rag / mcp / web / ui）的合并入口；
 - `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（61 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-22，R13 补强之后）：共 472 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **446 passed, 26 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 23 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **472 passed**；全新 3.11 venv 从 `requirements.lock` 安装后同样 472 passed；
+- 测试状态（2026-12-23，Tern 配置页之后）：共 481 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **449 passed, 32 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 29 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **481 passed**；全新 3.11 venv 从 `requirements.lock` 安装后 R13 曾验证 472 条通过（本轮未改依赖）；
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---

@@ -490,7 +490,7 @@
 - 文档同步：README、`real_datasheet_qa/README.md`、week07/09/11/12 README、`week11/runbook.md`、`week12/交付检查清单.md`、`docs/agent-pitfalls-research.md`（R13 进展；覆盖矩阵 已覆盖 17 / 部分 36 / 缺口 2 / 暂缓 3）、`docs/VERIFICATION.md` §16、`.env.example`；week12/week11 preflight 重新生成。
 
 ### 评测/测试结果
-- `.venv`：472 passed；系统 Python 3.14：446 通过 / 26 跳过；全新 3.11 venv 从 `requirements.lock` 安装后 472 通过；共收集 472 条
+- `.venv`：472 条通过（当轮快照）；系统 Python 3.14：446 通过 / 26 跳过；全新 3.11 venv 从 `requirements.lock` 安装后 472 通过；共收集 472 条（后续计数以 README 为准）
 - `python week09/security_tests.py` → 19/19 PASS；`python week12/worst_case_drill.py` → 6/6 PASS；`python week07/judge_bias_probe.py` 自检正常；`python week12/preflight.py` 8/8；`python week11/preflight.py` 9/9
 - `python real_datasheet_qa/stats_intervals.py` 生成 `stats_intervals.md`（数据口径未改）
 - `python scripts/verify_docs_consistency.py` → 14/14 PASS
@@ -506,6 +506,38 @@
 - 未记录
 
 **结论**：P0 + P1 已全部落地并测试通过（见 `docs/VERIFICATION.md` §16）
+
+---
+
+## 追加记录：R13 后续 — Tern 配置页与本地 Magpie 路由组（2026-12-23，AI 协作）
+
+> 逐周记录之外的单次工作追加；AI 协作，时间花费未记录（非个人工时）。
+
+### 实际完成
+- Tern 控制台新增第三个「配置」标签：可编辑 `LLM_BASE_URL`（本地路由地址）、`LLM_MODEL`（模型/路由组）、`LLM_API_KEY`（掩码显示 + 显示/隐藏切换）、输入/输出单价、`LLM_TIMEOUT_SECONDS`；Tab 切换字段，Enter 或「保存并应用」写入，Esc 返回问答。
+- 配置保存：`shared/config.py` 新增 `update_env_file()`（按行更新/追加，保留注释、顺序与其他键；JSON 引号安全值；临时文件 + `os.replace` 原子替换）与 `load_settings(..., override=True)`；保存后重建 `LLMClient` 并用新配置处理下一次提问，无需重启 Tern。
+- 连接测试：`probe_gateway()` 仅请求 `GET {LLM_BASE_URL}/models`（只报告状态码、模型数量与是否包含当前模型，不打印 key），在工作线程执行；`SettingsForm` 做必填/URL/数值校验。
+- 配置切换：`.env` 的 `LLM_MODEL` 改为本地 Magpie 路由组 `group/claude-chain`（单价置 0：Magpie `/v1/models` 未提供该组单价，避免沿用已关闭的蚂蚁数科单价造成成本误报）；未打印 `.env` 或 key。
+- 测试：`tests/test_tern_app.py` 23→29 项（配置表单校验、字段编辑/焦点、保存、测试连接线程、配置页视图与 reconcile、`probe_gateway` MockTransport）；新增 `tests/test_config_env.py` 3 项（`.env` 更新保留注释/引号值/原子写、`override=True` 重载）；全量 472→481 条。
+- 文档与截图：新增 `docs/showcase/tern/settings.png`（Tern headless 实测，929 元素）；更新根 README、`real_datasheet_qa/README.md`、`.env.example`、`week12/交付检查清单.md`（同步状态与计数）、`docs/VERIFICATION.md` §17。
+- 启动器：新增 `start_tern.cmd`（CRLF、纯 ASCII）：检查 `.venv\Scripts\python.exe` 与 `tern-sdk`，缺失时提示安装命令；查找 PATH 中的 `tern`，否则回退 `%LOCALAPPDATA%\Programs\Tern\tern.com`/`tern.exe`；以 `tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"`（单个命令字符串，规避 Windows PowerShell 对逐 token 引号的 ParserError）打开 Tern 窗口运行控制台。
+
+### 评测/测试结果
+- `.venv`：481 passed；系统 Python 3.14（未装 fastapi / tern-sdk）：449 通过 / 32 跳过；`pytest --collect-only` 481 条
+- 真实网关：`examples/minimal_chat.py "Reply with exactly: pong"` → `pong`（36+12 tokens，1.6 s）；`tern_app.py --question "TP4056 充电电流上限是多少？"` → 已回答 1000 mA（引用 S5 `tp4056.pdf` p.11，模型 `claude-chain`，4802 ms）；`probe_gateway` 实测返回「连接成功：HTTP 200，47 个模型，已包含 group/claude-chain」
+- Tern 1.0.0 headless `tern shot`：配置页 929 元素渲染正常；Enter 保存后页面显示「✓ 已保存到 .env 并应用；下一次提问立即生效。」
+- 启动器实测：`cmd /c start_tern.cmd` 启动 Tern 窗口；`tern ls --json` 的标签命令为 `.venv\Scripts\python.exe real_datasheet_qa\tern_app.py`，`tern capture @focused --surfaces` 可见控制台界面；测试 Tern 进程已关闭（`taskkill /F /IM tern.exe`）
+- `scripts/verify_docs_consistency.py` → 14/14 PASS
+
+### 卡点与未完成
+- headless 场景的坐标 `click` 未触发 TSP 按钮（未验证鼠标点击路径；按钮 `on_click` 回调由离线测试覆盖，Enter 保存路径已在 headless 实测）
+- 写回 `.env` 的 API Key 为本地明文（文件已被 `.gitignore` 忽略，UI 默认掩码）；未提供系统密钥链集成
+- 未改 N1 题库/评分/默认流程；本轮改动经用户确认后提交并打 `v1.6` 标签（见 git 记录）
+
+### 时间花费
+- 未记录
+
+**结论**：Tern 控制台具备可视配置入口，本地 Magpie `group/claude-chain` 可正常问答（见 `docs/VERIFICATION.md` §17）
 
 ---
 

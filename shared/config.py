@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -48,13 +51,55 @@ def _read_int(name: str, default: int) -> int:
         raise RuntimeError(f"{name} must be an integer, got: {raw!r}") from exc
 
 
-def load_settings(env_file: str | Path | None = None) -> Settings:
+_ENV_KEY_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
+
+
+def _format_env_value(value: str) -> str:
+    """Write a plain value when safe, otherwise JSON-quote it for dotenv."""
+    if value == "":
+        return ""
+    if any(ch.isspace() or ch in "#\"'" for ch in value):
+        return json.dumps(value, ensure_ascii=False)
+    return value
+
+
+def update_env_file(updates: Mapping[str, str], env_file: str | Path | None = None) -> Path:
+    """Update or append keys in ``.env`` while preserving comments and order.
+
+    Writes atomically (temp file + replace). Only the given keys change.
+    """
+    path = Path(env_file) if env_file is not None else ROOT / ".env"
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else []
+    found: set[str] = set()
+    rendered: list[str] = []
+    for line in lines:
+        match = _ENV_KEY_RE.match(line)
+        if match and match.group(1) in updates:
+            key = match.group(1)
+            found.add(key)
+            rendered.append(f"{key}={_format_env_value(str(updates[key]))}")
+        else:
+            rendered.append(line)
+    for key, value in updates.items():
+        if key not in found:
+            rendered.append(f"{key}={_format_env_value(str(value))}")
+    text = "\n".join(rendered)
+    if rendered:
+        text += "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    return path
+
+
+def load_settings(env_file: str | Path | None = None, *, override: bool = False) -> Settings:
     """Load settings from .env and validate required values.
 
     Raises:
         RuntimeError: if a required value is missing or still a placeholder.
     """
-    load_dotenv(env_file or ROOT / ".env")
+    load_dotenv(env_file or ROOT / ".env", override=override)
 
     base_url = os.getenv("LLM_BASE_URL", "").strip()
     api_key = os.getenv("LLM_API_KEY", "").strip()

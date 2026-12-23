@@ -20,14 +20,16 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import math
 import queue
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -36,15 +38,15 @@ if str(ROOT) not in sys.path:
 from real_datasheet_qa.ask import answer_question  # noqa: E402
 from real_datasheet_qa.common import DEFAULT_INDEX_DIR  # noqa: E402
 from real_datasheet_qa.retriever import DatasheetRetriever  # noqa: E402
-from shared.config import load_settings  # noqa: E402
+from shared.config import load_settings, update_env_file  # noqa: E402
 from shared.llm import LLMClient  # noqa: E402
 
 try:  # optional UI extra (requirements-ui.txt)
     import tern_sdk
-    from tern_sdk import FocusEvent, Key, ui
+    from tern_sdk import ActionEvent, FocusEvent, Key, ui
 except ModuleNotFoundError:  # pragma: no cover - system-Python test run lacks the extra
     tern_sdk = None  # type: ignore[assignment]
-    FocusEvent = Key = None  # type: ignore[assignment,misc]
+    ActionEvent = FocusEvent = Key = None  # type: ignore[assignment,misc]
     ui = None  # type: ignore[assignment]
 
 HAS_TERN_SDK = tern_sdk is not None
@@ -53,6 +55,123 @@ BASE_DIR = Path(__file__).resolve().parent
 QUESTIONS_PATH = BASE_DIR / "questions.jsonl"
 DEFAULT_K = 5
 DEFAULT_MAX_TOKENS = 4096
+
+# Settings tab fields: (form name, env var, label, hint), in display order.
+SETTINGS_FIELDS: tuple[tuple[str, str, str, str], ...] = (
+    ("base_url", "LLM_BASE_URL", "本地路由地址（LLM_BASE_URL）", "例如 http://127.0.0.1:3424/v1"),
+    ("model", "LLM_MODEL", "模型 / 路由组（LLM_MODEL）", "本地 Magpie 路由组示例：group/claude-chain"),
+    ("api_key", "LLM_API_KEY", "API Key（LLM_API_KEY）", "写入本地 .env，不进入版本库"),
+    ("input_price", "LLM_INPUT_PRICE_PER_1M", "输入单价 $/1M（LLM_INPUT_PRICE_PER_1M）", "成本估算用；本地网关可填 0"),
+    ("output_price", "LLM_OUTPUT_PRICE_PER_1M", "输出单价 $/1M（LLM_OUTPUT_PRICE_PER_1M）", "成本估算用；本地网关可填 0"),
+    ("timeout_s", "LLM_TIMEOUT_SECONDS", "请求超时秒数（LLM_TIMEOUT_SECONDS）", "默认 30"),
+)
+SETTINGS_ORDER: tuple[str, ...] = tuple(name for name, *_ in SETTINGS_FIELDS)
+SETTINGS_FIELD_IDS: dict[str, str] = {name: f"settings.{name}" for name in SETTINGS_ORDER}
+
+
+class SettingsForm:
+    """Editable draft of the settings tab; pure state, no I/O."""
+
+    def __init__(self, values: Mapping[str, str] | None = None) -> None:
+        defaults = {name: "" for name in SETTINGS_ORDER}
+        defaults.update({"input_price": "0", "output_price": "0", "timeout_s": "30"})
+        if values:
+            for name in SETTINGS_ORDER:
+                if name in values and values[name] is not None:
+                    defaults[name] = str(values[name])
+        self.values = defaults
+        self.cursors = {name: len(defaults[name]) for name in SETTINGS_ORDER}
+        self.focus = SETTINGS_ORDER[0]
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> SettingsForm:
+        def num(value: Any, default: str) -> str:
+            try:
+                return f"{float(value):g}"
+            except (TypeError, ValueError):
+                return default
+
+        return cls(
+            {
+                "base_url": settings.base_url,
+                "model": settings.model,
+                "api_key": settings.api_key,
+                "input_price": num(settings.input_price_per_1m, "0"),
+                "output_price": num(settings.output_price_per_1m, "0"),
+                "timeout_s": num(settings.timeout_s, "30"),
+            }
+        )
+
+    def focus_id(self) -> str:
+        return SETTINGS_FIELD_IDS[self.focus]
+
+    def focus_from_id(self, node_id: str | None) -> bool:
+        for name in SETTINGS_ORDER:
+            if node_id == SETTINGS_FIELD_IDS[name]:
+                self.focus = name
+                return True
+        return False
+
+    def cycle(self, step: int = 1) -> str:
+        index = SETTINGS_ORDER.index(self.focus)
+        self.focus = SETTINGS_ORDER[(index + step) % len(SETTINGS_ORDER)]
+        return self.focus
+
+    def handle_key(self, key: Any) -> bool:
+        value, cursor = apply_edit_key(
+            self.values[self.focus], self.cursors[self.focus], key
+        )
+        changed = value != self.values[self.focus] or cursor != self.cursors[self.focus]
+        self.values[self.focus] = value
+        self.cursors[self.focus] = cursor
+        return changed
+
+    def validate(self) -> tuple[dict[str, str] | None, str | None]:
+        clean = {name: self.values[name].strip() for name in SETTINGS_ORDER}
+        base_url = clean["base_url"]
+        parsed = urlparse(base_url)
+        if not base_url:
+            return None, "本地路由地址不能为空"
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return None, "本地路由地址需以 http:// 或 https:// 开头"
+        if not clean["model"]:
+            return None, "模型 / 路由组不能为空"
+        if not clean["api_key"]:
+            return None, "API Key 不能为空"
+        numbers: dict[str, float] = {}
+        for name, label in (
+            ("input_price", "输入单价"),
+            ("output_price", "输出单价"),
+            ("timeout_s", "请求超时"),
+        ):
+            try:
+                value = float(clean[name])
+            except ValueError:
+                return None, f"{label}必须是数字"
+            if not math.isfinite(value):
+                return None, f"{label}必须是有限数字"
+            if name == "timeout_s":
+                if value <= 0:
+                    return None, "请求超时必须大于 0"
+            elif value < 0:
+                return None, f"{label}不能为负数"
+            numbers[name] = value
+        updates = {
+            "LLM_BASE_URL": base_url,
+            "LLM_MODEL": clean["model"],
+            "LLM_API_KEY": clean["api_key"],
+            "LLM_INPUT_PRICE_PER_1M": f"{numbers['input_price']:g}",
+            "LLM_OUTPUT_PRICE_PER_1M": f"{numbers['output_price']:g}",
+            "LLM_TIMEOUT_SECONDS": f"{numbers['timeout_s']:g}",
+        }
+        return updates, None
+
+    def apply_updates(self, updates: Mapping[str, str]) -> None:
+        """Normalize the draft to validated values after a save."""
+        for name, env, _label, _hint in SETTINGS_FIELDS:
+            if env in updates:
+                self.values[name] = updates[env]
+                self.cursors[name] = len(updates[env])
 
 # (label, summary path relative to real_datasheet_qa/) in experiment order.
 HISTORY: tuple[tuple[str, str], ...] = (
@@ -242,6 +361,9 @@ class Console:
         runner: Runner | None = None,
         snippets: dict[str, str] | None = None,
         k: int = DEFAULT_K,
+        settings: Mapping[str, str] | None = None,
+        save_settings: Callable[[dict[str, str]], str | None] | None = None,
+        test_connection: Callable[[dict[str, str]], str] | None = None,
     ) -> None:
         self.overview = overview
         self.examples = examples
@@ -249,6 +371,13 @@ class Console:
         self.runner = runner
         self.snippets = snippets or {}
         self.k = k
+        self.form = SettingsForm(settings)
+        self.save_settings = save_settings
+        self.test_connection = test_connection
+        self.key_revealed = False
+        self.settings_message: str | None = None
+        self.settings_error = False
+        self.testing = False
         self.tab = "ask"
         self.draft = ""
         self.cursor = 0
@@ -259,17 +388,58 @@ class Console:
         self.elapsed_ms: int | None = None
         self.quit_requested = False
         self._started = 0.0
+        self._dirty = False
         self._queue: queue.Queue[tuple[str, dict[str, Any] | None, str | None]] = queue.Queue()
         self._thread: threading.Thread | None = None
+        self._test_queue: queue.Queue[tuple[str, str]] = queue.Queue()
+        self._test_thread: threading.Thread | None = None
 
     # ----- actions -----
+
+    def _touch(self) -> None:
+        self._dirty = True
+
+    def take_dirty(self) -> bool:
+        """True once after a callback changed state outside the key path."""
+        was = self._dirty
+        self._dirty = False
+        return was
 
     def request_quit(self) -> None:
         self.quit_requested = True
 
     def switch_tab(self, tab: str) -> None:
-        if tab in ("ask", "eval"):
+        if tab in ("ask", "eval", "settings"):
             self.tab = tab
+            self._touch()
+
+    def focus_id(self) -> str | None:
+        if self.tab == "ask":
+            return "ask.input"
+        if self.tab == "settings":
+            return self.form.focus_id()
+        return None
+
+    def handle_focus(self, node_id: str | None) -> None:
+        if self.tab == "settings" and node_id:
+            self.form.focus_from_id(node_id)
+
+    def toggle_reveal(self) -> None:
+        self.key_revealed = not self.key_revealed
+        self._touch()
+
+    def handle_action(self, event: Any) -> bool:
+        """Handle raw ActionEvents not consumed by a node callback."""
+        node_id = getattr(event, "id", None)
+        act = getattr(event, "act", None)
+        if self.tab == "settings" and node_id == SETTINGS_FIELD_IDS["api_key"] and act in (
+            "reveal",
+            "toggle",
+            "click",
+        ):
+            self.toggle_reveal()
+            return True
+        return False
 
     def clear(self) -> None:
         self.draft, self.cursor = "", 0
@@ -304,17 +474,77 @@ class Console:
 
     def poll_worker(self) -> bool:
         """Apply a finished worker result if one is waiting; True when state changed."""
+        changed = False
         try:
             kind, result, error = self._queue.get_nowait()
         except queue.Empty:
-            return False
-        self.loading = False
-        self.elapsed_ms = int((time.perf_counter() - self._started) * 1000)
-        if kind == "ok":
-            self.result = result
+            pass
         else:
-            self.error = error
-        return True
+            self.loading = False
+            self.elapsed_ms = int((time.perf_counter() - self._started) * 1000)
+            if kind == "ok":
+                self.result = result
+            else:
+                self.error = error
+            changed = True
+        try:
+            kind, message = self._test_queue.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            self.testing = False
+            self.settings_error = kind != "ok"
+            self.settings_message = message if kind == "ok" else f"测试失败：{message}"
+            changed = True
+        return changed
+
+    # ----- settings tab actions -----
+
+    def save_form(self) -> None:
+        updates, error = self.form.validate()
+        if error is None and self.save_settings is None:
+            error = "当前会话没有可用的配置存储"
+        if error is None and updates is not None and self.save_settings is not None:
+            try:
+                error = self.save_settings(updates)
+            except Exception as exc:  # noqa: BLE001 - shown on the settings tab
+                error = str(exc) or exc.__class__.__name__
+        if error:
+            self.settings_error = True
+            self.settings_message = f"保存失败：{error}"
+        elif updates is not None:
+            self.form.apply_updates(updates)
+            self.settings_error = False
+            self.settings_message = "已保存到 .env 并应用；下一次提问立即生效。"
+        self._touch()
+
+    def test_form(self) -> None:
+        updates, error = self.form.validate()
+        if error is None and self.test_connection is None:
+            error = "当前会话没有可用的连接测试"
+        if error or updates is None:
+            self.settings_error = True
+            self.settings_message = error or "配置无效"
+            self._touch()
+            return
+        if self.testing:
+            return
+        self.testing = True
+        self.settings_error = False
+        self.settings_message = "正在测试连接…"
+        self._touch()
+        tester = self.test_connection
+        assert tester is not None
+
+        def work() -> None:
+            try:
+                message = tester(updates)
+                self._test_queue.put(("ok", str(message)))
+            except Exception as exc:  # noqa: BLE001 - shown on the settings tab
+                self._test_queue.put(("error", str(exc) or exc.__class__.__name__))
+
+        self._test_thread = threading.Thread(target=work, daemon=True)
+        self._test_thread.start()
 
     def loading_seconds(self) -> int:
         """Whole seconds waited by the in-flight question (0 when not loading)."""
@@ -344,16 +574,32 @@ class Console:
         """Handle one key press; returns True when the app should quit."""
         name = getattr(key, "name", "")
         ctrl = bool(getattr(key, "ctrl", False))
+        shift = bool(getattr(key, "shift", False))
         if ctrl and name in ("c", "d"):
             return True
+        if self.tab == "settings":
+            if name == "escape":
+                self.switch_tab("ask")
+            elif name in ("tab", "backtab"):
+                self.form.cycle(-1 if name == "backtab" or shift else 1)
+                self._touch()
+            elif name == "enter":
+                self.save_form()
+            elif self.form.handle_key(key):
+                self._touch()
+            return False
         if name in ("tab", "backtab"):
-            self.switch_tab("eval" if self.tab == "ask" else "ask")
+            order = ("ask", "eval", "settings")
+            step = -1 if name == "backtab" or shift else 1
+            self.switch_tab(order[(order.index(self.tab) + step) % len(order)])
             return False
         if self.tab == "eval":
             if name in ("escape", "q", "1"):
                 self.switch_tab("ask")
             elif name == "2":
                 self.switch_tab("eval")
+            elif name == "3":
+                self.switch_tab("settings")
             return False
         if name == "enter":
             self.submit(self.draft)
@@ -378,8 +624,10 @@ class Console:
         children = [self._head(), self._stats(), self._tabs()]
         if self.tab == "ask":
             children.extend(self._ask_nodes())
-        else:
+        elif self.tab == "eval":
             children.extend(self._eval_nodes())
+        else:
+            children.extend(self._settings_nodes())
         return {
             "main": [ui.scroll(*children, gap="sm", key="main.scroll", grow=1, basis=0)],
             "dock": [self._legend()],
@@ -398,7 +646,7 @@ class Console:
     def _head(self) -> Any:
         current = self.overview.current
         model = current.model.split("/")[-1] if current and current.model else "—"
-        meta = f"  N1 真实数据手册问答 · 默认流程 H2+H3+H5+H6 · 模型 {model}"
+        meta = f"  N1 真实数据手册问答 · 默认流程 H2+H3+H5+H6 · 评测模型 {model}"
         return ui.row(
             ui.text([ui.span("Datasheet QA", "title"), ui.span(meta, "muted")], key="head.title"),
             ui.row(
@@ -458,7 +706,11 @@ class Console:
 
     def _tabs(self) -> Any:
         return ui.tabs(
-            [{"id": "ask", "label": "问答"}, {"id": "eval", "label": "评测概览"}],
+            [
+                {"id": "ask", "label": "问答"},
+                {"id": "eval", "label": "评测概览"},
+                {"id": "settings", "label": "配置"},
+            ],
             active=self.tab,
             key="nav",
             on_select=lambda ev: self.switch_tab(getattr(ev, "item", None) or "ask"),
@@ -900,9 +1152,106 @@ class Console:
             )
         return ui.table(cols, rows, empty="没有历史摘要", key="eval.history")
 
+    def _settings_nodes(self) -> list[Any]:
+        nodes: list[Any] = [
+            ui.text(
+                [
+                    ui.span("模型与本地路由配置", "muted"),
+                    ui.span("  保存后写入仓库根目录 .env，下一次提问立即生效", "muted"),
+                ],
+                key="settings.head",
+            )
+        ]
+        for name, env, label, hint in SETTINGS_FIELDS:
+            fid = SETTINGS_FIELD_IDS[name]
+            value = self.form.values[name]
+            cursor = utf16_len(value[: self.form.cursors[name]])
+            if name == "api_key":
+                control = ui.row(
+                    ui.input(
+                        value,
+                        cursor=cursor,
+                        placeholder=hint,
+                        variant="field",
+                        icon="key",
+                        secret=True,
+                        reveal=self.key_revealed,
+                        key=fid,
+                        grow=1,
+                    ),
+                    ui.button(
+                        "隐藏" if self.key_revealed else "显示",
+                        icon="eye-off" if self.key_revealed else "eye",
+                        size="sm",
+                        variant="quiet",
+                        key="settings.reveal",
+                        on_click=lambda _: self.toggle_reveal(),
+                    ),
+                    gap="sm",
+                    align="center",
+                    key="settings.api_key.row",
+                    grow=1,
+                )
+            else:
+                icon = "link" if name == "base_url" else ("search" if name == "model" else None)
+                control = ui.input(
+                    value,
+                    cursor=cursor,
+                    placeholder=hint,
+                    variant="field",
+                    icon=icon,
+                    key=fid,
+                )
+            nodes.append(ui.field(control, label=label, hint=hint, key=f"settings.field.{name}"))
+        nodes.append(
+            ui.row(
+                ui.button(
+                    "保存并应用",
+                    icon="check",
+                    variant="primary",
+                    keys=["enter"],
+                    key="settings.save",
+                    on_click=lambda _: self.save_form(),
+                ),
+                ui.button(
+                    "测试连接",
+                    icon="plug",
+                    key="settings.test",
+                    disabled="正在测试…" if self.testing else None,
+                    on_click=lambda _: self.test_form(),
+                ),
+                gap="sm",
+                align="center",
+                key="settings.actions",
+            )
+        )
+        if self.settings_message:
+            prefix = "✗ " if self.settings_error else "✓ "
+            nodes.append(
+                ui.text(
+                    [ui.span(prefix + self.settings_message, "muted")],
+                    key="settings.message",
+                )
+            )
+        nodes.append(
+            ui.text(
+                [
+                    ui.span(
+                        "本地 Magpie 示例：LLM_BASE_URL=http://127.0.0.1:3424/v1、"
+                        "LLM_MODEL=group/claude-chain；「测试连接」只请求 GET /models，不产生生成费用。",
+                        "muted",
+                    )
+                ],
+                key="settings.note",
+            )
+        )
+        return nodes
+
     def _legend(self) -> Any:
         if self.tab == "ask":
             pairs = [("enter", "提交"), ("tab", "切换视图"), ("esc", "清空 / 退出")]
+        elif self.tab == "settings":
+            pairs = [("tab", "切换字段"), ("enter", "保存并应用"), ("esc", "返回问答")]
         else:
             pairs = [("tab", "切换视图"), ("esc", "返回问答")]
         spans: list[Any] = []
@@ -946,48 +1295,114 @@ def enable_utf8_console() -> Callable[[], None]:
     return restore
 
 
+def probe_gateway(
+    updates: Mapping[str, str],
+    *,
+    timeout: float = 5.0,
+    transport: Any = None,
+) -> str:
+    """Check an OpenAI-compatible gateway with GET /models; never returns the key."""
+    import httpx
+
+    base = str(updates.get("LLM_BASE_URL", "")).strip().rstrip("/")
+    key = str(updates.get("LLM_API_KEY", "")).strip()
+    model = str(updates.get("LLM_MODEL", "")).strip()
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    try:
+        with httpx.Client(timeout=timeout, transport=transport) as client:
+            response = client.get(f"{base}/models", headers=headers)
+    except httpx.TimeoutException:
+        return "连接失败：请求超时"
+    except httpx.HTTPError as exc:
+        return f"连接失败：{exc.__class__.__name__}: {str(exc)[:160]}"
+    if response.status_code != 200:
+        return f"连接失败：HTTP {response.status_code}"
+    try:
+        payload = response.json()
+    except ValueError:
+        return "连接失败：HTTP 200 但响应不是 JSON"
+    models = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(models, list):
+        return "连接失败：HTTP 200 但响应不是 OpenAI /models 格式"
+    ids = [item.get("id") for item in models if isinstance(item, dict) and isinstance(item.get("id"), str)]
+    if model in ids:
+        return f"连接成功：HTTP 200，{len(ids)} 个模型，已包含 {model}"
+    return f"连接成功：HTTP 200，{len(ids)} 个模型；未找到 {model}，请核对模型/路由组"
+
+
 def build_console(args: argparse.Namespace, *, runner: Runner | None = None) -> Console:
     """Build the console with the real retriever/client (or an injected runner)."""
     overview = load_overview()
     examples = load_examples()
     retriever: DatasheetRetriever | None = None
-    client: LLMClient | None = None
     snippets: dict[str, str] = {}
-    init_error: str | None = None
+    settings_values: dict[str, str] | None = None
+    save_settings: Callable[[dict[str, str]], str | None] | None = None
+    test_connection: Callable[[dict[str, str]], str] | None = None
     if runner is None:
+        index_error: str | None = None
+        config_error: str | None = None
         try:
             retriever = DatasheetRetriever(args.index)
-            snippets = {str(chunk.get("chunk_id")): str(chunk.get("text") or "") for chunk in retriever.chunks}
+            snippets = {
+                str(chunk.get("chunk_id")): str(chunk.get("text") or "")
+                for chunk in retriever.chunks
+            }
         except Exception as exc:  # noqa: BLE001 - surfaced in the error card
-            init_error = f"索引不可用：{exc}"
+            index_error = f"索引不可用：{exc}"
+        settings = None
         try:
             settings = load_settings()
             retries = getattr(args, "max_retries", 2)
             if retries is not None and max(0, int(retries)) != settings.max_retries:
                 settings = replace(settings, max_retries=max(0, int(retries)))
-            client = LLMClient(settings)
-        except Exception as exc:  # noqa: BLE001 - surfaced in the error card
-            init_error = init_error or f"模型配置不可用：{exc}"
-        if retriever is None or client is None:
-            message = init_error or "索引或模型客户端未就绪"
+            settings_values = SettingsForm.from_settings(settings).values
+        except Exception as exc:  # noqa: BLE001 - surfaced in the error card / settings tab
+            config_error = f"模型配置不可用：{exc}"
+        holder: dict[str, Any] = {
+            "client": LLMClient(settings) if settings is not None else None,
+        }
 
-            def real_runner(_question: str) -> dict[str, Any]:
-                raise RuntimeError(message)
+        def real_runner(question: str) -> dict[str, Any]:
+            if retriever is None:
+                raise RuntimeError(index_error or "索引不可用")
+            if holder["client"] is None:
+                raise RuntimeError(config_error or "模型配置不可用")
+            return answer_question(
+                question,
+                retriever,
+                holder["client"],
+                k=args.k,
+                model=args.model,
+                max_tokens=args.max_tokens,
+            )
 
-        else:
+        def save_settings(updates: dict[str, str]) -> str | None:
+            try:
+                update_env_file(updates)
+                reloaded = load_settings(override=True)
+                retries = getattr(args, "max_retries", 2)
+                if retries is not None and max(0, int(retries)) != reloaded.max_retries:
+                    reloaded = replace(reloaded, max_retries=max(0, int(retries)))
+                holder["client"] = LLMClient(reloaded)
+                return None
+            except Exception as exc:  # noqa: BLE001 - shown on the settings tab
+                return str(exc) or exc.__class__.__name__
 
-            def real_runner(question: str) -> dict[str, Any]:
-                return answer_question(
-                    question,
-                    retriever,
-                    client,
-                    k=args.k,
-                    model=args.model,
-                    max_tokens=args.max_tokens,
-                )
+        def test_connection(updates: dict[str, str]) -> str:
+            return probe_gateway(updates)
 
         runner = real_runner
-    return Console(overview, examples, runner=runner, snippets=snippets, k=args.k)
+    return Console(
+        overview,
+        examples,
+        runner=runner,
+        snippets=snippets,
+        k=args.k,
+        settings=settings_values,
+        save_settings=save_settings,
+        test_connection=test_connection,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1037,7 +1452,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     try:
         with session, session.open(mode="screen", title="Datasheet QA", font="sans") as surface:
             surface.render(console.view())
-            surface.focus("ask.input")
+            surface.focus(console.focus_id())
             dirty = False
             next_tick = 0.0
             while True:
@@ -1047,9 +1462,18 @@ def main(argv: Iterable[str] | None = None) -> int:
                         if console.handle_key(item):
                             break
                         dirty = True
-                    elif isinstance(item, FocusEvent) and console.tab == "ask":
-                        surface.focus("ask.input")
+                    elif isinstance(item, FocusEvent):
+                        console.handle_focus(getattr(item, "id", None))
+                        surface.focus(console.focus_id())
+                    elif (
+                        ActionEvent is not None
+                        and isinstance(item, ActionEvent)
+                        and console.handle_action(item)
+                    ):
+                        dirty = True
                 if console.poll_worker():
+                    dirty = True
+                if console.take_dirty():
                     dirty = True
                 if console.loading and time.monotonic() >= next_tick:
                     dirty = True
@@ -1058,7 +1482,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                     break
                 if dirty:
                     surface.render(console.view())
-                    surface.focus("ask.input" if console.tab == "ask" else None)
+                    surface.focus(console.focus_id())
                     dirty = False
     finally:
         restore_console()

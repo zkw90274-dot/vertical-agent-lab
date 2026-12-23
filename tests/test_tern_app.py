@@ -188,6 +188,12 @@ def test_handle_key_editing_tabs_and_quit():
     assert console.handle_key(key("tab")) is False
     assert console.tab == "eval"
     assert console.handle_key(key("tab")) is False
+    assert console.tab == "settings"
+    assert console.handle_key(key("tab")) is False
+    assert console.form.focus == "model"
+    assert console.handle_key(key("backtab")) is False
+    assert console.form.focus == "base_url"
+    assert console.handle_key(key("escape")) is False
     assert console.tab == "ask"
     assert console.handle_key(key("escape")) is False
     assert console.draft == "" and console.cursor == 0
@@ -441,3 +447,188 @@ def test_enable_utf8_console_returns_restore():
     restore = tern_app.enable_utf8_console()
     assert callable(restore)
     restore()
+
+
+# ---------------------------------------------------------------------------
+# Settings tab
+# ---------------------------------------------------------------------------
+
+
+def settings_values(**overrides) -> dict[str, str]:
+    values = {
+        "base_url": "http://127.0.0.1:3424/v1",
+        "model": "group/claude-chain",
+        "api_key": "test-key",
+        "input_price": "0",
+        "output_price": "0",
+        "timeout_s": "30",
+    }
+    values.update(overrides)
+    return values
+
+
+def test_settings_form_validation():
+    form = tern_app.SettingsForm(settings_values())
+    updates, error = form.validate()
+    assert error is None and updates is not None
+    assert updates["LLM_MODEL"] == "group/claude-chain"
+    assert updates["LLM_TIMEOUT_SECONDS"] == "30"
+
+    assert tern_app.SettingsForm(settings_values(base_url="gateway:3424")).validate()[1]
+    assert tern_app.SettingsForm(settings_values(model="")).validate()[1]
+    assert tern_app.SettingsForm(settings_values(api_key="  ")).validate()[1]
+    assert tern_app.SettingsForm(settings_values(input_price="abc")).validate()[1]
+    assert tern_app.SettingsForm(settings_values(output_price="-1")).validate()[1]
+    assert tern_app.SettingsForm(settings_values(timeout_s="0")).validate()[1]
+    assert tern_app.SettingsForm(settings_values(input_price="nan")).validate()[1]
+
+
+def test_settings_form_key_editing_and_focus():
+    form = tern_app.SettingsForm(settings_values())
+    assert form.focus == "base_url"
+    assert form.focus_from_id("settings.api_key") is True
+    assert form.focus == "api_key"
+    assert form.focus_from_id("ask.input") is False
+    form.values["api_key"] = "abc"
+    form.cursors["api_key"] = 3
+    assert form.handle_key(key("x", "x")) is True
+    assert form.values["api_key"] == "abcx" and form.cursors["api_key"] == 4
+    assert form.handle_key(key("backspace")) is True
+    assert form.values["api_key"] == "abc"
+    assert form.cycle(1) == "input_price"
+    assert form.cycle(-1) == "api_key"
+    assert form.cycle(1) == "input_price" and form.cycle(1) == "output_price"
+    assert form.cycle(1) == "timeout_s" and form.cycle(1) == "base_url"
+
+
+def test_settings_save_applies_updates():
+    saved: dict[str, str] = {}
+
+    def saver(updates: dict[str, str]) -> str | None:
+        saved.update(updates)
+        return None
+
+    console = tern_app.Console(
+        tern_app.load_overview(),
+        tern_app.load_examples(),
+        runner=lambda _q: sample_result(),
+        settings=settings_values(),
+        save_settings=saver,
+    )
+    console.switch_tab("settings")
+    assert console.focus_id() == "settings.base_url"
+    console.handle_focus("settings.model")
+    assert console.focus_id() == "settings.model"
+    assert console.handle_key(key("tab")) is False
+    assert console.form.focus == "api_key"
+    # Edit base_url indirectly: return to it and append ""
+    console.handle_focus("settings.base_url")
+    console.handle_key(key("end"))
+    console.handle_key(key("x", "x"))
+    assert console.handle_key(key("enter")) is False
+    assert saved["LLM_BASE_URL"] == "http://127.0.0.1:3424/v1x"
+    assert console.settings_error is False
+    assert "已保存" in (console.settings_message or "")
+    assert console.take_dirty() is True
+    assert console.take_dirty() is False
+
+    console.form.values["base_url"] = "not a url"
+    console.save_form()
+    assert console.settings_error is True
+    assert "保存失败" in (console.settings_message or "")
+
+
+def test_settings_test_connection_worker():
+    calls: list[dict[str, str]] = []
+
+    def tester(updates: dict[str, str]) -> str:
+        calls.append(updates)
+        return "连接成功：HTTP 200，1 个模型，已包含 group/claude-chain"
+
+    console = tern_app.Console(
+        tern_app.load_overview(),
+        tern_app.load_examples(),
+        settings=settings_values(),
+        test_connection=tester,
+    )
+    console.switch_tab("settings")
+    console.test_form()
+    assert console.testing is True
+    assert console._test_thread is not None
+    console._test_thread.join(timeout=5)
+    assert console.poll_worker() is True
+    assert console.testing is False
+    assert console.settings_error is False
+    assert "连接成功" in (console.settings_message or "")
+    assert calls and calls[0]["LLM_MODEL"] == "group/claude-chain"
+
+    def failing(_updates: dict[str, str]) -> str:
+        raise RuntimeError("boom")
+
+    console.test_connection = failing
+    console.test_form()
+    console._test_thread.join(timeout=5)
+    assert console.poll_worker() is True
+    assert console.settings_error is True
+    assert "测试失败" in (console.settings_message or "")
+
+
+def test_settings_view_and_reconcile():
+    from tern_sdk import reconcile
+
+    console = tern_app.Console(
+        tern_app.load_overview(),
+        tern_app.load_examples(),
+        settings=settings_values(),
+    )
+    console.switch_tab("settings")
+    view = console.view()
+    text = view_json(view["main"])
+    assert "本地路由地址" in text
+    assert "group/claude-chain" in text
+    assert '"secret": true' in text
+    assert "测试连接" in text
+    assert "切换字段" in view_json(view["dock"])
+    assert reconcile.reconcile(None, view, "s1")
+    console.toggle_reveal()
+    console.key_revealed = False
+    assert console.handle_action(SimpleNamespace(id="settings.api_key", act="reveal")) is True
+    assert console.key_revealed is True
+    assert console.handle_action(SimpleNamespace(id="ask.input", act="reveal")) is False
+
+
+def test_probe_gateway_with_mock_transport():
+    import httpx
+
+    seen: dict[str, str] = {}
+
+    def ok(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization", "")
+        return httpx.Response(200, json={"data": [{"id": "group/claude-chain"}]})
+
+    updates = settings_values()
+    env_updates, error = tern_app.SettingsForm(updates).validate()
+    assert error is None and env_updates is not None
+    message = tern_app.probe_gateway(env_updates, transport=httpx.MockTransport(ok))
+    assert "连接成功" in message and "group/claude-chain" in message
+    assert seen["url"] == "http://127.0.0.1:3424/v1/models"
+    assert seen["auth"] == "Bearer test-key"
+
+    missing = tern_app.probe_gateway(
+        {**env_updates, "LLM_MODEL": "missing"},
+        transport=httpx.MockTransport(ok),
+    )
+    assert "未找到 missing" in missing
+
+    unauthorized = tern_app.probe_gateway(
+        env_updates,
+        transport=httpx.MockTransport(lambda _request: httpx.Response(401, text="no")),
+    )
+    assert "HTTP 401" in unauthorized
+
+    def fail(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    failed = tern_app.probe_gateway(env_updates, transport=httpx.MockTransport(fail))
+    assert "连接失败" in failed
