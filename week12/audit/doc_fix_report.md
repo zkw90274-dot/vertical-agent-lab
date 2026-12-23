@@ -165,7 +165,7 @@ python week12/preflight.py
   "passed": 8,
   "failed": 0
 }
-Report: D:\Project\agent\cc\vertical-agent-lab-template\week12\preflight.md
+Report: <REPO>\week12\preflight.md
 ```
 
 生成报告中的关键行：

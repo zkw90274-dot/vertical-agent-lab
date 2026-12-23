@@ -311,7 +311,7 @@ KB-115  cause: Crystal does not oscillate (load caps missing or wrong)
 ### 4.1 方法（可复现）
 
 - **用例**：`week08/hard_cases.jsonl` 的 hard10 行，只把 `log_file` 指向临时目录（control 或 fix_a），其余字段不变。
-- **临时目录**：系统临时目录 `C:\Users\wwwzk\AppData\Local\Temp\hard10_forensics_echdh246`；未改 `week07/logs/`。脚本 `run_hard10_probe.py` 在临时目录，运行完已删除。
+- **临时目录**：系统临时目录 `<TEMP>\hard10_forensics_echdh246`；未改 `week07/logs/`。脚本 `run_hard10_probe.py` 在临时目录，运行完已删除。
 - **全局覆盖**：先 `import week07.diagnose as d`，确认 `DiagnosticAgent.__init__` 在构造时读取模块全局 `DEFAULT_LOG_DIR`（`week07/diagnose.py:237`），再 `d.DEFAULT_LOG_DIR = Path(tmpdir)`。
 - **配置**：`week08.experiment.CONFIGS` 的 baseline / improved 两个 system prompt；`max_tokens=DIAGNOSIS_MAX_TOKENS`（4096）；`max_steps=8`；`temperature=0.0`（`week07/diagnose.py:440` 的 `chat()` 调用固定值）。
 - **k=3**：每个条件 × 每个配置 3 次，共 2 条件 × 2 配置 × 3 = **12 次诊断调用**（正好用满上限）。

@@ -328,16 +328,16 @@ P5 hard17: improved t1 -> (True,True,ok)
 临时脚本（在系统临时目录，不在仓库内）：
 
 ```
-C:/Users/wwwzk/AppData/Local/Temp/grading_audit/audit_check.py
+<TEMP>/grading_audit/audit_check.py
 ```
 
 运行方式（`python -I`，仓库路径作为参数传入）：
 
 ```bash
-python -I "C:/Users/wwwzk/AppData/Local/Temp/grading_audit/audit_check.py" \
-  "D:/Project/agent/cc/vertical-agent-lab-template" \
-  "D:/Project/agent/cc/vertical-agent-lab-template/week08/hard/trials.csv" \
-  "D:/Project/agent/cc/vertical-agent-lab-template/week08/hard_cases.jsonl"
+python -I "<TEMP>/grading_audit/audit_check.py" \
+  "<REPO>" \
+  "<REPO>/week08/hard/trials.csv" \
+  "<REPO>/week08/hard_cases.jsonl"
 ```
 
 脚本只做：

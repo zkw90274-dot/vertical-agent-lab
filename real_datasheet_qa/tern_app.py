@@ -58,15 +58,70 @@ DEFAULT_MAX_TOKENS = 4096
 
 # Settings tab fields: (form name, env var, label, hint), in display order.
 SETTINGS_FIELDS: tuple[tuple[str, str, str, str], ...] = (
-    ("base_url", "LLM_BASE_URL", "本地路由地址（LLM_BASE_URL）", "例如 http://127.0.0.1:3424/v1"),
-    ("model", "LLM_MODEL", "模型 / 路由组（LLM_MODEL）", "本地 Magpie 路由组示例：group/claude-chain"),
-    ("api_key", "LLM_API_KEY", "API Key（LLM_API_KEY）", "写入本地 .env，不进入版本库"),
-    ("input_price", "LLM_INPUT_PRICE_PER_1M", "输入单价 $/1M（LLM_INPUT_PRICE_PER_1M）", "成本估算用；本地网关可填 0"),
-    ("output_price", "LLM_OUTPUT_PRICE_PER_1M", "输出单价 $/1M（LLM_OUTPUT_PRICE_PER_1M）", "成本估算用；本地网关可填 0"),
-    ("timeout_s", "LLM_TIMEOUT_SECONDS", "请求超时秒数（LLM_TIMEOUT_SECONDS）", "默认 30"),
+    ("base_url", "LLM_BASE_URL", "本地路由地址", "OpenAI 兼容地址；例如 http://127.0.0.1:3424/v1"),
+    ("model", "LLM_MODEL", "模型 / 路由组", "本地 Magpie 路由组示例：group/claude-chain"),
+    ("api_key", "LLM_API_KEY", "API Key", "写入本地 .env，不进入版本库"),
+    ("timeout_s", "LLM_TIMEOUT_SECONDS", "请求超时（秒）", "默认 30；本地长上下文可适当加大"),
+    ("input_price", "LLM_INPUT_PRICE_PER_1M", "输入单价（$/1M）", "成本估算用；本地网关可填 0"),
+    ("output_price", "LLM_OUTPUT_PRICE_PER_1M", "输出单价（$/1M）", "成本估算用；本地网关可填 0"),
 )
+SETTINGS_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("模型连接", "plug", ("base_url", "model", "api_key", "timeout_s")),
+    ("成本估算（可选）", "info", ("input_price", "output_price")),
+)
+SETTINGS_FIELD_META: dict[str, tuple[str, str, str]] = {
+    name: (env, label, hint) for name, env, label, hint in SETTINGS_FIELDS
+}
 SETTINGS_ORDER: tuple[str, ...] = tuple(name for name, *_ in SETTINGS_FIELDS)
 SETTINGS_FIELD_IDS: dict[str, str] = {name: f"settings.{name}" for name in SETTINGS_ORDER}
+
+EXAMPLE_TYPE_LABELS: dict[str, str] = {
+    "simple": "单跳",
+    "multi_hop": "多跳",
+    "table_timing": "表格 / 时序",
+    "unanswerable": "不可答",
+}
+
+# Scoped surface stylesheet: only Tern tokens, no hex, no font-stack overrides.
+DESK_CSS = """
+[data-role="ask-col"], [data-role="eval-col"], [data-role="settings-col"] {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+[data-role="ask-col"] { max-width: 720px; }
+[data-role="eval-col"] { max-width: 1040px; }
+[data-role="settings-col"] { max-width: 840px; }
+[data-role="ask-stage"] { padding-top: clamp(20px, 6vh, 56px); }
+[data-role="hero-title"] { font-size: 25px; line-height: 1.25; font-weight: 600; }
+[data-role="hero-sub"] { font-size: 13px; margin-top: 2px; margin-bottom: 14px; }
+[data-role="examples-cap"] { font-size: 12px; margin-top: 16px; margin-bottom: 2px; }
+[data-role="question-quote"] {
+  border-left-width: 2px;
+  border-left-style: solid;
+  border-left-color: var(--l2);
+  padding-left: 12px;
+  margin-bottom: 2px;
+}
+[data-role="question-who"] { font-size: 11px; }
+[data-role="question-text"] { font-size: 14px; line-height: 1.5; }
+[data-role="answer-body"] { max-width: 66ch; }
+[data-role="citations"] { max-width: 66ch; }
+[data-role="citation-row"] {
+  padding-top: 9px;
+  padding-right: 12px;
+  padding-bottom: 10px;
+  padding-left: 12px;
+  background: var(--fill-1);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--l1);
+  border-radius: 10px;
+}
+[data-role="citation-quote-text"] { font-size: 12.5px; line-height: 1.55; }
+.sf-field[data-variant="row"] .sf-field-ctl { width: 340px; }
+.sf-field[data-variant="row"] .sf-input { width: 340px; }
+"""
 
 
 class SettingsForm:
@@ -126,18 +181,20 @@ class SettingsForm:
         self.cursors[self.focus] = cursor
         return changed
 
-    def validate(self) -> tuple[dict[str, str] | None, str | None]:
+    def validate_fields(self) -> tuple[dict[str, str] | None, dict[str, str]]:
+        """Validate every field; return env updates and a field->message map."""
         clean = {name: self.values[name].strip() for name in SETTINGS_ORDER}
+        errors: dict[str, str] = {}
         base_url = clean["base_url"]
         parsed = urlparse(base_url)
         if not base_url:
-            return None, "本地路由地址不能为空"
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            return None, "本地路由地址需以 http:// 或 https:// 开头"
+            errors["base_url"] = "本地路由地址不能为空"
+        elif parsed.scheme not in ("http", "https") or not parsed.netloc:
+            errors["base_url"] = "本地路由地址需以 http:// 或 https:// 开头"
         if not clean["model"]:
-            return None, "模型 / 路由组不能为空"
+            errors["model"] = "模型 / 路由组不能为空"
         if not clean["api_key"]:
-            return None, "API Key 不能为空"
+            errors["api_key"] = "API Key 不能为空"
         numbers: dict[str, float] = {}
         for name, label in (
             ("input_price", "输入单价"),
@@ -147,15 +204,18 @@ class SettingsForm:
             try:
                 value = float(clean[name])
             except ValueError:
-                return None, f"{label}必须是数字"
+                errors[name] = f"{label}必须是数字"
+                continue
             if not math.isfinite(value):
-                return None, f"{label}必须是有限数字"
-            if name == "timeout_s":
-                if value <= 0:
-                    return None, "请求超时必须大于 0"
-            elif value < 0:
-                return None, f"{label}不能为负数"
-            numbers[name] = value
+                errors[name] = f"{label}必须是有限数字"
+            elif name == "timeout_s" and value <= 0:
+                errors[name] = "请求超时必须大于 0"
+            elif name != "timeout_s" and value < 0:
+                errors[name] = f"{label}不能为负数"
+            else:
+                numbers[name] = value
+        if errors:
+            return None, errors
         updates = {
             "LLM_BASE_URL": base_url,
             "LLM_MODEL": clean["model"],
@@ -164,7 +224,12 @@ class SettingsForm:
             "LLM_OUTPUT_PRICE_PER_1M": f"{numbers['output_price']:g}",
             "LLM_TIMEOUT_SECONDS": f"{numbers['timeout_s']:g}",
         }
-        return updates, None
+        return updates, {}
+
+    def validate(self) -> tuple[dict[str, str] | None, str | None]:
+        updates, errors = self.validate_fields()
+        first = next((name for name in SETTINGS_ORDER if name in errors), None)
+        return updates, errors.get(first) if first else None
 
     def apply_updates(self, updates: Mapping[str, str]) -> None:
         """Normalize the draft to validated values after a save."""
@@ -372,27 +437,42 @@ class Console:
         self.snippets = snippets or {}
         self.k = k
         self.form = SettingsForm(settings)
+        self.saved_settings = dict(self.form.values)
+        self.form_errors: dict[str, str] = {}
         self.save_settings = save_settings
         self.test_connection = test_connection
         self.key_revealed = False
-        self.settings_message: str | None = None
-        self.settings_error = False
+        self.save_message: str | None = None
+        self.save_error = False
+        self.test_message: str | None = None
+        self.test_error = False
         self.testing = False
         self.tab = "ask"
         self.draft = ""
         self.cursor = 0
+        self.example_filled = False
+        self.show_rejected = False
+        self.show_diagnostics = False
+        self.show_env = False
+        self.settings_leave_confirm = False
         self.loading = False
+        self.cancelled = False
         self.question: str | None = None
         self.result: dict[str, Any] | None = None
         self.error: str | None = None
         self.elapsed_ms: int | None = None
-        self.quit_requested = False
         self._started = 0.0
         self._dirty = False
-        self._queue: queue.Queue[tuple[str, dict[str, Any] | None, str | None]] = queue.Queue()
+        self._request_id = 0
+        self._queue: queue.Queue[tuple[int, str, dict[str, Any] | None, str | None]] = queue.Queue()
         self._thread: threading.Thread | None = None
         self._test_queue: queue.Queue[tuple[str, str]] = queue.Queue()
         self._test_thread: threading.Thread | None = None
+
+    @property
+    def settings_dirty(self) -> bool:
+        """True when the settings draft differs from the last saved values."""
+        return self.form.values != self.saved_settings
 
     # ----- actions -----
 
@@ -405,13 +485,38 @@ class Console:
         self._dirty = False
         return was
 
-    def request_quit(self) -> None:
-        self.quit_requested = True
-
     def switch_tab(self, tab: str) -> None:
         if tab in ("ask", "eval", "settings"):
             self.tab = tab
+            self.settings_leave_confirm = False
             self._touch()
+
+    def toggle_rejected(self) -> None:
+        self.show_rejected = not self.show_rejected
+        self._touch()
+
+    def toggle_diagnostics(self) -> None:
+        self.show_diagnostics = not self.show_diagnostics
+        self._touch()
+
+    def toggle_details(self) -> None:
+        """The `d` key: open both detail groups, or close both when any is open."""
+        open_now = self.show_rejected or self.show_diagnostics
+        self.show_rejected = not open_now
+        self.show_diagnostics = not open_now
+        self._touch()
+
+    def toggle_env(self) -> None:
+        self.show_env = not self.show_env
+        self._touch()
+
+    def dismiss_leave(self) -> None:
+        self.settings_leave_confirm = False
+        self._touch()
+
+    def leave_settings(self) -> None:
+        self.settings_leave_confirm = False
+        self.switch_tab("ask")
 
     def focus_id(self) -> str | None:
         if self.tab == "ask":
@@ -442,7 +547,10 @@ class Console:
         return False
 
     def clear(self) -> None:
-        self.draft, self.cursor = "", 0
+        if self.draft or self.cursor or self.example_filled:
+            self.draft, self.cursor = "", 0
+            self.example_filled = False
+            self._touch()
 
     def submit(self, question: str) -> None:
         question = question.strip()
@@ -450,58 +558,82 @@ class Console:
             return
         self.tab = "ask"
         self.draft, self.cursor = "", 0
+        self.example_filled = False
+        self.show_rejected = False
+        self.show_diagnostics = False
         self.loading = True
+        self.cancelled = False
         self.question = question
         self.result = None
         self.error = None
         self.elapsed_ms = None
         self._started = time.perf_counter()
-        self._thread = threading.Thread(target=self._work, args=(question,), daemon=True)
+        self._request_id += 1
+        request_id = self._request_id
+        self._thread = threading.Thread(target=self._work, args=(question, request_id), daemon=True)
         self._thread.start()
+        self._touch()
 
     def retry(self) -> None:
         if self.question and not self.loading:
             self.submit(self.question)
 
-    def _work(self, question: str) -> None:
+    def cancel(self) -> None:
+        """Stop waiting for the in-flight question; a late result is ignored."""
+        if not self.loading:
+            return
+        self.loading = False
+        self.cancelled = True
+        self._request_id += 1
+        self.result = None
+        self.error = None
+        self.elapsed_ms = None
+        self._touch()
+
+    def _work(self, question: str, request_id: int) -> None:
         try:
             if self.runner is None:
                 raise RuntimeError("未配置模型调用")
             result = self.runner(question)
-            self._queue.put(("ok", result, None))
+            self._queue.put((request_id, "ok", result, None))
         except Exception as exc:  # noqa: BLE001 - LLMError and anything else become an error card
-            self._queue.put(("error", None, str(exc) or exc.__class__.__name__))
+            self._queue.put((request_id, "error", None, str(exc) or exc.__class__.__name__))
 
     def poll_worker(self) -> bool:
         """Apply a finished worker result if one is waiting; True when state changed."""
         changed = False
         try:
-            kind, result, error = self._queue.get_nowait()
+            request_id, kind, result, error = self._queue.get_nowait()
         except queue.Empty:
             pass
         else:
-            self.loading = False
-            self.elapsed_ms = int((time.perf_counter() - self._started) * 1000)
-            if kind == "ok":
-                self.result = result
-            else:
-                self.error = error
-            changed = True
+            if request_id == self._request_id and self.loading:
+                self.loading = False
+                self.elapsed_ms = int((time.perf_counter() - self._started) * 1000)
+                if kind == "ok":
+                    self.result = result
+                else:
+                    self.error = error
+                changed = True
         try:
             kind, message = self._test_queue.get_nowait()
         except queue.Empty:
             pass
         else:
             self.testing = False
-            self.settings_error = kind != "ok"
-            self.settings_message = message if kind == "ok" else f"测试失败：{message}"
+            self.test_error = kind != "ok"
+            self.test_message = message if kind == "ok" else f"测试失败：{message}"
             changed = True
         return changed
 
     # ----- settings tab actions -----
 
     def save_form(self) -> None:
-        updates, error = self.form.validate()
+        self.settings_leave_confirm = False
+        updates, errors = self.form.validate_fields()
+        first = next((name for name in SETTINGS_ORDER if name in errors), None)
+        error = errors.get(first) if first else None
+        self.form_errors = dict(errors)
         if error is None and self.save_settings is None:
             error = "当前会话没有可用的配置存储"
         if error is None and updates is not None and self.save_settings is not None:
@@ -510,28 +642,38 @@ class Console:
             except Exception as exc:  # noqa: BLE001 - shown on the settings tab
                 error = str(exc) or exc.__class__.__name__
         if error:
-            self.settings_error = True
-            self.settings_message = f"保存失败：{error}"
+            if first is not None:
+                self.form.focus = first
+            self.save_error = True
+            self.save_message = f"保存失败：{error}"
         elif updates is not None:
             self.form.apply_updates(updates)
-            self.settings_error = False
-            self.settings_message = "已保存到 .env 并应用；下一次提问立即生效。"
+            self.saved_settings = dict(self.form.values)
+            self.form_errors.clear()
+            self.save_error = False
+            self.save_message = "已保存到 .env 并应用；下一次提问立即生效。"
         self._touch()
 
     def test_form(self) -> None:
-        updates, error = self.form.validate()
+        self.settings_leave_confirm = False
+        updates, errors = self.form.validate_fields()
+        first = next((name for name in SETTINGS_ORDER if name in errors), None)
+        error = errors.get(first) if first else None
+        self.form_errors = dict(errors)
         if error is None and self.test_connection is None:
             error = "当前会话没有可用的连接测试"
         if error or updates is None:
-            self.settings_error = True
-            self.settings_message = error or "配置无效"
+            if first is not None:
+                self.form.focus = first
+            self.test_error = True
+            self.test_message = error or "配置无效"
             self._touch()
             return
         if self.testing:
             return
         self.testing = True
-        self.settings_error = False
-        self.settings_message = "正在测试连接…"
+        self.test_error = False
+        self.test_message = "正在测试连接…"
         self._touch()
         tester = self.test_connection
         assert tester is not None
@@ -558,6 +700,7 @@ class Console:
         if not question:
             return
         self.tab = "ask"
+        self.cancelled = False
         self.question = question
         started = time.perf_counter()
         try:
@@ -575,17 +718,31 @@ class Console:
         name = getattr(key, "name", "")
         ctrl = bool(getattr(key, "ctrl", False))
         shift = bool(getattr(key, "shift", False))
+        alt = bool(getattr(key, "alt", False))
+        meta = bool(getattr(key, "meta", False))
         if ctrl and name in ("c", "d"):
             return True
         if self.tab == "settings":
             if name == "escape":
-                self.switch_tab("ask")
+                if self.settings_dirty and not self.settings_leave_confirm:
+                    self.settings_leave_confirm = True
+                    self._touch()
+                else:
+                    self.leave_settings()
             elif name in ("tab", "backtab"):
                 self.form.cycle(-1 if name == "backtab" or shift else 1)
                 self._touch()
             elif name == "enter":
                 self.save_form()
+            elif ctrl and name == "t":
+                self.test_form()
             elif self.form.handle_key(key):
+                self.form_errors.pop(self.form.focus, None)
+                self.settings_leave_confirm = False
+                self.save_message = None
+                self.save_error = False
+                self.test_message = None
+                self.test_error = False
                 self._touch()
             return False
         if name in ("tab", "backtab"):
@@ -605,29 +762,63 @@ class Console:
             self.submit(self.draft)
             return False
         if name == "escape":
-            if self.draft:
+            if self.loading:
+                self.cancel()
+            elif self.draft:
                 self.clear()
+            return False
+        idle = (
+            not self.loading
+            and self.result is None
+            and self.error is None
+            and not self.cancelled
+        )
+        if not (ctrl or alt or meta) and not self.draft:
+            if idle and name in ("1", "2", "3", "4"):
+                self._fill_example(int(name) - 1)
                 return False
-            return True
+            if self.result is not None and name == "d":
+                self.toggle_details()
+                return False
         self.draft, self.cursor = apply_edit_key(self.draft, self.cursor, key)
+        self.example_filled = False
         return False
+
+    def _fill_example(self, index: int) -> None:
+        if 0 <= index < len(self.examples):
+            _qid, _qtype, question = self.examples[index]
+            self.tab = "ask"
+            self.draft = question
+            self.cursor = len(question)
+            self.example_filled = True
+            self._touch()
 
     def _activate_suggestion(self, event: Any) -> None:
         item = getattr(event, "item", None)
         question = self.example_map.get(item or "")
         if question:
-            self.submit(question)
+            self.tab = "ask"
+            self.draft = question
+            self.cursor = len(question)
+            self.example_filled = True
+            self._touch()
 
     # ----- views -----
 
     def view(self) -> dict[str, list[Any]]:
-        children = [self._head(), self._stats(), self._tabs()]
+        children = [self._head(), self._tabs()]
         if self.tab == "ask":
             children.extend(self._ask_nodes())
         elif self.tab == "eval":
-            children.extend(self._eval_nodes())
+            eval_children: list[Any] = []
+            if self.overview.current is not None:
+                eval_children.append(self._stats())
+            eval_children.extend(self._eval_nodes())
+            children.append(ui.col(*eval_children, role="eval-col", key="eval.page"))
         else:
-            children.extend(self._settings_nodes())
+            children.append(
+                ui.col(*self._settings_nodes(), role="settings-col", key="settings.page")
+            )
         return {
             "main": [ui.scroll(*children, gap="sm", key="main.scroll", grow=1, basis=0)],
             "dock": [self._legend()],
@@ -641,28 +832,11 @@ class Console:
             return [ui.text(f"调用失败：{self.error}")]
         if self.result is None:
             return [ui.text("没有结果")]
-        return self._result_nodes(self.result)
+        return self._result_nodes(self.result, expand_all=True)
 
     def _head(self) -> Any:
-        current = self.overview.current
-        model = current.model.split("/")[-1] if current and current.model else "—"
-        meta = f"  N1 真实数据手册问答 · 默认流程 H2+H3+H5+H6 · 评测模型 {model}"
         return ui.row(
-            ui.text([ui.span("Datasheet QA", "title"), ui.span(meta, "muted")], key="head.title"),
-            ui.row(
-                ui.badge("Tern 控制台", tone="accent"),
-                ui.button(
-                    "退出",
-                    icon="power",
-                    size="sm",
-                    variant="quiet",
-                    key="quit",
-                    on_click=lambda _: self.request_quit(),
-                ),
-                gap="sm",
-                align="center",
-                key="head.end",
-            ),
+            ui.text([ui.span("Datasheet QA", "title"), ui.span("  真实数据手册问答", "muted")], key="head.title"),
             justify="between",
             align="center",
             key="head",
@@ -699,7 +873,6 @@ class Console:
                 "label": "引用有效率",
                 "value": pct(a.get("citation_valid_rate"), 2),
                 "sub": ratio(a.get("citation_valid_citations"), a.get("citation_proposed")),
-                "tone": "info",
             },
         ]
         return ui.stats(items, key="stats")
@@ -708,7 +881,7 @@ class Console:
         return ui.tabs(
             [
                 {"id": "ask", "label": "问答"},
-                {"id": "eval", "label": "评测概览"},
+                {"id": "eval", "label": "评测"},
                 {"id": "settings", "label": "配置"},
             ],
             active=self.tab,
@@ -717,68 +890,76 @@ class Console:
         )
 
     def _composer(self) -> Any:
-        return ui.row(
-            ui.input(
-                self.draft,
-                cursor=utf16_len(self.draft[: self.cursor]),
-                placeholder="输入数据手册问题，Enter 提交",
-                variant="field",
-                icon="search",
-                key="ask.input",
-                grow=1,
-            ),
-            ui.button(
-                "提问",
-                icon="send",
-                variant="primary",
-                keys=["enter"],
-                key="ask.submit",
-                disabled="正在生成…" if self.loading else None,
-                on_click=lambda _: self.submit(self.draft),
-            ),
-            ui.button(
-                "清空",
-                icon="x",
-                size="sm",
-                variant="quiet",
-                key="ask.clear",
-                disabled="正在生成…" if self.loading else None,
-                on_click=lambda _: self.clear(),
-            ),
-            gap="sm",
-            align="center",
-            key="ask.composer",
+        button: dict[str, Any] = {
+            "act": "submit",
+            "text": "提问",
+            "icon": "send",
+            "variant": "primary",
+            "keys": ["enter"],
+        }
+        if self.loading:
+            button["busy"] = True
+        elif not self.draft:
+            button["disabled"] = "先输入问题"
+        return ui.input(
+            self.draft,
+            cursor=utf16_len(self.draft[: self.cursor]),
+            placeholder="输入数据手册问题，Enter 提问",
+            variant="field",
+            icon="search",
+            clear=True,
+            buttons=[button],
+            key="ask.input",
+            on_action={
+                "submit": lambda _ev: self.submit(self.draft),
+                "clear": lambda _ev: self.clear(),
+            },
+        )
+
+    @staticmethod
+    def _question_node(question: str) -> Any:
+        return ui.col(
+            ui.text([ui.span("你", "muted")], role="question-who", key="ask.question.who"),
+            ui.text(question, role="question-text", key="ask.question.text"),
+            gap="none",
+            role="question-quote",
+            key="ask.question",
         )
 
     def _ask_nodes(self) -> list[Any]:
-        nodes: list[Any] = [self._composer()]
         if self.loading:
+            content: list[Any] = [self._composer()]
+            if self.question:
+                content.append(self._question_node(self.question))
             secs = self.loading_seconds()
             label = f"正在检索并生成回答…（已等待 {secs} s）" if secs else "正在检索并生成回答…"
-            nodes.append(
+            content.append(
                 ui.card(
+                    ui.row(ui.spinner(label), gap="sm", align="center", key="ask.loading.row"),
+                    ui.skeleton("text", lines=3, key="ask.loading.skeleton"),
                     ui.row(
-                        ui.spinner(label),
-                        ui.text([ui.span("通常 2–10 秒；完成后自动刷新", "muted")]),
-                        gap="sm",
-                        align="center",
-                        key="ask.loading.row",
+                        ui.button(
+                            "停止",
+                            icon="stop",
+                            size="sm",
+                            variant="quiet",
+                            keys=["esc"],
+                            key="ask.cancel",
+                            on_click=lambda _: self.cancel(),
+                        ),
+                        justify="end",
+                        key="ask.loading.actions",
                     ),
-                    head=self.question or "处理中",
-                    icon="search",
-                    status="running",
                     key="ask.loading",
                 )
             )
-        elif self.error is not None:
-            nodes.append(
+        elif self.cancelled and self.question:
+            content = [self._composer(), self._question_node(self.question)]
+            content.append(
                 ui.card(
-                    ui.text(f"模型调用失败：{self.error}"),
-                    ui.text([ui.span("修复后点击重试，或重新输入问题。", "muted")]),
-                    head="调用失败",
-                    icon="warn",
-                    tone="error",
-                    status="error",
+                    ui.text([ui.span("本次提问已取消。", "muted")]),
+                    head="已取消",
+                    icon="stop",
                     end=ui.button(
                         "重试",
                         icon="repeat",
@@ -786,54 +967,105 @@ class Console:
                         key="ask.retry",
                         on_click=lambda _: self.retry(),
                     ),
+                    key="ask.cancelled",
+                )
+            )
+        elif self.error is not None:
+            content = [self._composer()]
+            if self.question:
+                content.append(self._question_node(self.question))
+            content.append(
+                ui.card(
+                    ui.code(f"模型调用失败：{self.error}", wrap=True, key="ask.error.code"),
+                    ui.text([ui.span("修复后点击重试，或检查模型配置。", "muted")], key="ask.error.hint"),
+                    ui.row(
+                        ui.button(
+                            "重试",
+                            icon="repeat",
+                            size="sm",
+                            variant="primary",
+                            key="ask.retry",
+                            on_click=lambda _: self.retry(),
+                        ),
+                        ui.button(
+                            "打开配置",
+                            icon="gear",
+                            size="sm",
+                            key="ask.open_settings",
+                            on_click=lambda _: self.switch_tab("settings"),
+                        ),
+                        gap="sm",
+                        align="center",
+                        key="ask.error.actions",
+                    ),
+                    head="调用失败",
+                    icon="warn",
+                    tone="error",
+                    end=ui.badge("错误", tone="error", key="ask.error.badge"),
                     key="ask.error",
                 )
             )
         elif self.result is not None:
-            nodes.extend(self._result_nodes(self.result))
+            content = [self._composer(), *self._result_nodes(self.result)]
         else:
-            nodes.extend(self._idle_nodes())
-        return nodes
+            content = self._idle_nodes()
+        return [ui.col(*content, role="ask-col", key="ask.page")]
 
     def _idle_nodes(self) -> list[Any]:
         if not self.examples:
             return [
+                self._composer(),
                 ui.empty(
                     icon="search",
                     title="输入问题开始",
                     text="仅依据检索到的数据手册片段回答，并为每条结论给出可核验引用。",
                     key="ask.empty",
-                )
+                ),
             ]
         items = [
             {
                 "id": qid,
-                "text": short_text(question),
-                "detail": f"{TYPE_LABELS.get(qtype, qtype)} · {qid}",
-                "keys": [],
+                "text": question,
+                "detail": EXAMPLE_TYPE_LABELS.get(qtype, qtype),
             }
             for qid, qtype, question in self.examples
         ]
+        caption = (
+            "已填入 · Enter 提问"
+            if self.example_filled and self.draft
+            else "示例问题 · 按 1–4 或点击填入"
+        )
         return [
-            ui.text([ui.span("示例问题（点击直接提问，或自行输入）", "muted")], key="ask.examples.head"),
-            ui.suggestions(
-                items,
-                variant="rows",
-                key="ask.suggestions",
-                on_activate=lambda ev: self._activate_suggestion(ev),
-            ),
+            ui.col(
+                ui.text("问数据手册", role="hero-title", key="ask.hero.title"),
+                ui.text(
+                    [ui.span("仅依据检索到的数据手册片段回答，每条结论附可核验引用。", "muted")],
+                    role="hero-sub",
+                    key="ask.hero.sub",
+                ),
+                self._composer(),
+                ui.text([ui.span(caption, "muted")], role="examples-cap", key="ask.examples.cap"),
+                ui.suggestions(
+                    items,
+                    variant="cards",
+                    key="ask.suggestions",
+                    on_activate=lambda ev: self._activate_suggestion(ev),
+                ),
+                gap="xs",
+                role="ask-stage",
+                key="ask.stage",
+            )
         ]
 
     @staticmethod
     def _section_head(text: str, key: str) -> Any:
-        return ui.text([ui.span(text, "muted")], key=key)
+        return ui.text([ui.span(text, "muted")], role="section-title", key=key)
 
-    def _result_nodes(self, result: dict[str, Any]) -> list[Any]:
-        nodes: list[Any] = [self._answer_card(result)]
-        rejected = result.get("rejected_citations") or []
-        if rejected:
-            nodes.append(self._section_head(f"被拒引用（{len(rejected)}）", "ask.rejected.head"))
-            nodes.append(self._rejected_table(rejected))
+    def _result_nodes(self, result: dict[str, Any], *, expand_all: bool = False) -> list[Any]:
+        nodes: list[Any] = []
+        if self.question:
+            nodes.append(self._question_node(self.question))
+        nodes.append(self._answer_card(result))
         errors = [
             str(err)
             for err in (result.get("errors") or [])
@@ -851,15 +1083,53 @@ class Console:
             )
         citations = result.get("citations") or []
         if citations:
-            nodes.append(self._section_head(f"通过校验的引用（{len(citations)}）", "ask.citations.head"))
-            nodes.append(self._citations_table(citations))
+            nodes.append(
+                ui.col(
+                    self._section_head(f"通过校验的引用（{len(citations)}）", "ask.citations.head"),
+                    self._citations_table(citations),
+                    gap="xs",
+                    role="citations",
+                    key="ask.citations.section",
+                )
+            )
+        rejected = result.get("rejected_citations") or []
+        if rejected:
+            nodes.append(
+                ui.button(
+                    f"被拒引用（{len(rejected)}）",
+                    icon="chev-r",
+                    size="sm",
+                    variant="quiet",
+                    keys=["d"],
+                    tone="warning",
+                    key="ask.rejected.toggle",
+                    on_click=lambda _: self.toggle_rejected(),
+                )
+            )
+            if self.show_rejected or expand_all:
+                nodes.append(self._rejected_table(rejected))
         hits = result.get("hits") or []
+        retrieval_ms = result.get("retrieval_ms")
+        head_bits: list[str] = []
         if hits:
-            retrieval_ms = result.get("retrieval_ms")
             extra = f" · {retrieval_ms} ms" if isinstance(retrieval_ms, (int, float)) else ""
-            nodes.append(self._section_head(f"检索命中（top-{len(hits)}{extra}）", "ask.hits.head"))
-            nodes.append(self._hits_table(hits))
-        nodes.append(self._trace(result))
+            head_bits.append(f"检索命中（top-{len(hits)}{extra}）")
+        head_bits.append("处理流程")
+        nodes.append(
+            ui.button(
+                " · ".join(head_bits),
+                icon="chev-r",
+                size="sm",
+                variant="quiet",
+                keys=["d"],
+                key="ask.diagnostics.toggle",
+                on_click=lambda _: self.toggle_diagnostics(),
+            )
+        )
+        if self.show_diagnostics or expand_all:
+            if hits:
+                nodes.append(self._hits_table(hits))
+            nodes.append(self._trace(result))
         return nodes
 
     def _answer_card(self, result: dict[str, Any]) -> Any:
@@ -884,13 +1154,22 @@ class Console:
         completion_tokens = result.get("completion_tokens")
         if isinstance(prompt_tokens, int) and isinstance(completion_tokens, int):
             meta_parts.append(f"{prompt_tokens + completion_tokens} tok")
-        if isinstance(result.get("cost_usd"), (int, float)):
-            meta_parts.append(f"${result['cost_usd']:.5f}")
-        body: list[Any] = [ui.md(answer)]
+        cost = result.get("cost_usd")
+        if isinstance(cost, (int, float)) and cost > 0:
+            meta_parts.append(f"${cost:.5f}")
+        body: list[Any] = [ui.md(answer, role="answer-body", key="ask.answer.body")]
         missing = result.get("missing") or []
         if missing:
             body.append(
                 ui.text([ui.span("缺少证据：", "muted"), ui.span(", ".join(str(m) for m in missing))])
+            )
+        citations = result.get("citations") or []
+        rejected = result.get("rejected_citations") or []
+        if citations or rejected:
+            body.append(
+                ui.text(
+                    [ui.span(f"引用校验：{len(citations)} 通过 / {len(rejected)} 被拒", "muted")]
+                )
             )
         return ui.card(
             *body,
@@ -902,27 +1181,29 @@ class Console:
         )
 
     def _citations_table(self, citations: list[dict[str, Any]]) -> Any:
-        cols = [
-            {"id": "sid", "head": "编号", "mono": True, "priority": 5},
-            {"id": "doc", "head": "文档", "mono": True, "priority": 8},
-            {"id": "page", "head": "页", "mono": True, "align": "end", "priority": 7},
-            {"id": "quote", "head": "原文引用", "grow": 1, "priority": 9},
-        ]
-        rows = []
+        rows: list[Any] = []
         for i, cit in enumerate(citations):
             quote = str(cit.get("quote") or "")
+            sid = str(cit.get("source_id") or f"S{i + 1}")
+            doc = str(cit.get("doc") or "")
+            page = cit.get("page")
+            source = f"{doc} · p.{page}" if doc and page is not None else doc
             rows.append(
-                {
-                    "id": f"cit{i}",
-                    "cells": {
-                        "sid": str(cit.get("source_id") or f"S{i + 1}"),
-                        "doc": str(cit.get("doc") or ""),
-                        "page": str(cit.get("page") if cit.get("page") is not None else ""),
-                        "quote": {"text": quote, "title": quote} if quote else "",
-                    },
-                }
+                ui.col(
+                    ui.row(
+                        ui.text([ui.span(sid, "code")], key="ask.citation.sid"),
+                        ui.text([ui.span(source, "muted")], key="ask.citation.source"),
+                        gap="sm",
+                        align="center",
+                        key="ask.citation.meta",
+                    ),
+                    ui.text(quote, role="citation-quote-text", key="ask.citation.quote"),
+                    gap="xs",
+                    role="citation-row",
+                    key=f"ask.citation.{i}",
+                )
             )
-        return ui.table(cols, rows, key="ask.citations")
+        return ui.col(*rows, gap="sm", key="ask.citations")
 
     def _rejected_table(self, rejected: list[dict[str, Any]]) -> Any:
         cols = [
@@ -988,7 +1269,7 @@ class Console:
             gen_parts.append(f"{llm_ms} ms")
         if isinstance(prompt_tokens, int) and isinstance(completion_tokens, int):
             gen_parts.append(f"{prompt_tokens + completion_tokens} tokens")
-        if isinstance(cost, (int, float)):
+        if isinstance(cost, (int, float)) and cost > 0:
             gen_parts.append(f"${cost:.5f}")
         lines = [
             {
@@ -1150,65 +1431,120 @@ class Console:
                     },
                 }
             )
-        return ui.table(cols, rows, empty="没有历史摘要", key="eval.history")
+        selected = f"hist{len(rows) - 1}" if rows else None
+        return ui.table(
+            cols,
+            rows,
+            selected=selected,
+            empty="没有历史摘要",
+            key="eval.history",
+        )
+
+    def _settings_field(self, name: str) -> Any:
+        _env, label, hint = SETTINGS_FIELD_META[name]
+        fid = SETTINGS_FIELD_IDS[name]
+        value = self.form.values[name]
+        cursor = utf16_len(value[: self.form.cursors[name]])
+        error = self.form_errors.get(name)
+        if name == "api_key":
+            control = ui.input(
+                value,
+                cursor=cursor,
+                placeholder="sk-…",
+                variant="field",
+                icon="key",
+                secret=True,
+                reveal=self.key_revealed,
+                key=fid,
+            )
+        else:
+            icon = "link" if name == "base_url" else ("search" if name == "model" else None)
+            placeholder = {
+                "base_url": "http://127.0.0.1:3424/v1",
+                "model": "group/claude-chain",
+            }.get(name, hint)
+            control = ui.input(
+                value,
+                cursor=cursor,
+                placeholder=placeholder,
+                variant="field",
+                icon=icon,
+                key=fid,
+            )
+        return ui.field(
+            control,
+            label=label,
+            hint=hint,
+            error=error,
+            variant="row",
+            key=f"settings.field.{name}",
+        )
 
     def _settings_nodes(self) -> list[Any]:
-        nodes: list[Any] = [
+        nodes: list[Any] = []
+        head_children: list[Any] = [
             ui.text(
-                [
-                    ui.span("模型与本地路由配置", "muted"),
-                    ui.span("  保存后写入仓库根目录 .env，下一次提问立即生效", "muted"),
-                ],
+                [ui.span("保存后写入仓库根目录 .env，下一次提问立即生效", "muted")],
                 key="settings.head",
             )
         ]
-        for name, env, label, hint in SETTINGS_FIELDS:
-            fid = SETTINGS_FIELD_IDS[name]
-            value = self.form.values[name]
-            cursor = utf16_len(value[: self.form.cursors[name]])
-            if name == "api_key":
-                control = ui.row(
-                    ui.input(
-                        value,
-                        cursor=cursor,
-                        placeholder=hint,
-                        variant="field",
-                        icon="key",
-                        secret=True,
-                        reveal=self.key_revealed,
-                        key=fid,
-                        grow=1,
+        if self.settings_dirty:
+            head_children.append(ui.badge("未保存的更改", tone="warning", key="settings.dirty"))
+        nodes.append(
+            ui.row(*head_children, justify="between", align="center", gap="sm", key="settings.headline")
+        )
+        if self.settings_leave_confirm and self.settings_dirty:
+            nodes.append(
+                ui.card(
+                    ui.text(
+                        [
+                            ui.span(
+                                "再按一次 Esc 返回问答；未保存的修改会保留在表单中，但保存前不会生效。",
+                                "muted",
+                            )
+                        ],
+                        key="settings.leave.text",
                     ),
-                    ui.button(
-                        "隐藏" if self.key_revealed else "显示",
-                        icon="eye-off" if self.key_revealed else "eye",
-                        size="sm",
-                        variant="quiet",
-                        key="settings.reveal",
-                        on_click=lambda _: self.toggle_reveal(),
+                    ui.row(
+                        ui.button(
+                            "继续编辑",
+                            size="sm",
+                            key="settings.leave.stay",
+                            on_click=lambda _: self.dismiss_leave(),
+                        ),
+                        ui.button(
+                            "返回问答",
+                            size="sm",
+                            variant="quiet",
+                            key="settings.leave.go",
+                            on_click=lambda _: self.leave_settings(),
+                        ),
+                        gap="sm",
+                        align="center",
+                        key="settings.leave.actions",
                     ),
-                    gap="sm",
-                    align="center",
-                    key="settings.api_key.row",
-                    grow=1,
+                    head="确认离开？",
+                    icon="warn",
+                    tone="warning",
+                    key="settings.leave.confirm",
                 )
-            else:
-                icon = "link" if name == "base_url" else ("search" if name == "model" else None)
-                control = ui.input(
-                    value,
-                    cursor=cursor,
-                    placeholder=hint,
-                    variant="field",
+            )
+        for title, icon, names in SETTINGS_GROUPS:
+            fields = [self._settings_field(name) for name in names]
+            nodes.append(
+                ui.card(
+                    ui.col(*fields, gap="none", key=f"settings.group.{names[0]}"),
+                    head=title,
                     icon=icon,
-                    key=fid,
+                    key=f"settings.card.{names[0]}",
                 )
-            nodes.append(ui.field(control, label=label, hint=hint, key=f"settings.field.{name}"))
+            )
         nodes.append(
             ui.row(
                 ui.button(
                     "保存并应用",
                     icon="check",
-                    variant="primary",
+                    variant="primary" if self.settings_dirty else "default",
                     keys=["enter"],
                     key="settings.save",
                     on_click=lambda _: self.save_form(),
@@ -1216,8 +1552,9 @@ class Console:
                 ui.button(
                     "测试连接",
                     icon="plug",
+                    keys=["ctrl+t"],
                     key="settings.test",
-                    disabled="正在测试…" if self.testing else None,
+                    busy=self.testing,
                     on_click=lambda _: self.test_form(),
                 ),
                 gap="sm",
@@ -1225,33 +1562,85 @@ class Console:
                 key="settings.actions",
             )
         )
-        if self.settings_message:
-            prefix = "✗ " if self.settings_error else "✓ "
+        if self.save_message:
+            prefix = "✗ " if self.save_error else "✓ "
             nodes.append(
                 ui.text(
-                    [ui.span(prefix + self.settings_message, "muted")],
-                    key="settings.message",
+                    [ui.span(prefix + self.save_message)],
+                    tone="error" if self.save_error else "success",
+                    key="settings.save.message",
+                )
+            )
+        if self.test_message:
+            prefix = "✗ " if self.test_error else "✓ "
+            nodes.append(
+                ui.text(
+                    [ui.span(prefix + self.test_message)],
+                    tone="error" if self.test_error else "success",
+                    key="settings.test.message",
                 )
             )
         nodes.append(
             ui.text(
                 [
                     ui.span(
-                        "本地 Magpie 示例：LLM_BASE_URL=http://127.0.0.1:3424/v1、"
-                        "LLM_MODEL=group/claude-chain；「测试连接」只请求 GET /models，不产生生成费用。",
+                        "「测试连接」只请求 GET /models，不保存配置，也不产生生成费用。",
                         "muted",
                     )
                 ],
                 key="settings.note",
             )
         )
+        env_rows = [
+            {"id": name, "cells": {"field": label, "env": env}}
+            for name, env, label, _hint in SETTINGS_FIELDS
+        ]
+        nodes.append(
+            ui.button(
+                "环境变量对照",
+                icon="chev-r",
+                size="sm",
+                variant="quiet",
+                key="settings.env.toggle",
+                on_click=lambda _: self.toggle_env(),
+            )
+        )
+        if self.show_env:
+            nodes.append(
+                ui.table(
+                    [
+                        {"id": "field", "head": "字段", "priority": 8},
+                        {"id": "env", "head": "环境变量", "mono": True, "priority": 9},
+                    ],
+                    env_rows,
+                    key="settings.env.table",
+                )
+            )
         return nodes
 
     def _legend(self) -> Any:
         if self.tab == "ask":
-            pairs = [("enter", "提交"), ("tab", "切换视图"), ("esc", "清空 / 退出")]
+            if self.result is not None:
+                pairs = [
+                    ("enter", "提问"),
+                    ("d", "展开明细"),
+                    ("tab", "切换视图"),
+                    ("esc", "清空 / 取消"),
+                ]
+            else:
+                pairs = [
+                    ("enter", "提问"),
+                    ("tab", "切换视图"),
+                    ("esc", "清空 / 取消"),
+                    ("ctrl+c", "退出"),
+                ]
         elif self.tab == "settings":
-            pairs = [("tab", "切换字段"), ("enter", "保存并应用"), ("esc", "返回问答")]
+            pairs = [
+                ("tab", "切换字段"),
+                ("enter", "保存并应用"),
+                ("ctrl+t", "测试连接"),
+                ("esc", "返回问答"),
+            ]
         else:
             pairs = [("tab", "切换视图"), ("esc", "返回问答")]
         spans: list[Any] = []
@@ -1451,6 +1840,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     restore_console = enable_utf8_console()
     try:
         with session, session.open(mode="screen", title="Datasheet QA", font="sans") as surface:
+            surface.stylesheet("desk", DESK_CSS)
             surface.render(console.view())
             surface.focus(console.focus_id())
             dirty = False
@@ -1478,7 +1868,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                 if console.loading and time.monotonic() >= next_tick:
                     dirty = True
                     next_tick = time.monotonic() + 0.5
-                if console.quit_requested or surface.closed:
+                if surface.closed:
                     break
                 if dirty:
                     surface.render(console.view())

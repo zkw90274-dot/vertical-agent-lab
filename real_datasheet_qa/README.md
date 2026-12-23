@@ -23,7 +23,7 @@
 | `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation）；含 manifest 型号实体路由（H3） |
 | `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
-| `tern_app.py` | 可选 Tern 交互控制台（TSP 屏幕应用：问答 / 评测概览 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本） |
+| `tern_app.py` | 可选 Tern 交互控制台（TSP 屏幕应用：问答 / 评测 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本） |
 | `questions.jsonl` | 120 题题库（9 个字段，见下） |
 | `build_questions.py` | LLM 起草 + 机器校验生成题库（seed=20261220） |
 | `questions_provenance.json` | 题库 provenance（模型、时间、配额、拒绝原因、抽检修正） |
@@ -38,7 +38,7 @@
 | `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留） |
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
-| `tests/test_tern_app.py` | Tern 控制台离线测试（29 项：数据加载、草稿编辑、键盘、工作线程、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥；未装 `tern-sdk` 时整体 skip） |
+| `tests/test_tern_app.py` | Tern 控制台离线测试（37 项：数据加载、草稿编辑、键盘与取消、工作线程、居中版心与示例数字键、内嵌提交/清空动作、受控披露与 `d`、评测当前行、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥/二次 Esc 确认；未装 `tern-sdk` 时整体 skip） |
 | `tests/test_n1_stats_intervals.py` | N1 统计区间/配对检验复算测试（4 项） |
 | `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6）、`n1-holdout-v0.2-protocol.md`（v0.2 留出集与人工复核协议草案，未造题） |
 
@@ -114,20 +114,20 @@ python -u real_datasheet_qa/eval.py \
 ```bash
 pip install -r requirements-ui.txt          # 安装 tern-sdk==0.2.0
 # 安装 Tern 1.0.0（Windows PowerShell：irm https://stencil.so/tern.ps1 | iex；macOS/Linux：curl -fsSL https://stencil.so/tern.sh | sh）
-start_tern.cmd                              # Windows 双击或命令行：打开带控制台的 Tern 窗口
 python real_datasheet_qa/tern_app.py        # 在 Tern 终端窗格内运行：打开交互控制台
 python real_datasheet_qa/tern_app.py --eval # 任意终端：纯文本打印评测概览
 python real_datasheet_qa/tern_app.py --question "TP4056 充电电流上限是多少？"  # 任意终端：单问纯文本
 ```
 
-- **问答页**：输入框 + 4 条题库示例（simple / multi_hop / table_timing / unanswerable，点击即提问）；提交后工作线程调用 `ask.answer_question`，显示回答/拒答/解析失败/调用失败四态与重试按钮、通过校验的引用表（编号/文档/页/原文）、被拒引用表与告警、检索 top-5 表（含 BM25 分数与片段预览）、四步处理轨迹（检索 → 生成 → 引用校验 → 判定）。
-- **评测概览页**：顶部统计条（当前默认 H6：准确率 68.9%、过度拒答 21.1%、不可答拒答 100%、引用有效率 97.89%）、当前分题型表、原始基线→H2→H3→H5→H6 历程表（全部从已提交的 `eval_summary.json` 读取，不硬编码数字）。
-- **按键**：`Enter` 提交，`Tab` 切换视图，`Esc` 在问答页先清空草稿、空草稿时退出（评测页返回问答），`Ctrl+C`/`Ctrl+D` 退出；右上角“退出”按钮。
-- **配置页**（第三个标签）：界面内编辑 `LLM_BASE_URL`（如本地 Magpie `http://127.0.0.1:3424/v1`）、`LLM_MODEL`（路由组示例 `group/claude-chain`）、`LLM_API_KEY`（掩码显示，可切换显示/隐藏）、输入/输出单价与 `LLM_TIMEOUT_SECONDS`。Enter 或「保存并应用」原子写回仓库根 `.env`（保留注释与其他键）并立即重建 `LLMClient`，无需重启；「测试连接」在线程中请求 `GET {LLM_BASE_URL}/models`，只报告 HTTP 状态、模型数与是否包含当前模型，不返回也不打印 key。Tab 在字段间切换，Esc 返回问答。
-- **启动器**（`start_tern.cmd`）：Windows 双击或命令行运行；检查 `.venv\Scripts\python.exe` 与 `tern-sdk`，缺少时打印修复命令并暂停；`tern` 不在 PATH 时回退 `%LOCALAPPDATA%\Programs\Tern\tern.com|tern.exe`；随后以 `tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"` 打开 Tern 窗口运行控制台。Tern 的 `-e` 命令在 Windows 上需作为单个字符串传入（否则 PowerShell 解析带引号的 token 会报 ParserError）。
+- **问答页（阅读台，72ch 居中列）**：标题“问数据手册” + 一句说明 + 单环输入条（主按钮“提问”内嵌；空草稿禁用，原生 × 清空）→ 4 条题库示例以 2×2 卡片显示（单跳 / 多跳 / 表格时序 / 不可答；点击或按 1–4 填入不自动提交，填入后提示“已填入 · Enter 提问”）→ 提交后问题以引文式回显，加载卡用 skeleton + 计时 + “停止 Esc”（可取消）→ 回答/拒答/解析失败用紧凑回答卡（正文 66ch、通过引用逐条可读）→ 错误卡用等宽 `code` 块保真错误原文并提供“重试 / 打开配置”；被拒引用与“检索命中 + 处理流程”用受控披露（点击或 `d`，草稿为空时生效）。
+- **评测页（104ch 居中工作区）**：统计条（当前默认 H6：准确率 68.9%、过度拒答 21.1%、不可答拒答 100%、引用有效率 97.89%；仅过度拒答 warning）、当前分题型表、原始基线→H2→H3→H5→H6 历程表（当前 H6 行 `selected`，历程与说明保持可见；全部从已提交的 `eval_summary.json` 读取，不硬编码数字）；统计条只出现在本页。
+- **按键**：`Enter` 提问 / 保存；`Tab` 在问答/评测页切换视图、在配置页切换字段；`1–4` 在空闲页填入示例、`d` 在结果页展开/收起明细（草稿非空时让位给文本输入）；`Esc` 清空或取消进行中的请求（不会退出），配置页有未保存修改时首次 `Esc` 显示“确认离开？”，再按才返回问答并保留草稿；`Ctrl+T` 测试连接；`Ctrl+C`/`Ctrl+D` 退出。
+- **配置页（84ch 居中，分组卡片 + row 字段，控件 340px）**：字段人话化并就地显示校验错误；界面内编辑本地路由地址（如本地 Magpie `http://127.0.0.1:3424/v1`）、模型/路由组（示例 `group/claude-chain`）、API Key（掩码显示 + 内置单一显隐控件）、请求超时与输入/输出单价；未保存修改显示「未保存的更改」且仅此时“保存并应用”为主按钮。Enter 或「保存并应用」原子写回仓库根 `.env`（保留注释与其他键）并立即重建 `LLMClient`，无需重启；「测试连接」在线程中请求 `GET {LLM_BASE_URL}/models`，只报告 HTTP 状态、模型数与是否包含当前模型，不返回也不打印 key；环境变量对照默认折叠（受控披露）。
+- **样式边界**：仅在 surface 作用域内通过 `Surface.stylesheet` 注入 Tern CSS 变量（列宽/居中/节奏/引用行），不写 hex、不改字体栈与宿主全局主题；回答/拒答/错误卡去掉 Tern 内置英文状态胶囊，只用中文徽标与语义 tone。
+- **全局命令 `datasheet-qa`（可选，Windows）**：按根 README「全局命令 `datasheet-qa`」把包装脚本（含仓库绝对路径）放入 PATH 目录后，在 Tern 窗格内直接输入 `datasheet-qa` 即在当前窗格启动控制台，附加参数 `--eval` / `--question "..."` 原样透传；普通终端中回退纯文本。
 - **Windows 注意**：Tern 的伪终端按控制台输出代码页解码程序写出的 UTF-8 字节；中文 Windows 默认 cp936 会把含中文的帧 JSON 解坏（Tern 报 `malformed f body`）。`tern_app.py` 在连接前把控制台输入/输出代码页切到 65001 并在退出时恢复，无需手工 `chcp`。
 - **边界**：Tern 是本地桌面壳，GitHub Pages 访客看不到原生界面；Tern 项目 2026-12 才公开（v1.0.0），协议可能演进，故保留纯文本回退。每次提问走真实本地网关（H6 实测均值约 $0.00055/题、3.26 s），只在提交时调用；对 429/5xx/超时默认重试 2 次（`--max-retries` 可调，`shared/llm.py`）。配置页写入的 key 以明文存在本地 `.env`（已被 `.gitignore` 忽略），UI 默认掩码显示；共享机器请自行限制文件权限。
-- **实测**：Tern 1.0.0 离线 `tern shot` 场景截图保存在 `docs/showcase/tern/`（[回答 `ask-answer.png`](../docs/showcase/tern/ask-answer.png)、[拒答 `ask-refused.png`](../docs/showcase/tern/ask-refused.png)、[调用失败 `ask-error.png`](../docs/showcase/tern/ask-error.png)、[评测概览 `eval.png`](../docs/showcase/tern/eval.png)、[空闲 `ask-idle.png`](../docs/showcase/tern/ask-idle.png)、[配置页 `settings.png`](../docs/showcase/tern/settings.png)），复核记录见 `docs/VERIFICATION.md` §14、§17。
+- **实测**：Tern 1.0.0 离线 `tern shot` 场景截图保存在 `docs/showcase/tern/`（[回答 `ask-answer.png`](../docs/showcase/tern/ask-answer.png)、[加载 `ask-loading.png`](../docs/showcase/tern/ask-loading.png)、[拒答 `ask-refused.png`](../docs/showcase/tern/ask-refused.png)、[调用失败 `ask-error.png`](../docs/showcase/tern/ask-error.png)、[评测 `eval.png`](../docs/showcase/tern/eval.png)、[空闲 `ask-idle.png`](../docs/showcase/tern/ask-idle.png)、[空闲（深色）`ask-idle-dark.png`](../docs/showcase/tern/ask-idle-dark.png)、[配置页 `settings.png`](../docs/showcase/tern/settings.png)），复核记录见 `docs/VERIFICATION.md` §14、§17、§19、§20。
 
 ## 题库 120 题：来源与校验
 

@@ -33,7 +33,7 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。
 
-本地交互控制台（Tern，可选）：在 [Tern](https://github.com/stencil-hq/tern) 1.0.0 终端中运行 `python real_datasheet_qa/tern_app.py`（先 `pip install -r requirements-ui.txt`），或直接双击仓库根目录的 `start_tern.cmd`（检查 `.venv` 与 `tern-sdk` 后用 `tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"` 打开 Tern 窗口并运行控制台）打开原生界面——实时提问（回答/拒答/错误三态、通过与被拒引用、检索 top-5、处理轨迹）、评测概览与配置页（本地路由地址 `LLM_BASE_URL`、模型/路由组 `LLM_MODEL`（本地 Magpie 示例 `group/claude-chain`）、API Key（掩码显示）、单价与超时；保存原子写回仓库根 `.env` 并立即重建客户端，「测试连接」只请求 `GET /models`）；非 Tern 环境自动回退纯文本（`--eval`、`--question "..."`）。Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 的默认流程，GitHub Pages 访客不安装 Tern 时仍看上方静态展示页。界面截图：[`docs/showcase/tern/ask-answer.png`](docs/showcase/tern/ask-answer.png)、[`docs/showcase/tern/eval.png`](docs/showcase/tern/eval.png)、[`docs/showcase/tern/settings.png`](docs/showcase/tern/settings.png)。
+本地交互控制台（Tern，可选）：在 [Tern](https://github.com/stencil-hq/tern) 1.0.0 终端中运行 `python real_datasheet_qa/tern_app.py`（先 `pip install -r requirements-ui.txt`），或在 Tern 窗格中直接输入 `datasheet-qa`（见下节全局命令）打开原生界面——「阅读台」布局：问答 72ch 居中阅读列（标题 + 单环输入条内嵌主按钮 + 2×2 示例卡片，点击或 1–4 填入不自动提交，空输入禁用提问），加载可停止/取消，回答/拒答/解析失败/调用失败，通过校验的引用逐条可读，被拒引用与检索命中/处理流程用受控披露（点击或 `d`）；评测 104ch（统计条仅在此页，当前 H6 行高亮，实验历程保持可见）与配置页 84ch 分组卡片 + 340px row 控件（未保存提示、二次 Esc 确认、就地校验；本地路由地址 `LLM_BASE_URL`、模型/路由组 `LLM_MODEL`（本地 Magpie 示例 `group/claude-chain`）、API Key（掩码显示，单一显隐控件）、单价与超时；保存原子写回仓库根 `.env` 并立即重建客户端，「测试连接」只请求 `GET /models`）；非 Tern 环境自动回退纯文本（`--eval`、`--question "..."`）。Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 的默认流程，GitHub Pages 访客不安装 Tern 时仍看上方静态展示页。界面截图：[`docs/showcase/tern/ask-idle.png`](docs/showcase/tern/ask-idle.png)、[`docs/showcase/tern/ask-idle-dark.png`](docs/showcase/tern/ask-idle-dark.png)、[`docs/showcase/tern/ask-loading.png`](docs/showcase/tern/ask-loading.png)、[`docs/showcase/tern/ask-answer.png`](docs/showcase/tern/ask-answer.png)、[`docs/showcase/tern/eval.png`](docs/showcase/tern/eval.png)、[`docs/showcase/tern/settings.png`](docs/showcase/tern/settings.png)。
 
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
@@ -44,6 +44,28 @@ python real_datasheet_qa/eval.py                             # 真实全量评�
 python real_datasheet_qa/tern_app.py --eval                  # Tern 控制台纯文本回退：评测概览
 python real_datasheet_qa/tern_app.py                         # 在 Tern 终端内打开交互控制台
 ```
+
+### 全局命令 `datasheet-qa`（可选，Windows）
+
+在 Tern 窗格中也可以像 `claude` 一样直接输入 `datasheet-qa` 启动控制台（在当前窗格运行）。这个命令不是仓库自带的安装项：把下面的包装脚本保存为 `datasheet-qa.cmd`，放进 PATH 中的任意目录（例如 npm 全局 bin `%APPDATA%\npm`，或自建目录并加入 PATH），并把 `<REPO>` 换成仓库绝对路径：
+
+```bat
+@echo off
+setlocal
+set "REPO=<REPO>"
+set "PY=%REPO%\.venv\Scripts\python.exe"
+if not exist "%PY%" (
+  echo [datasheet-qa] Missing "%PY%"
+  exit /b 1
+)
+cd /d "%REPO%"
+"%PY%" "%REPO%\real_datasheet_qa\tern_app.py" %*
+endlocal
+```
+
+- 在 Tern 窗格中：`datasheet-qa` 打开交互控制台（问答 / 评测概览 / 配置）；`datasheet-qa --question "..."`、`datasheet-qa --eval` 走纯文本。
+- 在普通终端运行：自动回退为纯文本评测概览。
+- `%*` 原样透传参数；`cd /d` 只作用于子进程，不改变当前窗格所在目录。
 
 ---
 
@@ -91,7 +113,7 @@ pytest
 
 - `requirements-all.txt`：核心 + 五组可选依赖（dev / rag / mcp / web / ui）的合并入口；
 - `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（61 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-23，Tern 配置页之后）：共 481 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **449 passed, 32 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 29 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **481 passed**；全新 3.11 venv 从 `requirements.lock` 安装后 R13 曾验证 472 条通过（本轮未改依赖）；
+- 测试状态（2026-12-23，Tern 界面已按生产稿 v1 实施）：共 489 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **449 passed, 40 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 37 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **489 passed**；全新 3.11 venv 从 `requirements.lock` 安装后 R13 曾验证 472 条通过（本轮未改依赖）；
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---

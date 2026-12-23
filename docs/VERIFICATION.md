@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-23 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组）为准。
+> 说明（2026-12-23 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施）为准。
 
 ## 1. 环境
 
@@ -340,6 +340,57 @@ Manifest: week05/index/manifest.json
 | Tern 实测 | Tern 1.0.0 headless `tern shot`（`run` 启动 `tern_app.py`，Tab 两次进配置页）：配置页 929 元素渲染正常，截图 `docs/showcase/tern/settings.png`；按 Enter 保存后显示「✓ 已保存到 .env 并应用；下一次提问立即生效。」（931 元素）；顶栏标注改为「评测模型」以区分评测产物模型与当前配置模型 |
 | 测试 | `tests/test_tern_app.py` 23→29 项；新增 `tests/test_config_env.py` 3 项；共收集 **481** 条；`.venv` **481 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）：**449 passed, 32 skipped**（缺 fastapi 3 + 缺 tern-sdk 29） |
 | 文档 | 根 README（Tern 配置页、测试计数、截图）、`real_datasheet_qa/README.md`、`.env.example`、`week12/交付检查清单.md`、`docs/LOG.md`、本节；`scripts/verify_docs_consistency.py` → **14/14 PASS** |
-| 启动器 | 新增 `start_tern.cmd`（CRLF / 纯 ASCII）：检查 `.venv\Scripts\python.exe` 与 `tern-sdk`（缺失打印修复命令并 `pause`）；优先 PATH 中 `tern`，否则回退 `%LOCALAPPDATA%\Programs\Tern\tern.com`/`tern.exe`；`start "" tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"`。实测 `cmd /c .\start_tern.cmd` 后 `tern ls --json` 出现标签命令 `.venv\Scripts\python.exe real_datasheet_qa\tern_app.py`（运行中），`tern capture @focused --surfaces` 显示控制台界面；随后用 `taskkill /F /IM tern.exe` 关闭测试 Tern |
+| 启动器 | 新增 `start_tern.cmd`（CRLF / 纯 ASCII）：检查 `.venv\Scripts\python.exe` 与 `tern-sdk`（缺失打印修复命令并 `pause`）；优先 PATH 中 `tern`，否则回退 `%LOCALAPPDATA%\Programs\Tern\tern.com`/`tern.exe`；`start "" tern -e ".venv\Scripts\python.exe real_datasheet_qa\tern_app.py"`。实测 `cmd /c .\start_tern.cmd` 后 `tern ls --json` 出现标签命令 `.venv\Scripts\python.exe real_datasheet_qa\tern_app.py`（运行中），`tern capture @focused --surfaces` 显示控制台界面；随后用 `taskkill /F /IM tern.exe` 关闭测试 Tern（2026-12-23 维护轮已移除该文件，见 §18） |
 | 提交 | 经用户确认后与 Tern 配置页、启动器、文档改动一起提交并推送到 `origin/main`，打 `v1.6` 标签；`.env`（本地配置）不入库 |
 | 未验证/限制 | headless 场景坐标 `click` 未触发 TSP 按钮（鼠标点击路径未验证；按钮 `on_click` 回调由离线测试覆盖，Enter 保存路径已实测）；API Key 以本地明文存 `.env`（UI 默认掩码，未做系统密钥链）；未重跑全新 venv（本轮未改依赖）；`start_tern.cmd` 仅在 Windows Tern 1.0.0 + 本机 PATH 环境验证，`TERN` 回退分支未单独实测 |
+
+
+## 18. 第十五轮复核（项目深度维护，2026-12-23）
+
+> 约束：未改代码逻辑、测试断言、评测数字与依赖；未执行 git 写操作（改动留在工作区）。
+
+| 项 | 结果 |
+|---|---|
+| README 全局命令 | 根 README 增「全局命令 `datasheet-qa`（可选，Windows）」：`<REPO>` 占位包装脚本（校验 `.venv\Scripts\python.exe`、`cd /d <REPO>`、透传 `%*`）；在 Tern 窗格内于当前窗格启动，普通终端回退纯文本；`real_datasheet_qa/README.md` 同步说明。本机 `%APPDATA%\npm\datasheet-qa.cmd` 已实测（`pwsh -NoProfile -Command "datasheet-qa --eval"` 输出评测概览；headless Tern `run "datasheet-qa"` 渲染 857 元素控制台界面），脚本不入库 |
+| 路径脱敏 | 提交文档中的个人/工作区绝对路径替换为 `%USERPROFILE%` / `%APPDATA%` / `%TEMP%` / `<REPO>`：`docs/REPORT.md`、`week08/hard/audit/{grading_audit,hard10_forensics,statistics_audit}.md`、`week12/audit/{pending_audit,doc_fix_report}.md`、`week09/mcp_server/README.md`、`week11/runbook.md`；原始运行日志保持原样 |
+| 清单同步 | `week12/交付检查清单.md` 中 tag/Release 行更新为 `v1.0`–`v1.6` |
+| 启动器收敛 | 按用户决定删除仓库根 `start_tern.cmd`；README（两处）、`real_datasheet_qa/README.md` 去除引用并只保留全局命令 `datasheet-qa` 路径；全局包装脚本缺失提示改为指向 README；v1.6 标签/Release 仍保留历史文件，当前 `main` 不再包含 |
+| workbuddy 清理 | 确认项目外层 `workbuddy/` 仅有 v1/v2 调研报告 docx 与生成中间 HTML，内容对应 `../cc/` 同名 markdown（v4 已在 `docs/REPORT.md`），全仓无引用 → 删除该目录；运行中的 WorkBuddy 应用及其用户目录未动 |
+| 验证 | 提交文本个人/工作区绝对路径扫描 0（原始运行日志除外）；`git diff --check` 通过；`.venv` 全量 pytest **481 passed**；`scripts/verify_docs_consistency.py` → **14/14 PASS** |
+| 边界 | 只做文档/说明维护与残留清理，不改行为；`datasheet-qa` 为 Windows 本机 PATH 包装（不在仓库）；未提交 |
+
+---
+
+## 19. 第十六轮复核（Tern 界面风格与交互重构，2026-12-23）
+
+> 约束：未改评测数字、默认问答流程、依赖与 `.env`；未执行 git 写操作（改动留在工作区）。
+
+| 项 | 结果 |
+|---|---|
+| 信息架构 | 顶栏收敛为 `Datasheet QA · 真实数据手册问答`，移除“Tern 控制台”badge 与右上角“退出”按钮；评测统计条只保留在「评测」页（标签由「评测概览」缩短为「评测」），问答/配置页不再常驻 |
+| 问答页 | 问题与回答成对显示（独立提问块；`ui.message` 在快速挂载时漏绘文字，已换为 `ui.col` + `ui.text` 并 headless 复验）；示例完整显示且仅留中文题型，点击填入输入框；加载可停止，`Esc` 取消并忽略迟到结果；错误卡「重试」+「打开配置」；回答卡显示“引用校验：N 通过 / M 被拒”，0 成本不显示；通过校验引用默认可见，被拒引用与“检索命中 + 处理流程”默认折叠为 `ui.section` |
+| 配置页 | 分组卡片（模型连接 / 成本估算（可选））+ `ui.field(variant="row")` 设置行；label 人话化，env 名收进折叠「环境变量对照」；API Key 单一内置显隐控件；逐字段就地错误并聚焦首个非法字段；保存/测试反馈分离；「未保存的更改」badge；`Ctrl+T` 测试连接 |
+| 键盘语义 | `Esc` 不再退出（问答页清空草稿 / 取消请求，评测与配置页返回问答，配置页保留未保存草稿）；退出仅 `Ctrl+C`/`Ctrl+D`；legend 按页更新 |
+| 测试 | `tests/test_tern_app.py` 29→31 项；全量共 **483** 条；`.venv` **483 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）**449 passed, 34 skipped** |
+| Tern 实测 | Tern 1.0.0 headless `tern shot`：空闲（836 元素）、加载（839）、回答（919）、拒答（897）、错误（837）、评测（907）、配置（954）七态 light + dark 均渲染正常；新增 `docs/showcase/tern/ask-loading.png`，其余六张重拍；配置页校验失败态（未保存 badge、字段红框、保存失败文案）实测；折叠 section 点击展开实测；回答/拒答截图使用本地 Magpie 真实返回结果（先同步调用保存，再在 headless 渲染） |
+| 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过 |
+| 边界 | 未做交互式桌面窗口人工走查；P1（复制、`Ctrl+R` 显隐密钥、窄窗口）与 P2（配置 overlay、历史、自定义品牌样式）未做；不改评测数字与依赖 |
+
+---
+
+## 20. 第十七轮复核（Tern 界面生产稿 v1 实施，2026-12-23）
+
+> 约束：未改评测数字、默认问答流程、依赖与 `.env`；未执行 git 写操作（改动留在工作区）。流程：两路 Claude 会话（视觉导演 / 交互评审）交叉评审 → 可视生产稿 v1（artifact）→ 用户确认后实施。
+
+| 项 | 结果 |
+|---|---|
+| 版心与样式 | `DESK_CSS` 经 `surface.stylesheet("desk", ...)` 注入：问答 720px / 评测 1040px / 配置 840px 居中列，答案正文与引用组 66ch，配置 row 字段控件 340px；只用 Tern 变量，无 hex、不改字体栈/宿主主题 |
+| 空闲页 | 标题“问数据手册”+ 说明；单环输入条（内嵌 primary“提问”、原生 ×、空草稿禁用“先输入问题”）；`suggestions variant="cards"` 2×2，中文题型；点击或 1–4 只填入不提交，填入后“已填入 · Enter 提问” |
+| 加载/错误 | 加载：skeleton 3 行 + spinner 计时 + “停止 Esc”，无重复说明与英文 Running 胶囊；错误：`ui.code` 保真原文 + 中文“错误”徽标 + 重试/打开配置 |
+| 回答/拒答 | 引文式问题回显；回答卡精简 head/meta，0 成本不显示（含 trace）；引用校验摘要可见；通过校验的引用为可换行引用行（`code` 编号 + 文档·页 + 完整原文），不再被表格截断 |
+| 渐进披露 | 被拒引用、检索命中/处理流程、环境变量对照改为受控披露（按钮 + 自维护布尔）；结果页 `d` 开合被拒与明细（草稿为空时生效）；纯文本 `--question` 仍展开全部 |
+| 评测/配置 | 评测 1040px，历程保持可见、H6 当前行 `selected`；配置 840px、340px 控件，dirty 时保存才 primary，首次 Esc 出“确认离开？”条、再按才离开并保留草稿 |
+| 测试 | `tests/test_tern_app.py` 31→37 项；全量共 **489** 条；`.venv` **489 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）**449 passed, 40 skipped** |
+| Tern 实测 | Tern 1.0.0 headless `tern shot`：空闲（834 元素）、加载（848）、回答（851）、拒答（840）、错误（849）、评测（908）、配置（942）七态 light + dark 渲染正常；新增 `ask-idle-dark.png` 并重拍其余截图。交互实测：`1` 填入示例、`d` 展开明细、点击内嵌“提问”提交、点击 × 清空、配置 dirty 后 Esc 确认条、340px 控件、1000×620 小窗可用 |
+| 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过 |
+| 边界 | 未做交互式桌面窗口人工走查；纯键盘遍历不覆盖受控披露头（`d` 覆盖结果页明细；环境变量对照仅点击）；P1/P2 其余未做 |

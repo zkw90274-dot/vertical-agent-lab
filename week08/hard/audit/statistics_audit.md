@@ -427,7 +427,7 @@ python -I - <<'PY'
 import csv, json, os
 from collections import defaultdict, Counter
 
-HARD = r"D:\Project\agent\cc\vertical-agent-lab-template\week08\hard"
+HARD = r"<REPO>\week08\hard"
 paths = {
     "round3": os.path.join(HARD, "archive", "round3_structural", "trials.csv"),
     "round4": os.path.join(HARD, "archive", "round4_refusal_only", "trials.csv"),
@@ -451,7 +451,7 @@ PY
 ### 5.2 复算 Fisher p 值
 
 ```bash
-cd D:/Project/agent/cc/vertical-agent-lab-template
+cd <REPO>
 python -I - <<'PY'
 import sys
 sys.path.insert(0, ".")
@@ -494,7 +494,7 @@ PY
 # 420/臂、p1=41/180、p2=27/180 时 power=0.8001。
 ```
 
-本审计的完整枚举脚本在临时目录（`C:\Users\wwwzk\AppData\Local\Temp\w8audit\audit_power.py`），未写入仓库。核心结果已在上表给出；任何独立实现只要使用同一双侧定义，应复现 420/臂与 80.0% 功效。
+本审计的完整枚举脚本在临时目录（`<TEMP>\w8audit\audit_power.py`），未写入仓库。核心结果已在上表给出；任何独立实现只要使用同一双侧定义，应复现 420/臂与 80.0% 功效。
 
 ### 5.4 聚类复算
 

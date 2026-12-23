@@ -3,7 +3,7 @@
 > **历史文档（2026-12-14）**：本文的 pending / 阻塞项已在 2026-12-19～20 处理；最新状态以 `docs/VERIFICATION.md` 与 `week12/eval_summary.md` 为准。
 
 - **审计日期**：2026-12-14
-- **仓库**：`D:\Project\agent\cc\vertical-agent-lab-template`
+- **仓库**：`<REPO>`
 - **审计范围**：`week12/交付检查清单.md` 全部 59 个未勾选项；`week12/eval_summary.md`、`week12/final_report.md` 的 pending/占位；`week10/` 成本延迟实验；Week 6/7/8/10 文档数字与产物；全仓模板占位；测试与预检状态。
 - **约束执行**：未修改仓库任何源码/报告（仅新增本文件）；未读取或输出 `.env` 的值（只检查变量名与布尔条件）；未执行任何 git 命令；未运行会覆盖报告的 `preflight.py`、`worst_case_drill.py`、`security_tests.py`。
 - **计数口径**：清单内 59 行逐行判定；清单外另列 7 项，合计 66 个判定项。清单内重复出现的红线项（如 pytest、安全测试、演练）按行保留。`C = week12/交付检查清单.md`；`X = 清单外事项`。
@@ -192,7 +192,7 @@
 
 | 命令 | 结果 | 说明 |
 |---|---|---|
-| `python -I -m pytest -q`（任务指定） | **失败**：`No module named pytest`，退出码 1 | pytest 只装在 `C:\Users\wwwzk\AppData\Roaming\Python\Python314\site-packages`；`-I` 会禁用用户级 site-packages，所以隔离模式找不到 pytest【事实】 |
+| `python -I -m pytest -q`（任务指定） | **失败**：`No module named pytest`，退出码 1 | pytest 只装在 `%APPDATA%\Python\Python314\site-packages`；`-I` 会禁用用户级 site-packages，所以隔离模式找不到 pytest【事实】 |
 | `python -m pytest -q`（回退） | **304 passed, 0 failed, 1 skipped**，约 6.3s，退出码 0 | 实际测试状态【事实】 |
 | `python -I -c "sys.path.insert(0, 用户site); pytest.main(['-q'])"`（隔离等价） | **304 passed, 0 failed, 1 skipped**，约 7.9s，退出码 0 | 证明除 pytest 路径外，隔离环境测试结果一致【事实】 |
 | 跳过项 | `tests/test_week11_service.py:173`：`could not import 'fastapi'` | 安装 `requirements-web.txt` 后可消除该 skip【事实】 |

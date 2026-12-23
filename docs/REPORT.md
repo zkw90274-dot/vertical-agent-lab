@@ -1026,8 +1026,8 @@ baseline.py      # 退化基线：不调模型，把输入原样喂给 grade
 |---|---|
 | 版本 | 1.6.2（`uv tool install` 自 GitHub Release zip） |
 | 安装方式 | `uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip` |
-| 可执行文件 | `C:\Users\wwwzk\.local\bin\agent-reach.exe` |
-| 数据目录 | `C:\Users\wwwzk\.agent-reach\`（含 `browser/`、`sessions/`、`tools/`、`cache/`、`state.json`） |
+| 可执行文件 | `%USERPROFILE%\.local\bin\agent-reach.exe` |
+| 数据目录 | `%USERPROFILE%\.agent-reach\`（含 `browser/`、`sessions/`、`tools/`、`cache/`、`state.json`） |
 | Skill 落点 | 真实副本 `~/.agents/skills/agent-reach/`，并在 `~/.claude/skills/agent-reach` 建立链接 |
 | 依赖 | `requests`、`loguru`、`pyyaml`、`yt-dlp[default]==2026.8.19`、`pycryptodomex`、`websockets`、`brotli` 等 16 个包 |
 

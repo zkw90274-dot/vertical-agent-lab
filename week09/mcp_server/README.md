@@ -5,7 +5,7 @@
 ## 安装与运行
 
 ```bash
-cd D:\Project\agent\cc\vertical-agent-lab-template
+cd <REPO>
 pip install -r requirements-mcp.txt
 python week05/ingest.py          # 首次运行，生成 Datasheet 索引
 python week09/mcp_server/server.py

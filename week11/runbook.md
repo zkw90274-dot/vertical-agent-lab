@@ -3,7 +3,7 @@
 ## 1. 启动
 
 ```bash
-cd D:\Project\agent\cc\vertical-agent-lab-template
+cd <REPO>
 
 # 首次：准备配置
 copy .env.example .env
