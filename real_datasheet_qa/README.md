@@ -24,6 +24,10 @@
 | `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
 | `tern_app.py` | 可选 Tern 交互控制台（TSP 屏幕应用：问答 / 评测 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本） |
+| `agent_runtime.py` | P1 薄 AgentRunner + 只读本地工具（预算、工具校验、熔断/隔舱、trace 脱敏；未接入默认问答路径） |
+| `support_check.py` | P1 claim 级支持校验（确定性 checker，H6 离线复核与拒答策略模拟；未接入默认问答路径） |
+| `retrieval_hybrid.py` | P2 混合检索消融（BM25 + dense RRF、页扩展、embedding 余弦重排；门禁未通过，未接入默认检索） |
+| `retrieval_v2.py` | P1 确定性多跳检索（实体锚定、2 轮上限补证、页/表扩展；门禁未通过，未接入默认检索） |
 | `questions.jsonl` | 120 题题库（9 个字段，见下） |
 | `build_questions.py` | LLM 起草 + 机器校验生成题库（seed=20261220） |
 | `questions_provenance.json` | 题库 provenance（模型、时间、配额、拒绝原因、抽检修正） |
@@ -35,12 +39,15 @@
 | `eval_results.jsonl` / `eval_summary.json` | 逐题结果（数字可回溯）与汇总/元信息 |
 | `failure_analysis.md` | 基于逐题结果整理的失败根因分析（被 `report.md` 第 6 节引用；正文分析的是 H2/H3 之前的原始基线，文末附 H3 与 H6 之后剩余失败概览） |
 | `stats_intervals.py` / `stats_intervals.md` | 从已提交 JSONL 复算 Wilson 95% CI 与配对精确 McNemar（不改评分、不调模型）；R13 新增；`failure_analysis.md` 文末另有 H6 失败→RAG 七类故障点映射 |
-| `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留） |
+| `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留）；P1/P2 新增：`p1_runtime/`（AgentRunner 报告）、`p1_claim_support/`（claim 支持校验离线报告与 AI 辅助金标）、`p2_hybrid/`（混合检索消融，门禁未通过）、`p1_multihop/`（确定性多跳检索门禁，未通过、未集成） |
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
-| `tests/test_tern_app.py` | Tern 控制台离线测试（37 项：数据加载、草稿编辑、键盘与取消、工作线程、居中版心与示例数字键、内嵌提交/清空动作、受控披露与 `d`、评测当前行、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥/二次 Esc 确认；未装 `tern-sdk` 时整体 skip） |
+| `tests/test_tern_app.py` | Tern 控制台离线测试（57 项：数据加载、草稿编辑、键盘与取消、工作线程、居中版心与示例数字键、内嵌提交/清空动作、受控披露与 `d`、评测当前行、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥/二次 Esc 确认；P0 新增五类状态分类与文案、引用选中/原文抽屉/高亮/被拒原因、最近问答持久化与清空、Markdown 导出、防覆盖提示、错误提示分类、浮层 reconcile；P1/P2 新增加载阶段四阶段进度与慢等待提示、评测页 H5→H6 分段对照；未装 `tern-sdk` 时整体 skip） |
+| `tests/test_agent_runtime.py` | P1 AgentRunner 离线测试（49 项：预算上限、工具契约与参数校验、只读约束、熔断/隔舱、trace 脱敏、降级；无 LLM 调用） |
+| `tests/test_support_check.py` | P1 claim 支持校验测试（17 项：claim 切分、锚点提取、支持判定、策略模拟、LLM 裁判解析） |
+| `tests/test_retrieval_hybrid.py` | P2 混合检索消融测试（5 项：RRF 融合、字段解析与 embedding 客户端缓存/鉴权） |
 | `tests/test_n1_stats_intervals.py` | N1 统计区间/配对检验复算测试（4 项） |
-| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6）、`n1-holdout-v0.2-protocol.md`（v0.2 留出集与人工复核协议草案，未造题） |
+| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6）、`n1-holdout-v0.2-protocol.md`（v0.2 留出集与人工复核协议草案，未造题）、`n1-v0.1-keyword-review.md`（H6 关键词未命中 8 题复核）、`n1-preregistration-p1-claim-support.md`（P1 claim 支持校验）、`n1-preregistration-p2-hybrid.md`（P2 混合检索）、`n1-preregistration-p1-multihop.md`（P1 多跳检索） |
 
 ## 30 份选取与 excluded 摘要
 
@@ -119,15 +126,19 @@ python real_datasheet_qa/tern_app.py --eval # 任意终端：纯文本打印评�
 python real_datasheet_qa/tern_app.py --question "TP4056 充电电流上限是多少？"  # 任意终端：单问纯文本
 ```
 
-- **问答页（阅读台，72ch 居中列）**：标题“问数据手册” + 一句说明 + 单环输入条（主按钮“提问”内嵌；空草稿禁用，原生 × 清空）→ 4 条题库示例以 2×2 卡片显示（单跳 / 多跳 / 表格时序 / 不可答；点击或按 1–4 填入不自动提交，填入后提示“已填入 · Enter 提问”）→ 提交后问题以引文式回显，加载卡用 skeleton + 计时 + “停止 Esc”（可取消）→ 回答/拒答/解析失败用紧凑回答卡（正文 66ch、通过引用逐条可读）→ 错误卡用等宽 `code` 块保真错误原文并提供“重试 / 打开配置”；被拒引用与“检索命中 + 处理流程”用受控披露（点击或 `d`，草稿为空时生效）。
+- **问答页（阅读台，72ch 居中列）**：标题“问数据手册” + 一句说明 + 单环输入条（主按钮“提问”内嵌；空草稿禁用，原生 × 清空）→ 4 条题库示例以 2×2 卡片显示（单跳 / 多跳 / 表格时序 / 不可答；点击或按 1–4 填入不自动提交，填入后提示“已填入 · Enter 提问”）→ 提交后问题以引文式回显，加载卡用 skeleton + 计时 + “停止 Esc”（可取消）→ 结果按五类状态分开呈现：已回答 / 检索无命中 / 证据不足 / 引用未通过校验（模型给了答案但引用全被拒，不展示编造答案）/ 模型输出无法解析（不再写成“证据不足”）；回答卡正文 66ch，并写明“引用校验（原文子串匹配）：N 通过 / M 被拒”与“通过校验只说明原文已定位，不代表结论一定正确”；调用失败错误卡用等宽 `code` 块保真错误原文，给分类下一步提示并提供“重试 / 打开配置”。
+- **引用原文抽屉（P0）**：通过原文校验的引用行可选中（`↑`/`↓` 或点击高亮，`Enter` 或点击打开右侧浮层 `overlay(side="right")`），抽屉显示通过/被拒状态、doc · p.N、引文原文、页面上下文（用 `locate_quote` 定位并以 `mark` 高亮；本地无 PDF 时用索引 `page_text`，无页上下文则明说）、被拒原因与解释；`Esc` 关闭；被拒引用需先按 `d` 展开（表中行可选中），选中后同样可开抽屉。
+- **最近问答与导出（P0）**：顶栏右侧“最近问答（N）”打开本地浮层（最多 12 条，`--history-dir` 可改，默认 `index/recent_qa/history.json` 已被 `.gitignore` 的 `index/*` 忽略；“清空全部”需二次确认）；`↑↓`/Enter 重开旧结果（不重新调模型，标注“本地记录”）；可导出 Markdown 到 `index/recent_qa/exports/`（含问题、状态、答案、精确引文与页码、被拒引用与原因；不含密钥/本机路径）；结果页再次提问前提示“新提问将替换当前结果；上一结果保存在「最近问答」”；`--history-dir ""` 可关闭本地历史。
+- **加载进度与评测对照（P1/P2）**：加载卡显示四阶段徽标（检索 / 生成 / 校验 / 完成，✓/●/○，不伪造百分比进度条），超过 10 秒显示慢等待提示（`role=loading-hint`）；评测页用分段控件切换「H6 分题型 / 对照 H5 → H6」（`c` 键切换），数据来自已提交的 `eval_summary.json`。
+- **受控披露**：被拒引用与“检索命中 + 处理流程”默认折叠（点击或 `d`，草稿为空时生效）。
 - **评测页（104ch 居中工作区）**：统计条（当前默认 H6：准确率 68.9%、过度拒答 21.1%、不可答拒答 100%、引用有效率 97.89%；仅过度拒答 warning）、当前分题型表、原始基线→H2→H3→H5→H6 历程表（当前 H6 行 `selected`，历程与说明保持可见；全部从已提交的 `eval_summary.json` 读取，不硬编码数字）；统计条只出现在本页。
-- **按键**：`Enter` 提问 / 保存；`Tab` 在问答/评测页切换视图、在配置页切换字段；`1–4` 在空闲页填入示例、`d` 在结果页展开/收起明细（草稿非空时让位给文本输入）；`Esc` 清空或取消进行中的请求（不会退出），配置页有未保存修改时首次 `Esc` 显示“确认离开？”，再按才返回问答并保留草稿；`Ctrl+T` 测试连接；`Ctrl+C`/`Ctrl+D` 退出。
+- **按键**：`Enter` 提问 / 保存（结果页且草稿为空时打开当前选中引用的原文抽屉）；`↑`/`↓` 在结果页切换引用（展开被拒引用后包含被拒行）、在历史浮层切换记录；`Tab` 在问答/评测页切换视图、在配置页切换字段；`1–4` 在空闲页填入示例、`d` 在结果页展开/收起明细（草稿非空时让位给文本输入）；`Esc` 依次关闭抽屉 / 取消进行中的请求 / 清空草稿 / 取消引用选中（不会退出），历史浮层中 `Esc` 关闭浮层，配置页有未保存修改时首次 `Esc` 显示“确认离开？”，再按才返回问答并保留草稿；`Ctrl+T` 测试连接；`Ctrl+C`/`Ctrl+D` 退出。
 - **配置页（84ch 居中，分组卡片 + row 字段，控件 340px）**：字段人话化并就地显示校验错误；界面内编辑本地路由地址（如本地 Magpie `http://127.0.0.1:3424/v1`）、模型/路由组（示例 `group/claude-chain`）、API Key（掩码显示 + 内置单一显隐控件）、请求超时与输入/输出单价；未保存修改显示「未保存的更改」且仅此时“保存并应用”为主按钮。Enter 或「保存并应用」原子写回仓库根 `.env`（保留注释与其他键）并立即重建 `LLMClient`，无需重启；「测试连接」在线程中请求 `GET {LLM_BASE_URL}/models`，只报告 HTTP 状态、模型数与是否包含当前模型，不返回也不打印 key；环境变量对照默认折叠（受控披露）。
-- **样式边界**：仅在 surface 作用域内通过 `Surface.stylesheet` 注入 Tern CSS 变量（列宽/居中/节奏/引用行），不写 hex、不改字体栈与宿主全局主题；回答/拒答/错误卡去掉 Tern 内置英文状态胶囊，只用中文徽标与语义 tone。
+- **样式边界**：仅在 surface 作用域内通过 `Surface.stylesheet` 注入 Tern CSS 变量（列宽/居中/节奏/引用行/选中态/抽屉上下文），不写 hex、不改字体栈与宿主全局主题；`--fill-1` 不在 Tern 变量文档中，已改用文档列出的 `--card` / `--raise` / `--accent`；回答/拒答/错误卡去掉 Tern 内置英文状态胶囊，只用中文徽标与语义 tone。浮层位于 Tern 1.0 的 `layer` 区（`main`/`dock`/`layer` 三区），一次只开一层。
 - **全局命令 `datasheet-qa`（可选，Windows）**：按根 README「全局命令 `datasheet-qa`」把包装脚本（含仓库绝对路径）放入 PATH 目录后，在 Tern 窗格内直接输入 `datasheet-qa` 即在当前窗格启动控制台，附加参数 `--eval` / `--question "..."` 原样透传；普通终端中回退纯文本。
 - **Windows 注意**：Tern 的伪终端按控制台输出代码页解码程序写出的 UTF-8 字节；中文 Windows 默认 cp936 会把含中文的帧 JSON 解坏（Tern 报 `malformed f body`）。`tern_app.py` 在连接前把控制台输入/输出代码页切到 65001 并在退出时恢复，无需手工 `chcp`。
 - **边界**：Tern 是本地桌面壳，GitHub Pages 访客看不到原生界面；Tern 项目 2026-12 才公开（v1.0.0），协议可能演进，故保留纯文本回退。每次提问走真实本地网关（H6 实测均值约 $0.00055/题、3.26 s），只在提交时调用；对 429/5xx/超时默认重试 2 次（`--max-retries` 可调，`shared/llm.py`）。配置页写入的 key 以明文存在本地 `.env`（已被 `.gitignore` 忽略），UI 默认掩码显示；共享机器请自行限制文件权限。
-- **实测**：Tern 1.0.0 离线 `tern shot` 场景截图保存在 `docs/showcase/tern/`（[回答 `ask-answer.png`](../docs/showcase/tern/ask-answer.png)、[加载 `ask-loading.png`](../docs/showcase/tern/ask-loading.png)、[拒答 `ask-refused.png`](../docs/showcase/tern/ask-refused.png)、[调用失败 `ask-error.png`](../docs/showcase/tern/ask-error.png)、[评测 `eval.png`](../docs/showcase/tern/eval.png)、[空闲 `ask-idle.png`](../docs/showcase/tern/ask-idle.png)、[空闲（深色）`ask-idle-dark.png`](../docs/showcase/tern/ask-idle-dark.png)、[配置页 `settings.png`](../docs/showcase/tern/settings.png)），复核记录见 `docs/VERIFICATION.md` §14、§17、§19、§20。
+- **实测**：Tern 1.0.0 离线 `tern shot` 场景截图保存在 `docs/showcase/tern/`（[回答 `ask-answer.png`](../docs/showcase/tern/ask-answer.png)、[加载 `ask-loading.png`](../docs/showcase/tern/ask-loading.png)、[拒答 `ask-refused.png`](../docs/showcase/tern/ask-refused.png)、[调用失败 `ask-error.png`](../docs/showcase/tern/ask-error.png)、[评测 `eval.png`](../docs/showcase/tern/eval.png)、[空闲 `ask-idle.png`](../docs/showcase/tern/ask-idle.png)、[空闲（深色）`ask-idle-dark.png`](../docs/showcase/tern/ask-idle-dark.png)、[配置页 `settings.png`](../docs/showcase/tern/settings.png)）；P0 新增（均含 `-dark`）：[回答态 `ask-answered-p0.png`](../docs/showcase/tern/ask-answered-p0.png)、[引用原文抽屉 `ask-citation-drawer-p0.png`](../docs/showcase/tern/ask-citation-drawer-p0.png)、[最近问答 `ask-history-p0.png`](../docs/showcase/tern/ask-history-p0.png)、[展开明细 `ask-details-p0.png`](../docs/showcase/tern/ask-details-p0.png)、[检索无命中 `ask-state-no-hits-p0.png`](../docs/showcase/tern/ask-state-no-hits-p0.png)、[证据不足 `ask-state-insufficient-p0.png`](../docs/showcase/tern/ask-state-insufficient-p0.png)、[引用未通过校验 `ask-state-citations-rejected-p0.png`](../docs/showcase/tern/ask-state-citations-rejected-p0.png)/[展开 `ask-state-citations-rejected-open-p0.png`](../docs/showcase/tern/ask-state-citations-rejected-open-p0.png)、[解析失败 `ask-state-parse-error-p0.png`](../docs/showcase/tern/ask-state-parse-error-p0.png)；P1/P2 新增（均含 `-dark`）：[加载阶段进度 `ask-loading-p1.png`](../docs/showcase/tern/ask-loading-p1.png)、[评测 H5→H6 对照 `eval-compare-p2.png`](../docs/showcase/tern/eval-compare-p2.png)。复核记录见 `docs/VERIFICATION.md` §14、§17、§19、§20、§21、§22。
 
 ## 题库 120 题：来源与校验
 

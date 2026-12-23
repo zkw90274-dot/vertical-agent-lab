@@ -13,10 +13,12 @@ Run:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -183,9 +185,23 @@ def answer_question(
     model: str | None = None,
     temperature: float = 0.0,
     max_tokens: int = 4096,
+    *,
+    on_phase: Callable[[str, str], None] | None = None,
 ) -> dict[str, Any]:
-    """Retrieve, ask the LLM, verify citations and return a structured result."""
+    """Retrieve, ask the LLM, verify citations and return a structured result.
+
+    ``on_phase(phase, detail)`` is an optional progress callback for UIs; phases
+    are reported as ``retrieve`` / ``generate`` / ``verify`` / ``done``. Callback
+    errors are ignored so progress reporting never affects the answer.
+    """
+
+    def emit(phase: str, detail: str = "") -> None:
+        if on_phase is not None:
+            with contextlib.suppress(Exception):  # progress must not break QA
+                on_phase(phase, detail)
+
     started = time.perf_counter()
+    emit("retrieve", f"检索 top-{k} 片段")
     hits = retriever.retrieve(question, k=k)
     retrieval_ms = (time.perf_counter() - started) * 1000
 
@@ -215,6 +231,7 @@ def answer_question(
     }
 
     if not hits:
+        emit("done", "未检索到相关片段")
         return {
             **base,
             "answer": REFUSAL_NO_HITS,
@@ -233,14 +250,20 @@ def answer_question(
             "raw_answer": "",
         }
 
+    emit("generate", f"检索命中 {len(hits)} 个片段，等待模型返回")
     messages, sources = build_messages(question, hits)
-    llm_result = client.chat(
-        messages,
-        temperature=temperature,
-        max_tokens=max_tokens,
-        response_format={"type": "json_object"},
-        model=model,
-    )
+    try:
+        llm_result = client.chat(
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            response_format={"type": "json_object"},
+            model=model,
+        )
+    except Exception:
+        emit("done", "模型调用失败")
+        raise
+    emit("verify", "模型已返回，校验引用原文")
     total_ms = retrieval_ms + llm_result.latency_ms
     errors: list[str] = []
     raw_answer = llm_result.content or ""
@@ -263,6 +286,7 @@ def answer_question(
     valid_cits, rejected_cits = verify_citations(
         payload.get("citations", []), sources, _page_lookup
     )
+    emit("verify", f"校验完成：{len(valid_cits)} 通过 / {len(rejected_cits)} 被拒")
     for rej in rejected_cits:
         errors.append(f"rejected citation ({rej.get('source_id')}): {rej.get('reason')}")
 
@@ -281,6 +305,7 @@ def answer_question(
         if "verified citation" not in missing:
             missing.append("verified citation")
 
+    emit("done", "完成")
     return {
         **base,
         "answer": answer,

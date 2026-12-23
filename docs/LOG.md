@@ -636,3 +636,16 @@
 | M2：Datasheet RAG | 同上 | Week 5 sample 运行；Week 6 真实运行（默认 top-k=5 引用有效率 82.5%，未达 95%） | `week05/retrieval_eval.md`、`week06/qa_eval_report.md`、`week06/qa_eval_report_topk10.md` |
 | M3：串口诊断 Agent | 同上 | Week 7 真实运行；Week 8 两轮 + 难例集未证明改进有效 | `week07/diagnosis_eval.md`、`week07/pass_k.md`、`week08/README.md` |
 | M4：部署 + 最终报告 | 完成（2026-12-20） | Week 11 Docker 实测通过（§8）；Week 10 真实运行；N1 真实手册 QA（§9）；MCP 2026-07-28 迁移（§10）；Demo 按用户决定不做；tag `v1.0`/`v1.1` | `docs/VERIFICATION.md`、`week12/final_report.md`、`week12/eval_summary.md`、`real_datasheet_qa/` |
+
+## 追加记录：方向调研 P0 实施（信任闭环 + 评测治理，2026-12-24，AI 协作）
+
+- 三路 Claude 会话（产品标杆 / Agent 技术与工具 / 交互与视觉）于 2026-12-23 完成调研，合成报告确认按 P0 执行。
+- 评测治理：`docs/literature/n1-v0.1-keyword-review.md` 复核 H6 关键词未命中 8 题（6 题口径/标注、2 题模型答错；q054 另见未校验断言）；未改 v0.1 题库与历史数字；留出集 v0.2 协议补记进度。
+- Tern 控制台：五类结果状态分开（解析失败不再称“证据不足”，引用全拒不展示编造答案）；引用行可选中并打开右侧原文抽屉（高亮引文、页面上下文、被拒原因）；“最近问答”本地保存/清空/重开与 Markdown 导出；防覆盖提示；错误分类提示；`--fill-1` 改为 `--card`/`--raise`/`--accent`。
+- 测试与截图：`tests/test_tern_app.py` 37→52 项，全量 489→504。`.venv` 504 条通过；系统 Python 3.14 为 449 条通过、55 条跳过。Tern headless 双主题新增 P0 截图 18 张（状态展示为测试数据驱动）。不改变 `ask.py`/`retriever.py`/题库/评测口径与历史结论。
+
+## 追加记录：P1/P2 并行会话产出与全量验收（2026-12-24，AI 协作）
+
+- 按合成报告 P1/P2 路线并行执行 5 个会话：薄 AgentRunner（`agent_runtime.py` + 49 测）、claim 支持校验（`support_check.py` + 17 测，预注册 `n1-preregistration-p1-claim-support.md`）、混合检索消融（`retrieval_hybrid.py` + 5 测，预注册 `n1-preregistration-p2-hybrid.md`）、Tern 阶段进度与评测 H5→H6 对照、多跳检索（`retrieval_v2.py` + `experiments/p1_multihop/`，预注册 `n1-preregistration-p1-multihop.md`）。
+- 结论：claim 支持校验仅 `audit_only` 通过门禁，新增拒答策略均未过（过度拒答 20–25/90），暂缓启用自动拒答；混合检索门禁不通过（L2 full_hit@5 72/90、multi_hop 9/20；L3 65/90、6/20），未集成；AgentRunner 与两个实验模块均未接入默认路径；Tern 加载四阶段进度与评测对照落地；多跳检索门禁不通过（multi_hop full_hit@5 8/20→10/20、gold-quote 2/2 7/20→10/20、非 multi 100/100 一致、基线退化 4/20），未集成、未跑全量（零 LLM、0.9 s）。
+- 验收：`.venv` 583 条通过；系统 Python 3.14 为 523 条通过、60 条跳过；冻结产物哈希复核一致，`ask.py` 仅增可选 `on_phase`；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；未做 git 写操作。

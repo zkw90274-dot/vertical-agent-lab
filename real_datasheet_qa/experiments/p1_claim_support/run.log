@@ -1,0 +1,10 @@
+records=120 claims=181
+all_status={'supported': 89, 'unsupported': 5, 'no_evidence': 87}
+answered_answerable={'supported': 88, 'unsupported': 5, 'no_evidence': 0}
+policy audit_only: correct=62/90 over_refusal=19/90 unans_refused=30/30 gates={'G1_over_refusal_not_above_19_of_90': True, 'G2_answer_accuracy_at_least_62_of_90': True, 'G3_unanswerable_refusal_not_below_30_of_30': True} all_pass=True
+policy strict_any_unsupported: correct=58/90 over_refusal=24/90 unans_refused=30/30 gates={'G1_over_refusal_not_above_19_of_90': False, 'G2_answer_accuracy_at_least_62_of_90': False, 'G3_unanswerable_refusal_not_below_30_of_30': True} all_pass=False
+policy strict_any_non_supported: correct=58/90 over_refusal=25/90 unans_refused=30/30 gates={'G1_over_refusal_not_above_19_of_90': False, 'G2_answer_accuracy_at_least_62_of_90': False, 'G3_unanswerable_refusal_not_below_30_of_30': True} all_pass=False
+policy all_claims_unsupported: correct=61/90 over_refusal=20/90 unans_refused=30/30 gates={'G1_over_refusal_not_above_19_of_90': False, 'G2_answer_accuracy_at_least_62_of_90': False, 'G3_unanswerable_refusal_not_below_30_of_30': True} all_pass=False
+gold n=67 agree=66 (98.5%) wilson=[0.9201813768022187, 0.997360428265921]
+judge calls=67 errors=1 verdicts={'supported': 49, 'unsupported': 4, 'no_evidence': 13} cost=n/a latency_mean=3340.0ms
+sample n=67 strata={'S-A_answered_answerable': 51, 'S-B_rejected_citation': 4, 'S-C_refused_over_refusal': 6, 'S-C_refused_unanswerable': 6}

@@ -1,0 +1,566 @@
+{
+  "meta": {
+    "checker_version": "p1-claim-support-v1",
+    "seed": 20261224,
+    "labeler": "ai-assisted (NOT human)",
+    "frozen_results": "real_datasheet_qa\\experiments\\h6_max_tokens\\eval_results.jsonl",
+    "h6_answer_model": "maas-api-antdigital/deepseek-v4.1-flash-1214",
+    "judge_model": "group/claude-chain",
+    "judge_same_model_as_answer": false,
+    "llm_judge_ran_this_call": false,
+    "llm_judge_used": true,
+    "generated_at_utc": "2026-12-23T17:34:55Z"
+  },
+  "h6_baseline": {
+    "answer_correct": 62,
+    "answer_accuracy": 0.6888888888888889,
+    "over_refusal_count": 19,
+    "over_refusal_rate": 0.2111111111111111,
+    "refusal_correct": 30,
+    "refusal_accuracy": 1.0,
+    "citation_valid": 93,
+    "citation_proposed": 95
+  },
+  "deterministic": {
+    "records": 120,
+    "claims_total": 181,
+    "all_status": {
+      "supported": 89,
+      "unsupported": 5,
+      "no_evidence": 87
+    },
+    "runtime_ms": {
+      "total": 29.388700015260838,
+      "mean": 0.24490583346050698,
+      "median": 0.18954999904963188,
+      "p95": 0.6481000018538907
+    },
+    "groups": {
+      "answered_answerable": {
+        "claims": 93,
+        "status": {
+          "supported": 88,
+          "unsupported": 5,
+          "no_evidence": 0
+        },
+        "support_kind": {
+          "anchors": 86,
+          "lexical": 2,
+          "none": 5
+        }
+      },
+      "refused_answer_text": {
+        "claims": 88,
+        "status": {
+          "supported": 1,
+          "unsupported": 0,
+          "no_evidence": 87
+        },
+        "support_kind": {
+          "none": 87,
+          "anchors": 1
+        }
+      }
+    },
+    "answered_answerable_by_type": {
+      "simple": {
+        "claims": 60,
+        "status": {
+          "supported": 57,
+          "unsupported": 3,
+          "no_evidence": 0
+        }
+      },
+      "multi_hop": {
+        "claims": 18,
+        "status": {
+          "supported": 16,
+          "unsupported": 2,
+          "no_evidence": 0
+        }
+      },
+      "table_timing": {
+        "claims": 15,
+        "status": {
+          "supported": 15,
+          "unsupported": 0,
+          "no_evidence": 0
+        }
+      }
+    },
+    "unsupported_answerable_claims": [
+      {
+        "question_id": "q007",
+        "index": 2,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "10"
+        ],
+        "text": "SENSORTIME_1 在 SENSORTIME_0 溢出时递增，每 10 ms 一次"
+      },
+      {
+        "question_id": "q033",
+        "index": 0,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "MCS0-7",
+          "802.11",
+          "20",
+          "40"
+        ],
+        "text": "ESP32-C3 的 Wi-Fi radio 和 baseband 支持的最高数据速率为 data rate up to 150 Mbps，该值出现在 802.11b/g/n 特性列表中，并且该列表包含 802.11n MCS0-7 that supports 20 MHz and 40 MHz bandwidth"
+      },
+      {
+        "question_id": "q035",
+        "index": 1,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "10"
+        ],
+        "text": "同时可将该 I/O 口设为开漏配置并断开内部上拉，3.3V 器件 I/O 口外部加 10K 上拉电阻到其 Vcc"
+      },
+      {
+        "question_id": "q054",
+        "index": 1,
+        "reason": "rejected_citation_dominant",
+        "required_missing": [],
+        "text": "ES8316 在 I2C 接口模式下写寄存器时（Table 1），Chip Address 之后的 R/W 位应设为 0"
+      },
+      {
+        "question_id": "q063",
+        "index": 0,
+        "reason": "rejected_citation_dominant",
+        "required_missing": [
+          "±0.25"
+        ],
+        "text": "STM32WB HSI48：在 VDD=3 V、TA=-40 to 125 °C 条件下，PT jitter 的 Accumulated jitter on 56 cycles 为 ±0.25 ns（原文列为 ±0.25(2)）"
+      }
+    ],
+    "recommendations": {
+      "all": {
+        "accepted": 65,
+        "refused": 54,
+        "flagged": 1
+      },
+      "answered_answerable": {
+        "accepted": 65,
+        "refused": 5,
+        "flagged": 1
+      },
+      "over_refused": {
+        "refused": 19
+      },
+      "unanswerable": {
+        "refused": 30
+      }
+    }
+  },
+  "policies": [
+    {
+      "policy": "audit_only",
+      "policy_zh": "仅审计（不新增拒答）",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 62,
+      "answer_accuracy": 0.6888888888888889,
+      "over_refusal_count": 19,
+      "over_refusal_rate": 0.2111111111111111,
+      "refused_answerable": 19,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": true,
+        "G2_answer_accuracy_at_least_62_of_90": true,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": true
+    },
+    {
+      "policy": "strict_any_unsupported",
+      "policy_zh": "严格：任一 unsupported 即拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 58,
+      "answer_accuracy": 0.6444444444444445,
+      "over_refusal_count": 24,
+      "over_refusal_rate": 0.26666666666666666,
+      "refused_answerable": 24,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q007",
+        "q033",
+        "q035",
+        "q054",
+        "q063"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": false,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    },
+    {
+      "policy": "strict_any_non_supported",
+      "policy_zh": "更严：非 accepted 即拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 58,
+      "answer_accuracy": 0.6444444444444445,
+      "over_refusal_count": 25,
+      "over_refusal_rate": 0.2777777777777778,
+      "refused_answerable": 25,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q007",
+        "q033",
+        "q035",
+        "q054",
+        "q063",
+        "q085"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": false,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    },
+    {
+      "policy": "all_claims_unsupported",
+      "policy_zh": "保守：全部 claim 均 unsupported 才拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 61,
+      "answer_accuracy": 0.6777777777777778,
+      "over_refusal_count": 20,
+      "over_refusal_rate": 0.2222222222222222,
+      "refused_answerable": 20,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q033"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": false,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    }
+  ],
+  "sample": {
+    "n": 67,
+    "strata": {
+      "S-A_answered_answerable": 51,
+      "S-B_rejected_citation": 4,
+      "S-C_refused_over_refusal": 6,
+      "S-C_refused_unanswerable": 6
+    },
+    "types": {
+      "simple": 26,
+      "multi_hop": 20,
+      "table_timing": 15,
+      "unanswerable": 6
+    }
+  },
+  "gold_metrics": {
+    "n": 67,
+    "agree": 66,
+    "agreement": 0.9850746268656716,
+    "wilson_95": [
+      0.9201813768022187,
+      0.997360428265921
+    ],
+    "confusion_auto_rows_ai_cols": {
+      "supported": {
+        "supported": 52,
+        "unsupported": 1,
+        "no_evidence": 0
+      },
+      "unsupported": {
+        "supported": 0,
+        "unsupported": 2,
+        "no_evidence": 0
+      },
+      "no_evidence": {
+        "supported": 0,
+        "unsupported": 0,
+        "no_evidence": 12
+      }
+    },
+    "per_label": {
+      "supported": {
+        "support_ai": 52,
+        "precision": 0.9811320754716981,
+        "recall": 1.0
+      },
+      "unsupported": {
+        "support_ai": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "no_evidence": {
+        "support_ai": 12,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "by_stratum": {
+      "S-A_answered_answerable": {
+        "n": 51,
+        "agree": 50,
+        "agreement": 0.9803921568627451,
+        "wilson_95": [
+          0.8969543127385502,
+          0.9965303073589391
+        ],
+        "auto_counts": {
+          "supported": 51,
+          "unsupported": 0,
+          "no_evidence": 0
+        },
+        "ai_counts": {
+          "supported": 50,
+          "unsupported": 1
+        }
+      },
+      "S-B_rejected_citation": {
+        "n": 4,
+        "agree": 4,
+        "agreement": 1.0,
+        "wilson_95": [
+          0.5101091635454027,
+          1.0
+        ],
+        "auto_counts": {
+          "supported": 2,
+          "unsupported": 2,
+          "no_evidence": 0
+        },
+        "ai_counts": {
+          "supported": 2,
+          "unsupported": 2
+        }
+      },
+      "S-C_refused_over_refusal": {
+        "n": 6,
+        "agree": 6,
+        "agreement": 1.0,
+        "wilson_95": [
+          0.6096657120978346,
+          1.0
+        ],
+        "auto_counts": {
+          "supported": 0,
+          "unsupported": 0,
+          "no_evidence": 6
+        },
+        "ai_counts": {
+          "no_evidence": 6
+        }
+      },
+      "S-C_refused_unanswerable": {
+        "n": 6,
+        "agree": 6,
+        "agreement": 1.0,
+        "wilson_95": [
+          0.6096657120978346,
+          1.0
+        ],
+        "auto_counts": {
+          "supported": 0,
+          "unsupported": 0,
+          "no_evidence": 6
+        },
+        "ai_counts": {
+          "no_evidence": 6
+        }
+      }
+    },
+    "labeler": "ai-assisted (NOT human)",
+    "ai_label_counts": {
+      "supported": 52,
+      "unsupported": 3,
+      "no_evidence": 12
+    },
+    "auto_status_counts": {
+      "supported": 53,
+      "unsupported": 2,
+      "no_evidence": 12
+    },
+    "low_or_medium_confidence": 1
+  },
+  "judge_metrics": {
+    "calls": 67,
+    "errors": 1,
+    "error_ids": [
+      "q055#1"
+    ],
+    "error_details": [
+      {
+        "claim_id": "q055#1",
+        "error": "API returned empty content: [{'index': 0, 'finish_reason': 'length', 'message': {'role': 'assistant', 'content': '', 'reasoning_content': 'We need answer strict JSON. Need assess claim only ES7210 4 paired differential a"
+      }
+    ],
+    "verdict_counts": {
+      "supported": 49,
+      "unsupported": 4,
+      "no_evidence": 13
+    },
+    "prompt_tokens": 30072,
+    "completion_tokens": 8477,
+    "cost_usd": null,
+    "cost_note": "pricing unavailable (settings prices 0 and no gateway pricing); cost not computed - $0.0 must not be read as free",
+    "latency_ms": {
+      "total": 223781.44320000138,
+      "mean": 3340.021540298528,
+      "median": 3195.6105999997817,
+      "p95": 4887.214500005939
+    },
+    "model": "group/claude-chain",
+    "vs_ai_gold": {
+      "n": 66,
+      "agree": 61,
+      "agreement": 0.9242424242424242
+    },
+    "vs_deterministic": {
+      "n": 66,
+      "agree": 62,
+      "agreement": 0.9393939393939394
+    },
+    "confusion_ai_rows_judge_cols": {
+      "supported": {
+        "supported": 48,
+        "unsupported": 3,
+        "no_evidence": 0
+      },
+      "unsupported": {
+        "supported": 1,
+        "unsupported": 1,
+        "no_evidence": 1
+      },
+      "no_evidence": {
+        "supported": 0,
+        "unsupported": 0,
+        "no_evidence": 12
+      }
+    },
+    "disagreements_vs_ai": [
+      {
+        "claim_id": "q001#0",
+        "ai_label": "supported",
+        "judge_verdict": "unsupported",
+        "reason": "The quote shows ESR and 100 Ω, but does not establish that this is the Max value or from Table 54 HSE crystal requirements."
+      },
+      {
+        "claim_id": "q039#0",
+        "ai_label": "supported",
+        "judge_verdict": "unsupported",
+        "reason": "Quote confirms ±8% in RCOSC and ±1% in PLL mode, but does not ground the asserted causes (process, temperature, operating mode, design limitations)."
+      },
+      {
+        "claim_id": "q048#0",
+        "ai_label": "supported",
+        "judge_verdict": "unsupported",
+        "reason": "The quote gives ZKA, conditions, and the values 0.15 and 0.5 Ω, but does not label 0.15 as Typ or 0.5 as Max."
+      },
+      {
+        "claim_id": "q060#0",
+        "ai_label": "unsupported",
+        "judge_verdict": "supported",
+        "reason": "E1 shows the 3092 G05 plot with IOUT = 1mA and INPUT-TO-OUTPUT VOLTAGE (V) ticked up to 40, grounding the claimed higher value."
+      },
+      {
+        "claim_id": "q054#1",
+        "ai_label": "unsupported",
+        "judge_verdict": "no_evidence",
+        "reason": "The only valid quote (E1) concerns ESP32-S3 BLE 2 Mbps RF power/gain step and is unrelated to the ES8316 I2C R/W bit; the ES8316 Table 1 quote (E2) is rejected and cannot be used."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "id": "q054",
+      "type": "multi_hop",
+      "recommendation": "refused",
+      "h6_refused": false,
+      "correct": false,
+      "note": "第二小问引用被拒；checker 将第 2 条 claim 标为 unsupported（被拒引文主导），整体建议 refused。"
+    },
+    {
+      "id": "q063",
+      "type": "multi_hop",
+      "recommendation": "refused",
+      "h6_refused": false,
+      "correct": true,
+      "note": "第一小问关键数值仅在被拒引文中；checker 标 unsupported，整体建议 refused；原 H6 判对。"
+    },
+    {
+      "id": "q007",
+      "type": "simple",
+      "recommendation": "refused",
+      "h6_refused": false,
+      "correct": true,
+      "note": "推导值 10 ms 未出现在任何有效引文中，被标 unsupported——确定性 checker 的已知假阴性类型。"
+    },
+    {
+      "id": "q033",
+      "type": "simple",
+      "recommendation": "refused",
+      "h6_refused": false,
+      "correct": true,
+      "note": "答案补充了未出现在引文（仅 'data rate up to 150 Mbps'）中的 802.11n/MCS0-7/20/40 MHz 细节，被标 unsupported——对“未引用细节”的合理严格判定。"
+    },
+    {
+      "id": "q035",
+      "type": "simple",
+      "recommendation": "refused",
+      "h6_refused": false,
+      "correct": true,
+      "note": "答案补充 10K 上拉电阻不在所引引文中，被标 unsupported——同样是对未引用细节的严格判定。"
+    },
+    {
+      "id": "q043",
+      "type": "simple",
+      "recommendation": "accepted",
+      "h6_refused": false,
+      "correct": false,
+      "note": "答案与所选引文（p.17 100mA）自洽但选错页（gold 为 p.1 200mA）；checker 无法发现来源选择错误。"
+    },
+    {
+      "id": "q060",
+      "type": "multi_hop",
+      "recommendation": "accepted",
+      "h6_refused": false,
+      "correct": false,
+      "note": "答案引用了含 40V 刻度值的有效引文但把坐标刻度当测试条件；checker token 覆盖判 supported（漏检），AI 辅助金标判 unsupported，LLM 裁判也判 supported——语义误读的典型盲区。"
+    },
+    {
+      "id": "q085",
+      "type": "table_timing",
+      "recommendation": "flagged",
+      "h6_refused": false,
+      "correct": false,
+      "note": "模型调用失败导致空答案；无 claims，整体建议 flagged。"
+    }
+  ],
+  "conclusion": [
+    "确定性 claim 支持率（非拒答可答作答，n=93）：supported 88/93（94.6%），unsupported 5/93（5.4%），no_evidence 0/93（0.0%）。",
+    "所有会新增拒答的策略均未同时通过 G1–G3：本 120 题基线的过度拒答已恰为 19/90（21.1%），**没有任何新增拒答余量**；任何新增拒答都会使 G1 破线（多数还会使 G2 下降）。因此结论是**暂缓启用自动拒答/claim 级拦截**，最多以 audit-only 方式记录 flagged/refused 建议供人工复核。",
+    "`audit_only` 通过 G1–G3 但只是不新增拒答、指标与 H6 完全相同，不能作为改进证据。",
+    "确定性 checker 能抓住 q054 式“某条断言仅由被拒引文支撑”的缺陷，但也会误伤正确断言（推导值 q007 的 10 ms、未引用细节 q033/q035；q063 亦为原判正确的题目），且不能发现选错来源（q043）或语义误读（q060 把刻度 40 当测试条件）。",
+    "AI 辅助金标与可选的 LLM 裁判均不是人工金标；若要用于上线决策，需先完成 `human_review.csv` 的人工复核及新留出集验证。"
+  ],
+  "limitations": [
+    "AI 辅助金标 `labeler = \"ai-assisted (NOT human)\"`，由 LLM 代理标注，非人工、非多人、无 IAA；标注者非盲（已读 n1-v0.1-keyword-review.md），且可选裁判同样由本会话/同网关 LLM 调用，二者相关性可能抬高表面一致；不能当人工金标。",
+    "确定性 checker 基于 token 覆盖，不懂语义等价、中文同义改写、简单推导或数值单位换算；会把部分正确但需推理的断言（如 q007 的 10 ms）判为 unsupported；也会因引文未包含被补充的细节（q033/q035）而严格标 unsupported；中文纯转述且无锚点的断言只能弱支持或 no_evidence。",
+    "无法发现选错页面/来源（q043）或把坐标刻度误当测试条件（q060，token 均在引文中但语义错）；单位只记录不门禁；引文被拒与有效引文无关时 unsupported/no_evidence 边界存在分类歧义（AI 标 unsupported、LLM 裁判标 no_evidence 如 q054#1）。",
+    "样本为部分抽样（实际 67 条：S-A 51、S-B 4、S-C 12），且多数为明显 supported/拒绝文本 no_evidence，一致率 98.5% 被容易样本抬高，不能代表 120 题全量；refused 分层的拒答文本按其元断言标 no_evidence，不混入支持率主指标。",
+    "LLM 裁判单次、无投票、无人工校准；实际模型 `group/claude-chain` 与 H6 答案模型 `deepseek-v4.1-flash` 不同（同源自我偏好风险不适用），但仍有位置/冗长/跨语言/提示敏感偏差；推理型模型在 max_tokens=512 下出现 1 次空回复（q055#1）；成本因无可用定价未计算（tokens 已报）；延迟均值约 3.34 s/claim，随 claim 数线性增加，本轮仅在样本上测量。",
+    "本轮未修改 ask.py，未在真实服务接入；未读取 PDF；未做 v0.2 留出集确认。"
+  ]
+}

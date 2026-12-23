@@ -407,6 +407,83 @@ def test_answer_question_refusal_and_parse_error():
     assert bad["refused"] is False  # parse errors are tracked separately from refusals
 
 
+def test_answer_question_reports_optional_phases():
+    page = "TP4056 datasheet.\nThe maximum charging current can reach 1000mA."
+    r = _FakeRetriever("tp4056.pdf", 11, squash(page))
+    payload = {
+        "answer": "TP4056 最大充电电流可达 1000mA。",
+        "sufficient": True,
+        "citations": [{"source_id": "S1", "quote": "maximum charging current can reach 1000mA"}],
+        "missing": [],
+    }
+    phases: list[tuple[str, str]] = []
+    result = ask.answer_question(
+        "TP4056 最大充电电流？",
+        r,
+        _FakeLLMClient(json.dumps(payload)),
+        k=3,
+        on_phase=lambda phase, detail: phases.append((phase, detail)),
+    )
+    assert result["citations"]  # default behavior unchanged
+    assert [phase for phase, _detail in phases] == [
+        "retrieve",
+        "generate",
+        "verify",
+        "verify",
+        "done",
+    ]
+    assert "top-3" in phases[0][1]
+    assert "命中 1 个片段" in phases[1][1]
+    assert "模型已返回" in phases[2][1]
+    assert "1 通过 / 0 被拒" in phases[3][1]
+    assert phases[4] == ("done", "完成")
+
+
+def test_answer_question_phase_callback_on_no_hits_and_llm_error():
+    class _EmptyRetriever(_FakeRetriever):
+        def retrieve(self, query, k=5):
+            return []
+
+    phases: list[tuple[str, str]] = []
+    result = ask.answer_question(
+        "q",
+        _EmptyRetriever("d.pdf", 1, "x"),
+        _FakeLLMClient("{}"),
+        on_phase=lambda phase, detail: phases.append((phase, detail)),
+    )
+    assert result["errors"] == ["no_hits"]
+    assert [phase for phase, _detail in phases] == ["retrieve", "done"]
+    assert phases[-1][1] == "未检索到相关片段"
+
+    phases = []
+    with pytest.raises(RuntimeError, match="gateway down"):
+        ask.answer_question(
+            "q",
+            _FakeRetriever("d.pdf", 1, "some page text"),
+            _FakeLLMClient(RuntimeError("gateway down")),
+            on_phase=lambda phase, detail: phases.append((phase, detail)),
+        )
+    assert [phase for phase, _detail in phases] == ["retrieve", "generate", "done"]
+    assert phases[-1][1] == "模型调用失败"
+
+
+def test_answer_question_ignores_phase_callback_errors():
+    page = "TP4056 datasheet.\nThe maximum charging current can reach 1000mA."
+    r = _FakeRetriever("tp4056.pdf", 11, squash(page))
+    payload = {
+        "answer": "TP4056 最大充电电流可达 1000mA。",
+        "sufficient": True,
+        "citations": [{"source_id": "S1", "quote": "maximum charging current can reach 1000mA"}],
+        "missing": [],
+    }
+
+    def boom(_phase: str, _detail: str) -> None:
+        raise RuntimeError("progress UI failed")
+
+    result = ask.answer_question("q", r, _FakeLLMClient(json.dumps(payload)), on_phase=boom)
+    assert result["sufficient"] is True and len(result["citations"]) == 1
+
+
 # --------------------------------------------------------------------------- #
 # Scorer / baseline / retrieval metrics
 # --------------------------------------------------------------------------- #

@@ -1,0 +1,71 @@
+{
+  "written_utc": "2026-12-23T17:24:32+00:00",
+  "meta": {
+    "protocol": "docs/literature/n1-preregistration-p2-hybrid.md",
+    "run_start_utc": "2026-12-23T17:24:31+00:00",
+    "command_argv": [],
+    "mode": "full",
+    "selected_types": null,
+    "limit": null,
+    "n_selected": 120,
+    "n_selected_answerable": 90,
+    "n_selected_by_type": {
+      "simple": 50,
+      "multi_hop": 20,
+      "table_timing": 20,
+      "unanswerable": 30
+    },
+    "embedding_model": "opencode-go/qwen3-embedding-8b",
+    "embedding_dim": 4096,
+    "embedding_batch_size": 64,
+    "cache_path": "<REPO>/index\\real_datasheet\\embeddings\\opencode-go_qwen3-embedding-8b.a8d7b448a0f8b0d3.f16.npy",
+    "cache_hit": true,
+    "params": {
+      "rrf_k": 60,
+      "candidate_depth": 50,
+      "rerank_pool": 10,
+      "rerank_method": "bi-encoder cosine similarity (not cross-encoder)",
+      "k": 5
+    },
+    "python": "3.14.6",
+    "numpy": "2.5.2",
+    "index_counts": {
+      "chunks": 5940,
+      "pages": 2527
+    }
+  },
+  "frozen_check": {
+    "baseline_matches_prereg": true,
+    "problems": [],
+    "hash_drift": [
+      "real_datasheet_qa/ask.py"
+    ],
+    "hashes": {
+      "real_datasheet_qa/questions.jsonl": "ebe5011d10a2d113d89985171a1fca4269dc15467bc77a5488b087419ef15324",
+      "real_datasheet_qa/eval.py": "43e1085016ca5a7804095ec196532d8d145095716e77679da8f9ba20dd09025e",
+      "real_datasheet_qa/ask.py": "7f85df275f7c8a8dd2d66b9653a854280c7817ec5424643cf9385b1aa66626ef",
+      "real_datasheet_qa/common.py": "2a5283d0701925f6baf8582f775142b9b7d9723d8fecdfd55879108cd7f70db6",
+      "real_datasheet_qa/retriever.py": "7d45e9290a34d3d8079e0d5c40ef9ec47725db974499d88dfde466f66acb3068",
+      "real_datasheet_qa/manifest.json": "950592ef629cc4e78aef5475e21bd27816578cb6da4a869889fa0cf1f06abba6",
+      "index/real_datasheet/chunks.jsonl": "a8d7b448a0f8b0d3581949c72e358f270ac198753a4d35bdd375e3df345f2b2c",
+      "index/real_datasheet/index_meta.json": "72d43b84366f8bfca42046d380e8f7c04544c444df45d4d7f210c58268fb21c7"
+    }
+  },
+  "index_build": {
+    "cache_hit": true,
+    "model": "opencode-go/qwen3-embedding-8b",
+    "dim": 4096,
+    "count": 5940,
+    "chunks_sha256": "a8d7b448a0f8b0d3581949c72e358f270ac198753a4d35bdd375e3df345f2b2c",
+    "remote_calls": 0,
+    "attempts": 0,
+    "retries": 0,
+    "failed_attempts": 0,
+    "prompt_tokens": 0,
+    "total_tokens": 0,
+    "cost": 0.0,
+    "list_cost": 0.0,
+    "build_wall_ms": 0.0,
+    "cache_path": "<REPO>/index\\real_datasheet\\embeddings\\opencode-go_qwen3-embedding-8b.a8d7b448a0f8b0d3.f16.npy"
+  }
+}

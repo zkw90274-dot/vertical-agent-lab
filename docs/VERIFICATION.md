@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-23 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施）为准。
+> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核）为准。
 
 ## 1. 环境
 
@@ -394,3 +394,39 @@ Manifest: week05/index/manifest.json
 | Tern 实测 | Tern 1.0.0 headless `tern shot`：空闲（834 元素）、加载（848）、回答（851）、拒答（840）、错误（849）、评测（908）、配置（942）七态 light + dark 渲染正常；新增 `ask-idle-dark.png` 并重拍其余截图。交互实测：`1` 填入示例、`d` 展开明细、点击内嵌“提问”提交、点击 × 清空、配置 dirty 后 Esc 确认条、340px 控件、1000×620 小窗可用 |
 | 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过 |
 | 边界 | 未做交互式桌面窗口人工走查；纯键盘遍历不覆盖受控披露头（`d` 覆盖结果页明细；环境变量对照仅点击）；P1/P2 其余未做 |
+
+
+## 21. 第十八轮复核（方向调研 P0：信任闭环 + 评测治理，2026-12-24）
+
+> 依据：三路调研合成报告（产品 / 技术与工具 / 交互与视觉，2026-12-23）与用户确认的 P0 范围。约束：只改 Tern 控制台与文档；不改 `ask.py` / `retriever.py` / 题库 / `eval.py` / 历史评测数字；未读取或输出 `.env`；未做 git 写操作。
+
+| 项 | 结果 |
+|---|---|
+| 评测治理 | 新增 `docs/literature/n1-v0.1-keyword-review.md`：逐题复核 H6「作答但关键词未命中」8 题（q013/q016/q043/q054/q055/q056/q057/q060）→ 6 题主要属评测口径/标注问题（q054 另暴露第二断言无有效引用）、2 题模型答错（q043、q060）；H6 68.9% 记为保守下界，未改 v0.1 题库/评分/历史结论；`docs/literature/n1-holdout-v0.2-protocol.md` 头部补记进度（其余 112 题人工复核、方案 A/B 选择与 v0.2 造题/运行均未做）；独立留出集 v0.2 尚未创建 |
+| 五类状态与文案 | `result_state()` 区分 answered / no_hits / insufficient / citations_rejected / parse_error；解析失败不再写“证据不足”，引用全被拒时不展示模型编造答案；回答卡写明“引用校验（原文子串匹配）：N 通过 / M 被拒”与“通过校验只说明原文已定位，不代表结论一定正确”；调用失败给分类下一步提示；`no_hits` 不再显示“缺少证据 / 错误与告警”，解析失败告警卡改为“解析错误” error tone |
+| 引用回原文 | 引用行可选中（`↑↓` / 点击）并可点开右侧 `overlay(side="right")` 抽屉（Tern `layer` 区）：通过/被拒状态、doc · p.N、引文、页面上下文（`locate_quote` 定位 + `mark` 高亮；无 PDF 用索引 `page_text`）、被拒原因与解释；`Enter` 在结果页且草稿为空时打开当前引用；`Esc` 关闭；被拒引用展开后可选中进抽屉 |
+| 防覆盖 / 本地历史 / 导出 | 结果页新提问前提示“新提问将替换当前结果；上一结果保存在「最近问答」”；`index/recent_qa/history.json` 最多 12 条（已被 `index/*` 忽略，不含密钥/本机路径），顶栏“最近问答（N）”浮层可 `↑↓`/Enter 重开（标注“本地记录”，不重新调模型）、“清空全部”二次确认；导出 Markdown 到 `index/recent_qa/exports/`（精确引文、页码、被拒原因）；`--history-dir ""` 可关闭 |
+| 样式 | 移除未见于 Tern 变量文档的 `--fill-1`，改用 `--card` / `--raise` / `--accent`；新增 `citation-row/citation-row-active`、`citation-context`、`history-row-active`、`replace-hint` 角色样式（仅 Tern token，无 hex，不改字体栈） |
+| 测试 | `tests/test_tern_app.py` 37→52 项（五类状态分类与文案、编造答案不展示、引用选中/抽屉/高亮、键盘导航与 Esc 顺序、被拒引用抽屉、点击/选中处理器、历史持久化/重开/清空/上限、导出内容与无密钥、防覆盖提示、错误提示分类、浮层 reconcile、无命中/解析失败去噪）；全量 489→**504**；`.venv` **504 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）**449 passed, 55 skipped**；ruff 仅剩基线已有的 7 条 noqa/未用变量提示 |
+| 截图 | Tern 1.0.0（tern 1.0.2 CLI）headless 1400×900@2 双主题，新增 18 张到 `docs/showcase/tern/`：`ask-answered-p0`、`ask-details-p0`、`ask-citation-drawer-p0`、`ask-history-p0`、`ask-state-no-hits-p0`、`ask-state-insufficient-p0`、`ask-state-citations-rejected-p0`、`ask-state-citations-rejected-open-p0`、`ask-state-parse-error-p0`（均含 `-dark`）；截图为测试数据驱动的状态展示，不是真实模型回答；`ask-idle-p0` 与既有 `ask-idle` 同类 |
+| Tern 实测注意 | `overlay` 有 220 ms 入场动画，headless 首拍可能拍到抽屉尚在屏幕外的 transform；需在打开后等待并多拍一帧。`history` 曾因 `time.time_ns()` 在同一时钟滴答生成重复 id 导致 reconcile 报 duplicate key，已改为 `时间戳-序号` 并用测试覆盖。Tern `tern shot` 截图需覆盖 `--theme both` 时，个别场景深色首拍可能未捕获浮层，需单独补拍 |
+| 文档同步 | 根 `README.md`、`real_datasheet_qa/README.md`、`week12/交付检查清单.md`（测试计数 504 / 52 / 55）、本文件 §21 |
+| 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过（P0 完成时；P1/P2 合入后的复跑见 §22） |
+| 边界 | 未做真实 Tern 桌面窗口人工走查（仅 headless 截图 + 离线测试）；PDF 页级跳转未做（仅索引页文本上下文）；命令面板/多轮/流式/评测对照台属 P1/P2；独立留出集 v0.2 与人工金标未做 |
+
+## 22. P0–P2 全量验收复核（2026-12-24）
+
+> 范围：P0 信任闭环（已落地，见 §21）与 P1/P2 并行会话产出（薄 AgentRunner、claim 支持校验、混合检索消融、Tern 加载阶段进度与评测对照）。约束：不改冻结评测产物、题库与评测口径；新模块未接入默认问答路径；未做 git 写操作。
+
+| 项 | 结果 |
+|---|---|
+| 冻结产物 | 预注册哈希复核：`questions.jsonl`、`eval.py`、`common.py`、`retriever.py`、`manifest.json`、`index/real_datasheet/chunks.jsonl`、`index_meta.json`、`experiments/h6_max_tokens/eval_results.jsonl` 均与预注册一致；`ask.py` 仅新增可选 `on_phase` 回调（默认 None、阶段 `retrieve`/`generate`/`verify`/`done`、回调异常被吞掉），默认行为未变；该哈希漂移由并行 Tern 会话引入，已在 claim / 混合检索报告中披露 |
+| P1 多跳检索 | 预注册 `docs/literature/n1-preregistration-p1-multihop.md`（§1–§6 先于实现与运行写定，§7 追加结果/失败分析）；`retrieval_v2.py`（确定性实体锚定 + 有限 2 轮补证 + 页/表扩展，单测未新增）+ `experiments/p1_multihop/`（`gate.py`、`gate_results.json`、`gate_stdout.log`、`report.md`，零 LLM、0.9 s）；**门禁不通过**：multi_hop full_hit@5 8/20→10/20（需 ≥12）、gold-quote 2/2 7/20→10/20（需 ≥11）、非 multi 100/100 一致（通过）、基线退化 4/20（q051/q054/q061/q068，需 ≤1）；按预注册不调参、不复试、不集成，未跑全量 120 题；默认检索仍为 `retriever.py`（哈希未变），`tests/test_retrieval_v2.py` 未创建（仅门禁通过时要求） |
+| P1 AgentRunner | `real_datasheet_qa/agent_runtime.py`（2722 行）+ 4 个只读本地工具（`search_datasheet`、`get_page_context`、`calculate`、`compare_parts`）+ `tests/test_agent_runtime.py` 49 项通过；覆盖预算硬上限、工具参数校验、只读约束、熔断（closed/open/half-open）、隔舱、trace 脱敏、降级到单轮；报告 `experiments/p1_runtime/report.md`；**未接入** Tern/CLI/默认问答，无真实模型端到端运行 |
+| P1 Claim 支持校验 | 预注册 `n1-preregistration-p1-claim-support.md`；`support_check.py` + `tests/test_support_check.py` 17 项通过；H6 120 题离线 181 claims：可答作答 93 claims 中 supported 88（94.6%）/ unsupported 5（q007#2、q033#0、q035#1、q054#1、q063#0）/ no_evidence 0；策略模拟仅 `audit_only` 通过门禁（G1/G2/G3 均过），新增拒答策略均未过（`strict_any_unsupported` 过度拒答 24/90、`strict_any_non_supported` 25/90、`all_claims_unsupported` 20/90）；**暂缓启用自动拒答/拦截**；AI 辅助金标 67 条与 checker 一致 66/67=98.5%（明确非人工，`human_review.csv` 待人工标注）；可选 LLM 裁判仅作诊断、不参与门禁；报告 `experiments/p1_claim_support/report.md` |
+| P2 混合检索消融 | 预注册 `n1-preregistration-p2-hybrid.md`；`retrieval_hybrid.py` + `tests/test_retrieval_hybrid.py` 5 项通过；L0 基线 full_hit@5 70/90（multi_hop 8/20）→ L1 页扩展同 L0 → L2 BM25+dense RRF（k=60）72/90（multi_hop 9/20，@1 下降）→ L3 embedding 余弦重排（非 cross-encoder）65/90（multi_hop 6/20）；**门禁不通过**（候选 L3：G1 0.7222 < 0.7778、G2 0.3000 < 0.6000），按预注册不调参、不追加试验层、不集成；embedding 建库 423.9 s、全量消融 218.4 s、查询 embedding 均值约 1.8 s/次（缓存 `index/real_datasheet/embeddings/` 已被 `index/*` 忽略）；报告 `experiments/p2_hybrid/report.md` |
+| Tern P1/P2 | `ask.answer_question(..., on_phase=None)` 可选回调；加载卡四阶段徽标（检索 / 生成 / 校验 / 完成，不伪造进度条）+ 10 s 慢等待提示；评测页分段控件「H6 分题型 / 对照 H5 → H6」（`c` 切换），数据读 `eval_summary.json`；`tests/test_tern_app.py` 52→57、`tests/test_real_datasheet_qa.py` 24→27；新增截图 4 张：`ask-loading-p1`、`eval-compare-p2`（各含 `-dark`） |
+| 测试 | `.venv`（Python 3.11，含 fastapi / tern-sdk）**583 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）**523 passed, 60 skipped**（skip 为 `test_week11_service` 3 条 + `test_tern_app` 57 条）；`pytest --collect-only` 583 |
+| 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过；根 `README.md`、`real_datasheet_qa/README.md`、`week12/交付检查清单.md` 计数更新为 583 / 523 / 60 / 57 |
+| 源码卫生 | 新增/改动 Python 文件 `ruff check` 71 条提示（多为 RUF100 / PYI036 / S110 等风格项），非 CI 门禁、本轮未清理；新增文件与 diff 未检出本机用户名路径或真实密钥（测试仅含假 token 字面量） |
+| 边界 | 未接入默认路径；未做人工金标；未做真实模型端到端的 AgentRunner / 多跳运行；未做 Tern 桌面窗口人工走查（仅 headless 截图 + 离线测试）；P1 多跳检索门禁未过、未集成；工作区改动未提交 |

@@ -19,14 +19,17 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import inspect
 import json
 import math
 import queue
+import re
 import sys
 import threading
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -36,7 +39,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from real_datasheet_qa.ask import answer_question  # noqa: E402
-from real_datasheet_qa.common import DEFAULT_INDEX_DIR  # noqa: E402
+from real_datasheet_qa.common import DEFAULT_INDEX_DIR, locate_quote  # noqa: E402
 from real_datasheet_qa.retriever import DatasheetRetriever  # noqa: E402
 from shared.config import load_settings, update_env_file  # noqa: E402
 from shared.llm import LLMClient  # noqa: E402
@@ -53,8 +56,188 @@ HAS_TERN_SDK = tern_sdk is not None
 
 BASE_DIR = Path(__file__).resolve().parent
 QUESTIONS_PATH = BASE_DIR / "questions.jsonl"
+DEFAULT_HISTORY_DIR = ROOT / "index" / "recent_qa"
 DEFAULT_K = 5
 DEFAULT_MAX_TOKENS = 4096
+MAX_HISTORY = 12
+
+# Result states shown to the user (P0 trust loop): never collapse them.
+RESULT_STATE_COPY: dict[str, dict[str, str]] = {
+    "answered": {"head": "回答", "badge": "已回答", "tone": "success", "icon": "check", "label": "已回答"},
+    "no_hits": {"head": "未检索到相关片段", "badge": "检索无命中", "tone": "warning", "icon": "search", "label": "检索无命中"},
+    "insufficient": {"head": "证据不足", "badge": "未作答", "tone": "warning", "icon": "shield", "label": "证据不足"},
+    "citations_rejected": {"head": "引用未通过校验", "badge": "安全拒答", "tone": "warning", "icon": "shield", "label": "引用未通过校验"},
+    "parse_error": {"head": "模型输出无法解析", "badge": "解析失败", "tone": "error", "icon": "warn", "label": "解析失败"},
+}
+
+VALIDATION_SCOPE_NOTE = (
+    "校验口径：引文须为所引页原文的连续子串（忽略空白与排版差异）。"
+    "“通过校验”只说明原文已定位，不代表结论一定正确。"
+)
+
+# P1: honest loading phases (no fake percentages or progress bars).
+PHASES: tuple[tuple[str, str], ...] = (
+    ("retrieve", "检索"),
+    ("generate", "生成"),
+    ("verify", "校验"),
+    ("done", "完成"),
+)
+PHASE_LABELS = dict(PHASES)
+PHASE_BUSY_COPY = {
+    "retrieve": "正在检索片段…",
+    "generate": "正在生成回答…",
+    "verify": "正在校验引用…",
+    "done": "正在收尾…",
+}
+SLOW_WAIT_SECONDS = 10
+EVAL_MODES = ("types", "compare")
+
+
+def result_state(result: Mapping[str, Any]) -> str:
+    """Classify a finished result into one of the five user-facing states."""
+    if result.get("parse_error"):
+        return "parse_error"
+    hits = result.get("hits") or []
+    errors = [str(err) for err in (result.get("errors") or [])]
+    if not hits or "no_hits" in errors:
+        return "no_hits"
+    citations = result.get("citations") or []
+    rejected = result.get("rejected_citations") or []
+    if result.get("refused"):
+        if not citations and rejected:
+            return "citations_rejected"
+        return "insufficient"
+    if not result.get("sufficient", True) and not citations:
+        return "insufficient"
+    return "answered"
+
+
+def display_answer(result: Mapping[str, Any]) -> str:
+    """The sentence shown as the answer for a state (UI and export share it)."""
+    state = result_state(result)
+    if state == "parse_error":
+        return (
+            "模型输出无法解析为预期 JSON，本次未采信任何内容，已按安全拒答处理。"
+            "可以重试；若持续出现，请在“处理流程”查看解析错误。"
+        )
+    if state == "no_hits":
+        return "本次检索没有命中任何数据手册片段，未调用模型生成回答。可以改问法、换型号/同义词后重试。"
+    if state == "citations_rejected":
+        return (
+            "模型给出了答案，但引用均未通过原文校验（引文不是所引页原文的连续子串），"
+            "因此未采信该回答。展开“被拒引用”可查看原因。"
+        )
+    answer = str(result.get("answer") or "").strip()
+    if answer:
+        return answer
+    return "（空回答）" if state == "answered" else "证据不足，无法回答。"
+
+
+def rejection_explanation(reason: str) -> str:
+    """Short Chinese reading of a rejection reason (raw reason is shown too)."""
+    low = (reason or "").lower()
+    if "not a substring" in low or "not found" in low:
+        return "模型给出的引文未能在所引页原文中逐字定位（可能改写了原句、拼接了表格，或页码有误）。"
+    if "source" in low and ("unknown" in low or "invalid" in low):
+        return "引用了不存在的片段编号。"
+    if "empty" in low or "short" in low or "long" in low:
+        return "引文为空、过短或过长，未达到校验要求。"
+    return "引文未通过原文匹配校验。"
+
+
+def error_hint(message: str) -> str:
+    """A short next step for the error card (does not change retry policy)."""
+    low = (message or "").lower()
+    if any(tok in low for tok in ("timeout", "timed out", "超时")):
+        return "请求超时：本地网关可能较忙，可重试或在配置页调大超时。"
+    if any(tok in low for tok in ("401", "403", "unauthorized", "forbidden", "api key", "鉴权", "认证")):
+        return "鉴权失败：请到配置页核对 API Key。"
+    if any(tok in low for tok in ("404", "not found")):
+        return "地址或模型不存在：请核对本地路由地址与模型/路由组。"
+    if "429" in low or "rate limit" in low:
+        return "请求被限流：稍后重试。"
+    if any(tok in low for tok in ("500", "502", "503", "504", "server error", "bad gateway", "网关")):
+        return "网关或模型服务暂时不可用：可重试；持续失败请检查模型服务。"
+    if any(
+        tok in low
+        for tok in ("connection", "connect", "refused", "getaddrinfo", "network", "连接", "索引不可用", "index not found")
+    ):
+        return "连接或索引不可用：确认本地 Magpie 网关与索引已就绪。"
+    if any(tok in low for tok in ("empty content", "invalid_json", "解析")):
+        return "模型返回格式异常：可重试；若持续出现请检查模型配置。"
+    return "可重试；若持续失败，请到配置页检查连接。"
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def format_saved_at(value: str) -> str:
+    """Short local time for a stored ISO timestamp (best effort)."""
+    text = str(value or "")
+    if not text:
+        return ""
+    try:
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone()
+        return dt.strftime("%m-%d %H:%M")
+    except ValueError:
+        return text[:16]
+
+
+def build_export_markdown(
+    question: str, result: Mapping[str, Any], *, exported_at: str | None = None
+) -> str:
+    """Offline Markdown export of one answer; exact quotes, pages and rejects."""
+    state = result_state(result)
+    label = RESULT_STATE_COPY[state]["label"]
+    lines: list[str] = [
+        "# 数据手册问答",
+        "",
+        f"- 问题：{question or '（无）'}",
+        f"- 状态：{label}",
+        f"- 模型：{result.get('model') or '—'}",
+        f"- 导出时间（UTC）：{exported_at or _utc_now_iso()}",
+        "",
+        "## 回答",
+        "",
+        display_answer(result),
+        "",
+    ]
+    missing = result.get("missing") or []
+    if missing and state != "no_hits":
+        lines += ["缺少证据：" + "、".join(str(m) for m in missing), ""]
+    citations = result.get("citations") or []
+    lines.append(f"## 通过原文校验的引用（{len(citations)}）")
+    lines.append("")
+    if citations:
+        for i, cit in enumerate(citations, start=1):
+            sid = str(cit.get("source_id") or f"S{i}")
+            doc = str(cit.get("doc") or "")
+            page = cit.get("page")
+            src = f"{doc} · p.{page}" if doc and page is not None else doc
+            quote = str(cit.get("quote") or "").strip()
+            lines += [f"### {sid} · {src or '—'}", "", f"> {quote}" if quote else "> （无引文）", ""]
+    else:
+        lines += ["（无）", ""]
+    rejected = result.get("rejected_citations") or []
+    if rejected:
+        lines += [f"## 被拒引用（{len(rejected)}）", ""]
+        for i, rej in enumerate(rejected, start=1):
+            sid = str(rej.get("source_id") or f"R{i}")
+            doc = str(rej.get("doc") or "")
+            page = rej.get("page")
+            src = f"{doc} · p.{page}" if doc and page is not None else doc
+            reason = str(rej.get("reason") or "")
+            lines.append(f"- {sid} · {src or '—'} · 原因：{reason or '—'}")
+            quote = str(rej.get("quote") or "").strip()
+            if quote:
+                lines.append(f"  - 模型给出的引用：{quote}")
+        lines.append("")
+    lines += ["---", "", VALIDATION_SCOPE_NOTE]
+    return "\n".join(lines).rstrip() + "\n"
+
 
 # Settings tab fields: (form name, env var, label, hint), in display order.
 SETTINGS_FIELDS: tuple[tuple[str, str, str, str], ...] = (
@@ -107,18 +290,40 @@ DESK_CSS = """
 [data-role="question-text"] { font-size: 14px; line-height: 1.5; }
 [data-role="answer-body"] { max-width: 66ch; }
 [data-role="citations"] { max-width: 66ch; }
-[data-role="citation-row"] {
+[data-role="citation-row"], [data-role="citation-row-active"] {
   padding-top: 9px;
   padding-right: 12px;
   padding-bottom: 10px;
   padding-left: 12px;
-  background: var(--fill-1);
+  background: var(--card);
   border-width: 1px;
   border-style: solid;
   border-color: var(--l1);
   border-radius: 10px;
 }
+[data-role="citation-row-active"] {
+  background: var(--raise);
+  border-color: var(--accent);
+}
 [data-role="citation-quote-text"] { font-size: 12.5px; line-height: 1.55; }
+[data-role="citation-context"] { font-size: 13px; line-height: 1.6; max-width: 66ch; }
+[data-role="history-row"], [data-role="history-row-active"] {
+  padding-top: 9px;
+  padding-right: 12px;
+  padding-bottom: 10px;
+  padding-left: 12px;
+  background: var(--card);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--l1);
+  border-radius: 10px;
+}
+[data-role="history-row-active"] {
+  background: var(--raise);
+  border-color: var(--accent);
+}
+[data-role="replace-hint"] { font-size: 12px; margin-bottom: 4px; }
+[data-role="phase-detail"], [data-role="loading-hint"] { font-size: 12px; }
 .sf-field[data-variant="row"] .sf-field-ctl { width: 340px; }
 .sf-field[data-variant="row"] .sf-input { width: 340px; }
 """
@@ -361,6 +566,24 @@ def ratio(num: Any, den: Any) -> str:
     return f"{num}/{den}"
 
 
+def delta_pp(before: Any, after: Any) -> str:
+    """Signed change between two rates in percentage points (``—`` if missing)."""
+    if isinstance(before, bool) or isinstance(after, bool):
+        return "—"
+    if not isinstance(before, (int, float)) or not isinstance(after, (int, float)):
+        return "—"
+    diff = (after - before) * 100
+    if abs(diff) < 0.05:
+        return "0.0"
+    return f"{diff:+.1f}"
+
+
+def short_label(label: str) -> str:
+    """Compact experiment tag, e.g. ``H6 max_tokens 4096`` -> ``H6``."""
+    match = re.match(r"^(H\d+)\b", label)
+    return match.group(1) if match else label
+
+
 def short_text(text: str, limit: int = 44) -> str:
     text = " ".join(text.split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
@@ -412,7 +635,21 @@ def apply_edit_key(draft: str, cursor: int, key: Any) -> tuple[str, int]:
 # Console: state, worker thread and views
 # ---------------------------------------------------------------------------
 
-Runner = Callable[[str], dict[str, Any]]
+Runner = Callable[..., dict[str, Any]]
+
+
+def runner_accepts_phases(runner: Runner | None) -> bool:
+    """True when ``runner`` can be called with an ``on_phase`` keyword."""
+    if runner is None:
+        return False
+    try:
+        params = inspect.signature(runner).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(
+        param.name == "on_phase" or param.kind is inspect.Parameter.VAR_KEYWORD
+        for param in params
+    )
 
 
 class Console:
@@ -425,6 +662,8 @@ class Console:
         *,
         runner: Runner | None = None,
         snippets: dict[str, str] | None = None,
+        page_lookup: Callable[[str, int], str] | None = None,
+        history_dir: str | Path | None = None,
         k: int = DEFAULT_K,
         settings: Mapping[str, str] | None = None,
         save_settings: Callable[[dict[str, str]], str | None] | None = None,
@@ -435,6 +674,8 @@ class Console:
         self.example_map = {qid: question for qid, _qtype, question in examples}
         self.runner = runner
         self.snippets = snippets or {}
+        self.page_lookup = page_lookup
+        self.history_dir = Path(history_dir) if history_dir is not None else None
         self.k = k
         self.form = SettingsForm(settings)
         self.saved_settings = dict(self.form.values)
@@ -461,13 +702,28 @@ class Console:
         self.result: dict[str, Any] | None = None
         self.error: str | None = None
         self.elapsed_ms: int | None = None
+        self.citation_cursor: str | None = None
+        self.citation_open: str | None = None
+        self.history: list[dict[str, Any]] = []
+        self.show_history = False
+        self.history_cursor: str | None = None
+        self.history_clear_confirm = False
+        self.export_message: str | None = None
+        self.export_error = False
+        self._history_seq = 0
         self._started = 0.0
         self._dirty = False
         self._request_id = 0
+        self.phase = PHASES[0][0]
+        self.phase_detail = ""
+        self.eval_mode = EVAL_MODES[0]
+        self._phase_aware = runner_accepts_phases(runner)
         self._queue: queue.Queue[tuple[int, str, dict[str, Any] | None, str | None]] = queue.Queue()
+        self._phase_queue: queue.Queue[tuple[int, str, str]] = queue.Queue()
         self._thread: threading.Thread | None = None
         self._test_queue: queue.Queue[tuple[str, str]] = queue.Queue()
         self._test_thread: threading.Thread | None = None
+        self._load_history()
 
     @property
     def settings_dirty(self) -> bool:
@@ -485,10 +741,246 @@ class Console:
         self._dirty = False
         return was
 
+    # ----- citation drawer, history and export -----
+
+    def _all_citation_entries(self) -> list[dict[str, Any]]:
+        if self.result is None:
+            return []
+        entries: list[dict[str, Any]] = []
+        for i, citation in enumerate(self.result.get("citations") or []):
+            entries.append({"id": f"cite-{i}", "status": "valid", "index": i, "citation": citation})
+        for i, citation in enumerate(self.result.get("rejected_citations") or []):
+            entries.append({"id": f"reject-{i}", "status": "rejected", "index": i, "citation": citation})
+        return entries
+
+    def _visible_citation_entries(self) -> list[dict[str, Any]]:
+        entries = self._all_citation_entries()
+        if self.show_rejected:
+            return entries
+        return [entry for entry in entries if entry["status"] == "valid"]
+
+    def _citation_entry(self, entry_id: str | None) -> dict[str, Any] | None:
+        if not entry_id:
+            return None
+        for entry in self._all_citation_entries():
+            if entry["id"] == entry_id:
+                return entry
+        return None
+
+    def _sync_citation_cursor(self) -> None:
+        entries = self._visible_citation_entries()
+        ids = [entry["id"] for entry in entries]
+        if self.citation_cursor not in ids:
+            self.citation_cursor = ids[0] if ids else None
+        if self.citation_open is not None and self.citation_open not in ids:
+            self.citation_open = None
+
+    def move_citation(self, step: int = 1) -> None:
+        entries = self._visible_citation_entries()
+        if not entries:
+            return
+        ids = [entry["id"] for entry in entries]
+        if self.citation_cursor not in ids:
+            index = 0 if step >= 0 else len(ids) - 1
+        else:
+            index = max(0, min(len(ids) - 1, ids.index(self.citation_cursor) + step))
+        self.citation_cursor = ids[index]
+        if self.citation_open is not None:
+            self.citation_open = self.citation_cursor
+        self._touch()
+
+    def open_citation(self, entry_id: str | None = None) -> None:
+        target = entry_id or self.citation_cursor
+        if self._citation_entry(target) is None:
+            return
+        self.show_history = False
+        self.history_clear_confirm = False
+        self.citation_cursor = target
+        self.citation_open = target
+        self._touch()
+
+    def close_citation(self) -> None:
+        if self.citation_open is not None:
+            self.citation_open = None
+            self._touch()
+
+    def _load_history(self) -> None:
+        if self.history_dir is None:
+            return
+        path = self.history_dir / "history.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        items = data.get("items") if isinstance(data, dict) else data
+        if not isinstance(items, list):
+            return
+        clean: list[dict[str, Any]] = []
+        for item in items:
+            if (
+                isinstance(item, dict)
+                and isinstance(item.get("result"), dict)
+                and isinstance(item.get("question"), str)
+                and item.get("id")
+            ):
+                clean.append(item)
+        self.history = clean[:MAX_HISTORY]
+
+    def _persist_history(self) -> None:
+        if self.history_dir is None:
+            return
+        path = self.history_dir / "history.json"
+        try:
+            if not self.history:
+                path.unlink(missing_ok=True)
+                return
+            self.history_dir.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".json.tmp")
+            payload = {"version": 1, "items": self.history}
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+            tmp.replace(path)
+        except OSError:
+            return
+
+    def _remember_result(self, question: str | None, result: dict[str, Any]) -> None:
+        if self.history_dir is None or not question:
+            return
+        self._history_seq += 1
+        entry = {
+            "id": f"h{time.time_ns()}-{self._history_seq}",
+            "saved_at": _utc_now_iso(),
+            "question": question,
+            "result": result,
+        }
+        self.history.insert(0, entry)
+        del self.history[MAX_HISTORY:]
+        if self.history_cursor is None:
+            self.history_cursor = entry["id"]
+        self._persist_history()
+
+    def _finish_result(self, question: str | None, result: dict[str, Any]) -> None:
+        """Common bookkeeping when a real answer arrives (not for replays)."""
+        self.show_rejected = False
+        self.show_diagnostics = False
+        self.citation_open = None
+        self.citation_cursor = None
+        self._sync_citation_cursor()
+        self._remember_result(question, result)
+
+    def open_history(self) -> None:
+        if self.show_history:
+            return
+        self.citation_open = None
+        self.show_history = True
+        self.history_clear_confirm = False
+        if self.history and (self.history_cursor is None or self.history_cursor not in [e.get("id") for e in self.history]):
+            self.history_cursor = str(self.history[0].get("id"))
+        self._touch()
+
+    def close_history(self) -> None:
+        if self.show_history:
+            self.show_history = False
+            self.history_clear_confirm = False
+            self._touch()
+
+    def move_history(self, step: int = 1) -> None:
+        if not self.history:
+            return
+        ids = [str(entry.get("id")) for entry in self.history]
+        if self.history_cursor not in ids:
+            index = 0 if step >= 0 else len(ids) - 1
+        else:
+            index = max(0, min(len(ids) - 1, ids.index(self.history_cursor) + step))
+        self.history_cursor = ids[index]
+        self._touch()
+
+    def confirm_clear_history(self) -> None:
+        if not self.history:
+            self.history_clear_confirm = False
+            self._touch()
+            return
+        if not self.history_clear_confirm:
+            self.history_clear_confirm = True
+            self._touch()
+            return
+        self.clear_history()
+
+    def clear_history(self) -> None:
+        self.history = []
+        self.history_cursor = None
+        self.history_clear_confirm = False
+        self.show_history = False
+        self._persist_history()
+        self._touch()
+
+    def load_history_entry(self, entry_id: str | None = None) -> None:
+        target = entry_id or self.history_cursor
+        entry = next((e for e in self.history if str(e.get("id")) == target), None) if target else None
+        if entry is None:
+            return
+        result = dict(entry.get("result") or {})
+        result["_from_history"] = True
+        self.tab = "ask"
+        self.loading = False
+        self.cancelled = False
+        self.error = None
+        self.question = str(entry.get("question") or result.get("question") or "")
+        self.result = result
+        self.elapsed_ms = None
+        self.show_rejected = False
+        self.show_diagnostics = False
+        self.show_history = False
+        self.history_clear_confirm = False
+        self.citation_open = None
+        self.citation_cursor = None
+        self.export_message = None
+        self.export_error = False
+        self._sync_citation_cursor()
+        self._touch()
+
+    def export_result(self) -> None:
+        if self.result is None:
+            return
+        if self.history_dir is None:
+            self.export_error = True
+            self.export_message = "未配置本地导出目录（index/recent_qa）。"
+            self._touch()
+            return
+        try:
+            export_dir = self.history_dir / "exports"
+            export_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            path = export_dir / f"qa-{stamp}.md"
+            sequence = 1
+            while path.exists():
+                sequence += 1
+                path = export_dir / f"qa-{stamp}-{sequence}.md"
+            path.write_text(build_export_markdown(self.question or "", self.result), encoding="utf-8")
+        except OSError as exc:
+            self.export_error = True
+            self.export_message = f"导出失败：{exc}"
+            self._touch()
+            return
+        self.export_error = False
+        self.export_message = f"已导出 Markdown：{path.name}（index/recent_qa/exports/）"
+        self._touch()
+
     def switch_tab(self, tab: str) -> None:
         if tab in ("ask", "eval", "settings"):
             self.tab = tab
             self.settings_leave_confirm = False
+            self.citation_open = None
+            self.citation_cursor = None
+            self.show_history = False
+            self.history_clear_confirm = False
+            self._touch()
+
+    def toggle_eval_mode(self) -> None:
+        self.switch_eval_mode("compare" if self.eval_mode == "types" else "types")
+
+    def switch_eval_mode(self, mode: str | None) -> None:
+        if mode in EVAL_MODES and mode != self.eval_mode:
+            self.eval_mode = mode
             self._touch()
 
     def toggle_rejected(self) -> None:
@@ -561,12 +1053,20 @@ class Console:
         self.example_filled = False
         self.show_rejected = False
         self.show_diagnostics = False
+        self.citation_cursor = None
+        self.citation_open = None
+        self.show_history = False
+        self.history_clear_confirm = False
+        self.export_message = None
+        self.export_error = False
         self.loading = True
         self.cancelled = False
         self.question = question
         self.result = None
         self.error = None
         self.elapsed_ms = None
+        self.phase = PHASES[0][0]
+        self.phase_detail = ""
         self._started = time.perf_counter()
         self._request_id += 1
         request_id = self._request_id
@@ -588,20 +1088,47 @@ class Console:
         self.result = None
         self.error = None
         self.elapsed_ms = None
+        self.phase = PHASES[0][0]
+        self.phase_detail = ""
+        self.citation_cursor = None
+        self.citation_open = None
         self._touch()
 
     def _work(self, question: str, request_id: int) -> None:
+        def on_phase(phase: str, detail: str = "") -> None:
+            self._phase_queue.put((request_id, str(phase), str(detail or "")))
+
         try:
             if self.runner is None:
                 raise RuntimeError("未配置模型调用")
-            result = self.runner(question)
+            if self._phase_aware:
+                result = self.runner(question, on_phase=on_phase)
+            else:
+                result = self.runner(question)
             self._queue.put((request_id, "ok", result, None))
         except Exception as exc:  # noqa: BLE001 - LLMError and anything else become an error card
             self._queue.put((request_id, "error", None, str(exc) or exc.__class__.__name__))
 
+    def _drain_phases(self) -> bool:
+        """Apply pending phase reports for the in-flight request; True when changed."""
+        changed = False
+        while True:
+            try:
+                request_id, phase, detail = self._phase_queue.get_nowait()
+            except queue.Empty:
+                return changed
+            if request_id != self._request_id or not self.loading:
+                continue
+            if phase not in PHASE_LABELS:
+                continue
+            if (phase, detail) != (self.phase, self.phase_detail):
+                self.phase = phase
+                self.phase_detail = detail
+                changed = True
+
     def poll_worker(self) -> bool:
         """Apply a finished worker result if one is waiting; True when state changed."""
-        changed = False
+        changed = self._drain_phases()
         try:
             request_id, kind, result, error = self._queue.get_nowait()
         except queue.Empty:
@@ -610,10 +1137,16 @@ class Console:
             if request_id == self._request_id and self.loading:
                 self.loading = False
                 self.elapsed_ms = int((time.perf_counter() - self._started) * 1000)
-                if kind == "ok":
+                if kind == "ok" and isinstance(result, dict):
                     self.result = result
+                    self.error = None
+                    question = self.question or str(result.get("question") or "")
+                    self._finish_result(question, result)
                 else:
+                    self.result = None
                     self.error = error
+                    self.citation_cursor = None
+                    self.citation_open = None
                 changed = True
         try:
             kind, message = self._test_queue.get_nowait()
@@ -701,16 +1234,23 @@ class Console:
             return
         self.tab = "ask"
         self.cancelled = False
+        self.loading = False
+        self.show_history = False
+        self.history_clear_confirm = False
         self.question = question
         started = time.perf_counter()
         try:
             if self.runner is None:
                 raise RuntimeError("未配置模型调用")
-            self.result = self.runner(question)
+            result = self.runner(question)
+            self.result = result
             self.error = None
+            self._finish_result(question, result)
         except Exception as exc:  # noqa: BLE001 - shown as the error card
             self.result = None
             self.error = str(exc) or exc.__class__.__name__
+            self.citation_cursor = None
+            self.citation_open = None
         self.elapsed_ms = int((time.perf_counter() - started) * 1000)
 
     def handle_key(self, key: Any) -> bool:
@@ -757,16 +1297,52 @@ class Console:
                 self.switch_tab("eval")
             elif name == "3":
                 self.switch_tab("settings")
+            elif name == "c" and self.eval_previous is not None:
+                self.toggle_eval_mode()
+            return False
+        if self.show_history:
+            if name == "escape":
+                self.close_history()
+            elif name in ("up", "down"):
+                self.move_history(-1 if name == "up" else 1)
+            elif name == "enter" and self.history_cursor:
+                self.load_history_entry(self.history_cursor)
             return False
         if name == "enter":
+            if (
+                not self.draft
+                and not (ctrl or alt or meta)
+                and self.result is not None
+                and not self.loading
+                and self.citation_cursor
+                and self._citation_entry(self.citation_cursor) is not None
+            ):
+                self.open_citation(self.citation_cursor)
+                return False
             self.submit(self.draft)
             return False
         if name == "escape":
-            if self.loading:
+            if self.citation_open is not None:
+                self.close_citation()
+            elif self.loading:
                 self.cancel()
             elif self.draft:
                 self.clear()
+            elif self.citation_cursor is not None:
+                self.citation_cursor = None
+                self._touch()
             return False
+        if (
+            not self.loading
+            and not (ctrl or alt or meta)
+            and self.result is not None
+            and not self.draft
+            and name in ("up", "down")
+        ):
+            entries = self._visible_citation_entries()
+            if entries:
+                self.move_citation(-1 if name == "up" else 1)
+                return False
         idle = (
             not self.loading
             and self.result is None
@@ -819,10 +1395,21 @@ class Console:
             children.append(
                 ui.col(*self._settings_nodes(), role="settings-col", key="settings.page")
             )
-        return {
+        layer: list[Any] = []
+        if self.tab == "ask":
+            if self.citation_open:
+                entry = self._citation_entry(self.citation_open)
+                if entry is not None:
+                    layer.append(self._citation_overlay(entry))
+            elif self.show_history:
+                layer.append(self._history_overlay())
+        view: dict[str, list[Any]] = {
             "main": [ui.scroll(*children, gap="sm", key="main.scroll", grow=1, basis=0)],
             "dock": [self._legend()],
         }
+        if layer:
+            view["layer"] = layer
+        return view
 
     def overview_plain_nodes(self) -> list[Any]:
         return [self._stats(), *self._eval_nodes()]
@@ -835,8 +1422,21 @@ class Console:
         return self._result_nodes(self.result, expand_all=True)
 
     def _head(self) -> Any:
+        right: list[Any] = []
+        if self.tab == "ask":
+            label = f"最近问答（{len(self.history)}）" if self.history else "最近问答"
+            right.append(
+                ui.button(
+                    label,
+                    size="sm",
+                    variant="quiet",
+                    key="ask.history.open",
+                    on_click=lambda _: self.open_history(),
+                )
+            )
         return ui.row(
             ui.text([ui.span("Datasheet QA", "title"), ui.span("  真实数据手册问答", "muted")], key="head.title"),
+            *right,
             justify="between",
             align="center",
             key="head",
@@ -926,16 +1526,58 @@ class Console:
             key="ask.question",
         )
 
+    def _phase_index(self) -> int:
+        ids = [pid for pid, _label in PHASES]
+        return ids.index(self.phase) if self.phase in ids else 0
+
+    def _phase_row(self) -> Any:
+        current = self._phase_index()
+        parts: list[Any] = []
+        for i, (pid, name) in enumerate(PHASES):
+            if i < current:
+                badge = ui.badge(f"✓ {name}", tone="success", key=f"ask.phase.{pid}")
+            elif i == current:
+                badge = ui.badge(f"● {name}", tone="accent", key=f"ask.phase.{pid}")
+            else:
+                badge = ui.badge(f"○ {name}", tone="muted", key=f"ask.phase.{pid}")
+            parts.append(badge)
+            if i < len(PHASES) - 1:
+                parts.append(ui.text([ui.span("→", "muted")], key=f"ask.phase.sep.{i}"))
+        return ui.row(*parts, gap="xs", align="center", role="phase-row", key="ask.phase")
+
+    def _phase_caption(self) -> str:
+        caption = f"当前阶段：{PHASES[self._phase_index()][1]}"
+        if self.phase_detail:
+            caption += f" · {self.phase_detail}"
+        return caption
+
     def _ask_nodes(self) -> list[Any]:
         if self.loading:
             content: list[Any] = [self._composer()]
             if self.question:
                 content.append(self._question_node(self.question))
             secs = self.loading_seconds()
-            label = f"正在检索并生成回答…（已等待 {secs} s）" if secs else "正在检索并生成回答…"
-            content.append(
-                ui.card(
-                    ui.row(ui.spinner(label), gap="sm", align="center", key="ask.loading.row"),
+            busy = PHASE_BUSY_COPY.get(self.phase, PHASE_BUSY_COPY[PHASES[0][0]])
+            label = f"{busy}（已等待 {secs} s）" if secs else busy
+            card: list[Any] = [
+                ui.row(ui.spinner(label), gap="sm", align="center", key="ask.loading.row"),
+                self._phase_row(),
+                ui.text(
+                    [ui.span(self._phase_caption(), "muted")],
+                    role="phase-detail",
+                    key="ask.phase.detail",
+                ),
+            ]
+            if secs > SLOW_WAIT_SECONDS:
+                card.append(
+                    ui.text(
+                        [ui.span(f"已等待 {secs} s · Esc 取消", "muted")],
+                        role="loading-hint",
+                        key="ask.loading.hint",
+                    )
+                )
+            card.extend(
+                [
                     ui.skeleton("text", lines=3, key="ask.loading.skeleton"),
                     ui.row(
                         ui.button(
@@ -950,9 +1592,9 @@ class Console:
                         justify="end",
                         key="ask.loading.actions",
                     ),
-                    key="ask.loading",
-                )
+                ]
             )
+            content.append(ui.card(*card, key="ask.loading"))
         elif self.cancelled and self.question:
             content = [self._composer(), self._question_node(self.question)]
             content.append(
@@ -977,7 +1619,7 @@ class Console:
             content.append(
                 ui.card(
                     ui.code(f"模型调用失败：{self.error}", wrap=True, key="ask.error.code"),
-                    ui.text([ui.span("修复后点击重试，或检查模型配置。", "muted")], key="ask.error.hint"),
+                    ui.text([ui.span("下一步：" + error_hint(self.error or ""), "muted")], key="ask.error.hint"),
                     ui.row(
                         ui.button(
                             "重试",
@@ -1006,7 +1648,16 @@ class Console:
                 )
             )
         elif self.result is not None:
-            content = [self._composer(), *self._result_nodes(self.result)]
+            content = [self._composer()]
+            if self.history_dir is not None:
+                content.append(
+                    ui.text(
+                        [ui.span("新提问将替换当前结果；上一结果保存在「最近问答」。", "muted")],
+                        role="replace-hint",
+                        key="ask.replace.hint",
+                    )
+                )
+            content.extend(self._result_nodes(self.result))
         else:
             content = self._idle_nodes()
         return [ui.col(*content, role="ask-col", key="ask.page")]
@@ -1069,15 +1720,16 @@ class Console:
         errors = [
             str(err)
             for err in (result.get("errors") or [])
-            if not str(err).startswith("rejected citation (")
+            if not str(err).startswith("rejected citation (") and str(err) != "no_hits"
         ]
+        parse_error = result_state(result) == "parse_error"
         if errors:
             nodes.append(
                 ui.card(
                     ui.md("\n".join(f"- `{err}`" for err in errors)),
-                    head="错误与告警",
+                    head="解析错误" if parse_error else "错误与告警",
                     icon="warn",
-                    tone="warning",
+                    tone="error" if parse_error else "warning",
                     key="ask.warnings",
                 )
             )
@@ -1085,7 +1737,7 @@ class Console:
         if citations:
             nodes.append(
                 ui.col(
-                    self._section_head(f"通过校验的引用（{len(citations)}）", "ask.citations.head"),
+                    self._section_head(f"通过原文校验的引用（{len(citations)}）", "ask.citations.head"),
                     self._citations_table(citations),
                     gap="xs",
                     role="citations",
@@ -1130,21 +1782,34 @@ class Console:
             if hits:
                 nodes.append(self._hits_table(hits))
             nodes.append(self._trace(result))
+        nodes.append(
+            ui.row(
+                ui.button(
+                    "导出 Markdown",
+                    size="sm",
+                    variant="quiet",
+                    key="ask.export",
+                    on_click=lambda _: self.export_result(),
+                ),
+                gap="sm",
+                key="ask.result.actions",
+            )
+        )
+        if self.export_message:
+            nodes.append(
+                ui.text(
+                    [ui.span(self.export_message, "muted")],
+                    tone="error" if self.export_error else "success",
+                    key="ask.export.message",
+                )
+            )
         return nodes
 
     def _answer_card(self, result: dict[str, Any]) -> Any:
-        refused = bool(result.get("refused"))
-        parse_error = bool(result.get("parse_error"))
-        answer = str(result.get("answer") or "").strip() or "（空回答）"
-        if parse_error:
-            badge = ui.badge("解析失败 · 已拒答", tone="error")
-            head, icon = "拒答（解析失败）", "warn"
-        elif refused:
-            badge = ui.badge("拒答", tone="warning")
-            head, icon = "拒答", "shield"
-        else:
-            badge = ui.badge("已回答", tone="success")
-            head, icon = "回答", "check"
+        state = result_state(result)
+        copy = RESULT_STATE_COPY[state]
+        badge = ui.badge(copy["badge"], tone=copy["tone"])
+        head, icon = copy["head"], copy["icon"]
         meta_parts: list[str] = []
         if result.get("model"):
             meta_parts.append(str(result["model"]).split("/")[-1])
@@ -1157,9 +1822,11 @@ class Console:
         cost = result.get("cost_usd")
         if isinstance(cost, (int, float)) and cost > 0:
             meta_parts.append(f"${cost:.5f}")
-        body: list[Any] = [ui.md(answer, role="answer-body", key="ask.answer.body")]
+        if result.get("_from_history"):
+            meta_parts.append("本地记录")
+        body: list[Any] = [ui.md(display_answer(result), role="answer-body", key="ask.answer.body")]
         missing = result.get("missing") or []
-        if missing:
+        if missing and result_state(result) != "no_hits":
             body.append(
                 ui.text([ui.span("缺少证据：", "muted"), ui.span(", ".join(str(m) for m in missing))])
             )
@@ -1168,7 +1835,20 @@ class Console:
         if citations or rejected:
             body.append(
                 ui.text(
-                    [ui.span(f"引用校验：{len(citations)} 通过 / {len(rejected)} 被拒", "muted")]
+                    [
+                        ui.span(
+                            f"引用校验（原文子串匹配）：{len(citations)} 通过 / {len(rejected)} 被拒",
+                            "muted",
+                        )
+                    ],
+                    key="ask.citation.summary",
+                )
+            )
+            body.append(
+                ui.text(
+                    [ui.span(VALIDATION_SCOPE_NOTE, "muted")],
+                    role="validation-note",
+                    key="ask.validation.note",
                 )
             )
         return ui.card(
@@ -1188,6 +1868,8 @@ class Console:
             doc = str(cit.get("doc") or "")
             page = cit.get("page")
             source = f"{doc} · p.{page}" if doc and page is not None else doc
+            entry_id = f"cite-{i}"
+            active = self.citation_cursor == entry_id
             rows.append(
                 ui.col(
                     ui.row(
@@ -1199,8 +1881,9 @@ class Console:
                     ),
                     ui.text(quote, role="citation-quote-text", key="ask.citation.quote"),
                     gap="xs",
-                    role="citation-row",
+                    role="citation-row-active" if active else "citation-row",
                     key=f"ask.citation.{i}",
+                    on_click=lambda _ev, cid=entry_id: self.open_citation(cid),
                 )
             )
         return ui.col(*rows, gap="sm", key="ask.citations")
@@ -1216,7 +1899,7 @@ class Console:
             quote = str(rej.get("quote") or "")
             rows.append(
                 {
-                    "id": f"rej{i}",
+                    "id": f"reject-{i}",
                     "cells": {
                         "sid": str(rej.get("source_id") or "—"),
                         "reason": str(rej.get("reason") or ""),
@@ -1224,7 +1907,223 @@ class Console:
                     },
                 }
             )
-        return ui.table(cols, rows, key="ask.rejected")
+        selected = self.citation_cursor if str(self.citation_cursor or "").startswith("reject-") else None
+        return ui.table(
+            cols,
+            rows,
+            selectable=True,
+            selected=selected,
+            key="ask.rejected",
+            on_select=lambda ev: self.open_citation(getattr(ev, "item", None)),
+        )
+
+    def _citation_context_text(self, doc: str, page: Any, quote: str) -> str:
+        text = ""
+        if self.page_lookup is not None and doc and page is not None:
+            try:
+                text = self.page_lookup(doc, int(page)) or ""
+            except (TypeError, ValueError):
+                text = ""
+        if not text and self.result is not None:
+            for hit in self.result.get("hits") or []:
+                if str(hit.get("doc") or "") == doc and hit.get("page") == page:
+                    text = self.snippets.get(str(hit.get("chunk_id") or ""), "")
+                    if text:
+                        break
+        return text
+
+    @staticmethod
+    def _highlight_spans(text: str, quote: str) -> list[Any]:
+        """Spans for a page context, with the quoted text marked when found."""
+        if not text:
+            return []
+        matched = locate_quote(text, quote) if quote else None
+        if not matched:
+            collapsed = " ".join(text.split())
+            if len(collapsed) > 2400:
+                collapsed = collapsed[:2399].rstrip() + "…"
+            return [ui.span(collapsed)]
+        start = text.find(matched)
+        if start < 0:
+            return [ui.span(" ".join(text.split()))]
+        left = max(0, start - 900)
+        right = min(len(text), start + len(matched) + 900)
+        before = " ".join(text[left:start].split())
+        middle = " ".join(matched.split())
+        after = " ".join(text[start + len(matched) : right].split())
+        spans: list[Any] = []
+        if left > 0:
+            spans.append(ui.span("… "))
+        if before:
+            spans.append(ui.span(before + " "))
+        spans.append(ui.span(middle, "mark"))
+        if after:
+            spans.append(ui.span(" " + after))
+        if right < len(text):
+            spans.append(ui.span(" …"))
+        return spans
+
+    def _citation_overlay(self, entry: dict[str, Any]) -> Any:
+        citation = entry.get("citation") or {}
+        valid = entry.get("status") == "valid"
+        sid = str(citation.get("source_id") or "—")
+        doc = str(citation.get("doc") or "")
+        page = citation.get("page")
+        source = f"{doc} · p.{page}" if doc and page is not None else (doc or "—")
+        quote = str(citation.get("quote") or "")
+        body: list[Any] = []
+        if valid:
+            body.append(
+                ui.row(
+                    ui.badge("通过原文校验", tone="success", key="ask.citation.status"),
+                    ui.text(
+                        [ui.span("引文为所引页原文连续子串（忽略空白与排版差异）", "muted")],
+                        key="ask.citation.status.note",
+                    ),
+                    gap="sm",
+                    align="center",
+                    key="ask.citation.status.row",
+                )
+            )
+        else:
+            reason = str(citation.get("reason") or "")
+            body.append(
+                ui.row(
+                    ui.badge("未通过校验", tone="warning", key="ask.citation.status"),
+                    ui.text([ui.span("本次回答未采信该引用", "muted")], key="ask.citation.status.note"),
+                    gap="sm",
+                    align="center",
+                    key="ask.citation.status.row",
+                )
+            )
+            body.append(
+                ui.text(
+                    [ui.span("被拒原因：", "muted"), ui.span(reason or "—", "code")],
+                    key="ask.citation.reason",
+                )
+            )
+            body.append(
+                ui.text([ui.span(rejection_explanation(reason), "muted")], key="ask.citation.reason.hint")
+            )
+        body.append(ui.text([ui.span("引文", "muted")], key="ask.citation.quote.caption"))
+        body.append(ui.text([ui.span(quote, "code")], role="citation-quote-text", key="ask.citation.quote"))
+        context = self._citation_context_text(doc, page, quote)
+        if context:
+            body.append(ui.text([ui.span("页面上下文", "muted")], key="ask.citation.context.caption"))
+            if not valid and locate_quote(context, quote) is None:
+                body.append(
+                    ui.text(
+                        [ui.span("引文未在所引页原文中逐字定位；下方为所引页原文，供对照。", "muted")],
+                        key="ask.citation.context.miss",
+                    )
+                )
+            body.append(
+                ui.text(
+                    self._highlight_spans(context, quote),
+                    role="citation-context",
+                    key="ask.citation.context",
+                )
+            )
+        else:
+            body.append(
+                ui.text(
+                    [ui.span("本地索引没有该页上下文，仅显示模型给出的引文。", "muted")],
+                    key="ask.citation.context.empty",
+                )
+            )
+        foot = ui.text(
+            [
+                ui.span("↑↓", "key"),
+                ui.span(" 切换引用   ", "muted"),
+                ui.span("esc", "key"),
+                ui.span(" 关闭", "muted"),
+            ],
+            key="ask.citation.foot",
+        )
+        return ui.overlay(
+            *body,
+            head=f"引用原文 · {sid}",
+            icon="info",
+            meta=source,
+            end=ui.button(
+                "关闭",
+                size="sm",
+                variant="quiet",
+                keys=["esc"],
+                key="ask.citation.close",
+                on_click=lambda _: self.close_citation(),
+            ),
+            foot=foot,
+            side="right",
+            variant="edge",
+            size=0.44,
+            key="ask.citation.overlay",
+            on_action={"close": lambda _ev: self.close_citation()},
+        )
+
+    def _history_overlay(self) -> Any:
+        body: list[Any] = []
+        if not self.history:
+            body.append(
+                ui.empty(
+                    icon="info",
+                    title="还没有最近问答",
+                    text="完成一次提问后会自动保存在本机（不保存 PDF、密钥或本机路径）。",
+                    key="history.empty",
+                )
+            )
+        else:
+            rows: list[Any] = []
+            for entry in self.history:
+                eid = str(entry.get("id"))
+                question = str(entry.get("question") or "")
+                res = entry.get("result") or {}
+                state = result_state(res)
+                meta = f"{RESULT_STATE_COPY[state]['label']} · {format_saved_at(str(entry.get('saved_at') or ''))}"
+                active = self.history_cursor == eid
+                rows.append(
+                    ui.col(
+                        ui.text(question, role="history-question", key=f"history.q.{eid}"),
+                        ui.text([ui.span(meta, "muted")], key=f"history.meta.{eid}"),
+                        gap="none",
+                        role="history-row-active" if active else "history-row",
+                        key=f"history.row.{eid}",
+                        on_click=lambda _ev, target=eid: self.load_history_entry(target),
+                    )
+                )
+            body.append(ui.col(*rows, gap="sm", key="history.rows"))
+        foot = ui.row(
+            ui.button(
+                "确认清空？" if self.history_clear_confirm else "清空全部",
+                size="sm",
+                variant="quiet",
+                disabled=not self.history,
+                key="history.clear",
+                on_click=lambda _: self.confirm_clear_history(),
+            ),
+            ui.button(
+                "关闭",
+                size="sm",
+                variant="quiet",
+                keys=["esc"],
+                key="history.close",
+                on_click=lambda _: self.close_history(),
+            ),
+            justify="between",
+            key="history.foot",
+        )
+        return ui.overlay(
+            *body,
+            head="最近问答",
+            icon="info",
+            meta=f"{len(self.history)} 条 · 仅本机",
+            foot=foot,
+            side="right",
+            variant="edge",
+            size=0.44,
+            key="ask.history.overlay",
+            on_action={"close": lambda _ev: self.close_history()},
+        )
 
     def _hits_table(self, hits: list[dict[str, Any]]) -> Any:
         cols = [
@@ -1257,8 +2156,7 @@ class Console:
         hits = result.get("hits") or []
         citations = result.get("citations") or []
         rejected = result.get("rejected_citations") or []
-        parse_error = bool(result.get("parse_error"))
-        refused = bool(result.get("refused"))
+        state = result_state(result)
         retrieval_ms = result.get("retrieval_ms")
         llm_ms = result.get("llm_ms")
         prompt_tokens = result.get("prompt_tokens")
@@ -1300,11 +2198,79 @@ class Console:
                 "id": "verdict",
                 "icon": "info",
                 "title": "判定",
-                "detail": "解析失败（按拒答）" if parse_error else ("拒答" if refused else "已回答"),
-                "status": "error" if parse_error else "done",
+                "detail": RESULT_STATE_COPY[state]["label"],
+                "status": "error" if state == "parse_error" else "done",
             },
         ]
         return ui.trace(lines, key="ask.trace")
+
+    @property
+    def eval_previous(self) -> Summary | None:
+        """The summary right before ``current`` in experiment order, if any."""
+        history = self.overview.history
+        return history[-2] if len(history) >= 2 else None
+
+    def _eval_segmented(self, previous: Summary, current: Summary) -> Any:
+        prev_short = short_label(previous.label)
+        cur_short = short_label(current.label)
+        items = [
+            {"id": "types", "label": f"{cur_short} 分题型"},
+            {"id": "compare", "label": f"对照 {prev_short} → {cur_short}"},
+        ]
+        return ui.tabs(
+            items,
+            active=self.eval_mode,
+            variant="segmented",
+            key="eval.seg",
+            on_select=lambda ev: self.switch_eval_mode(getattr(ev, "item", None)),
+        )
+
+    def _compare_table(self, previous: Summary, current: Summary) -> Any:
+        cols = [
+            {"id": "type", "head": "题型", "priority": 9},
+            {"id": "metric", "head": "指标", "priority": 8},
+            {"id": "prev", "head": previous.label, "priority": 7},
+            {"id": "cur", "head": current.label, "priority": 7},
+            {"id": "delta", "head": "变化（pp）", "mono": True, "align": "end", "priority": 6},
+        ]
+        rows: list[dict[str, Any]] = []
+        for qtype, label in TYPE_ORDER:
+            before = previous.by_type.get(qtype)
+            after = current.by_type.get(qtype)
+            if not before or not after:
+                continue
+            if qtype == "unanswerable":
+                specs = (
+                    ("refusal", "不可答拒答率", "refusal_accuracy", "refusal_correct", "n_unanswerable"),
+                )
+            else:
+                specs = (
+                    ("answer", "可答准确率", "answer_accuracy", "answer_correct", "n_answerable"),
+                    ("over", "过度拒答率", "over_refusal_rate", "over_refusal_count", "n_answerable"),
+                    (
+                        "cite",
+                        "引用有效率",
+                        "citation_valid_rate",
+                        "citation_valid_citations",
+                        "citation_proposed",
+                    ),
+                )
+            for mid, metric, rate_key, num_key, den_key in specs:
+                before_rate = before.get(rate_key)
+                after_rate = after.get(rate_key)
+                rows.append(
+                    {
+                        "id": f"{qtype}-{mid}",
+                        "cells": {
+                            "type": label,
+                            "metric": metric,
+                            "prev": f"{pct(before_rate)}（{ratio(before.get(num_key), before.get(den_key))}）",
+                            "cur": f"{pct(after_rate)}（{ratio(after.get(num_key), after.get(den_key))}）",
+                            "delta": delta_pp(before_rate, after_rate),
+                        },
+                    }
+                )
+        return ui.table(cols, rows, empty="没有可对照的分题型数据", key="eval.compare")
 
     def _eval_nodes(self) -> list[Any]:
         current = self.overview.current
@@ -1317,12 +2283,42 @@ class Console:
                     key="eval.empty",
                 )
             ]
-        nodes: list[Any] = [
-            self._section_head(f"当前默认分题型（{current.label}）", "eval.types.head"),
-            self._type_table(current),
-            self._section_head("实验历程（同一 120 题，探索性；按预注册判定）", "eval.history.head"),
-            self._history_table(),
-        ]
+        previous = self.eval_previous
+        nodes: list[Any] = []
+        if previous is not None:
+            nodes.append(self._eval_segmented(previous, current))
+        if self.eval_mode == "compare" and previous is not None:
+            nodes.extend(
+                [
+                    self._section_head(
+                        f"分题型对照（{previous.label} → {current.label}）", "eval.compare.head"
+                    ),
+                    self._compare_table(previous, current),
+                    ui.text(
+                        [
+                            ui.span(
+                                f"数值读取自已提交的评测摘要；变化单位为百分点（pp），"
+                                f"按 {short_label(previous.label)} → {short_label(current.label)} 计算。",
+                                "muted",
+                            )
+                        ],
+                        key="eval.compare.note",
+                    ),
+                ]
+            )
+        else:
+            nodes.extend(
+                [
+                    self._section_head(f"当前默认分题型（{current.label}）", "eval.types.head"),
+                    self._type_table(current),
+                ]
+            )
+        nodes.extend(
+            [
+                self._section_head("实验历程（同一 120 题，探索性；按预注册判定）", "eval.history.head"),
+                self._history_table(),
+            ]
+        )
         meta_bits = []
         if current.model:
             meta_bits.append(f"模型 {current.model.split('/')[-1]}")
@@ -1620,13 +2616,30 @@ class Console:
 
     def _legend(self) -> Any:
         if self.tab == "ask":
-            if self.result is not None:
+            if self.show_history:
                 pairs = [
-                    ("enter", "提问"),
-                    ("d", "展开明细"),
-                    ("tab", "切换视图"),
-                    ("esc", "清空 / 取消"),
+                    ("↑↓", "选择"),
+                    ("enter", "打开最近问答"),
+                    ("esc", "关闭"),
                 ]
+            elif self.citation_open is not None:
+                pairs = [
+                    ("↑↓", "切换引用"),
+                    ("esc", "关闭原文"),
+                    ("tab", "切换视图"),
+                ]
+            elif self.result is not None:
+                pairs = [("enter", "提问")]
+                if self._visible_citation_entries():
+                    pairs.append(("↑↓", "选引用"))
+                    pairs.append(("enter", "看原文"))
+                pairs.extend(
+                    [
+                        ("d", "展开明细"),
+                        ("tab", "切换视图"),
+                        ("esc", "清空 / 取消"),
+                    ]
+                )
             else:
                 pairs = [
                     ("enter", "提问"),
@@ -1643,6 +2656,8 @@ class Console:
             ]
         else:
             pairs = [("tab", "切换视图"), ("esc", "返回问答")]
+            if self.eval_previous is not None:
+                pairs.insert(1, ("c", "对照 / 分题型"))
         spans: list[Any] = []
         for i, (key, what) in enumerate(pairs):
             suffix = "   " if i < len(pairs) - 1 else ""
@@ -1725,6 +2740,7 @@ def build_console(args: argparse.Namespace, *, runner: Runner | None = None) -> 
     examples = load_examples()
     retriever: DatasheetRetriever | None = None
     snippets: dict[str, str] = {}
+    page_lookup: Callable[[str, int], str] | None = None
     settings_values: dict[str, str] | None = None
     save_settings: Callable[[dict[str, str]], str | None] | None = None
     test_connection: Callable[[dict[str, str]], str] | None = None
@@ -1737,6 +2753,7 @@ def build_console(args: argparse.Namespace, *, runner: Runner | None = None) -> 
                 str(chunk.get("chunk_id")): str(chunk.get("text") or "")
                 for chunk in retriever.chunks
             }
+            page_lookup = retriever.page_text
         except Exception as exc:  # noqa: BLE001 - surfaced in the error card
             index_error = f"索引不可用：{exc}"
         settings = None
@@ -1752,7 +2769,7 @@ def build_console(args: argparse.Namespace, *, runner: Runner | None = None) -> 
             "client": LLMClient(settings) if settings is not None else None,
         }
 
-        def real_runner(question: str) -> dict[str, Any]:
+        def real_runner(question: str, on_phase: Any = None) -> dict[str, Any]:
             if retriever is None:
                 raise RuntimeError(index_error or "索引不可用")
             if holder["client"] is None:
@@ -1764,6 +2781,7 @@ def build_console(args: argparse.Namespace, *, runner: Runner | None = None) -> 
                 k=args.k,
                 model=args.model,
                 max_tokens=args.max_tokens,
+                on_phase=on_phase,
             )
 
         def save_settings(updates: dict[str, str]) -> str | None:
@@ -1782,11 +2800,14 @@ def build_console(args: argparse.Namespace, *, runner: Runner | None = None) -> 
             return probe_gateway(updates)
 
         runner = real_runner
+    history_dir = getattr(args, "history_dir", str(DEFAULT_HISTORY_DIR))
     return Console(
         overview,
         examples,
         runner=runner,
         snippets=snippets,
+        page_lookup=page_lookup,
+        history_dir=history_dir or None,
         k=args.k,
         settings=settings_values,
         save_settings=save_settings,
@@ -1799,6 +2820,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--question", "-q", help="answer one question and print plain text (no Tern UI)")
     parser.add_argument("--eval", action="store_true", help="print the evaluation overview as plain text")
     parser.add_argument("--index", default=str(DEFAULT_INDEX_DIR), help="BM25 index directory")
+    parser.add_argument(
+        "--history-dir",
+        default=str(DEFAULT_HISTORY_DIR),
+        help="local recent-QA storage (default: index/recent_qa; pass '' to disable)",
+    )
     parser.add_argument("--model", default=None, help="override LLM model id")
     parser.add_argument("-k", type=int, default=DEFAULT_K, help="retrieval top-k")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS, help="completion token budget")

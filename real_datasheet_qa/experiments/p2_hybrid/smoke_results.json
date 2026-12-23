@@ -1,0 +1,2217 @@
+{
+  "meta": {
+    "protocol": "docs/literature/n1-preregistration-p2-hybrid.md",
+    "run_start_utc": "2026-12-23T17:16:51+00:00",
+    "command_argv": [
+      "--types",
+      "multi_hop",
+      "--limit",
+      "4"
+    ],
+    "mode": "subset",
+    "selected_types": [
+      "multi_hop"
+    ],
+    "limit": 4,
+    "n_selected": 4,
+    "n_selected_answerable": 4,
+    "n_selected_by_type": {
+      "simple": 0,
+      "multi_hop": 4,
+      "table_timing": 0,
+      "unanswerable": 0
+    },
+    "embedding_model": "opencode-go/qwen3-embedding-8b",
+    "embedding_dim": 4096,
+    "embedding_batch_size": 64,
+    "cache_path": "<REPO>/index\\real_datasheet\\embeddings\\opencode-go_qwen3-embedding-8b.a8d7b448a0f8b0d3.f16.npy",
+    "cache_hit": false,
+    "params": {
+      "rrf_k": 60,
+      "candidate_depth": 50,
+      "rerank_pool": 10,
+      "rerank_method": "bi-encoder cosine similarity (not cross-encoder)",
+      "k": 5
+    },
+    "python": "3.14.6",
+    "numpy": "2.5.2",
+    "index_counts": {
+      "chunks": 5940,
+      "pages": 2527
+    },
+    "run_end_utc": "2026-12-23T17:24:01+00:00",
+    "wall_seconds": 429.897
+  },
+  "frozen_check": {
+    "baseline_matches_prereg": true,
+    "problems": [],
+    "hash_drift": [
+      "real_datasheet_qa/ask.py"
+    ],
+    "hashes": {
+      "real_datasheet_qa/questions.jsonl": "ebe5011d10a2d113d89985171a1fca4269dc15467bc77a5488b087419ef15324",
+      "real_datasheet_qa/eval.py": "43e1085016ca5a7804095ec196532d8d145095716e77679da8f9ba20dd09025e",
+      "real_datasheet_qa/ask.py": "9be6e25a88bb96923342e421f0d32f6504a362b0f8b9a10cfad545e006131ada",
+      "real_datasheet_qa/common.py": "2a5283d0701925f6baf8582f775142b9b7d9723d8fecdfd55879108cd7f70db6",
+      "real_datasheet_qa/retriever.py": "7d45e9290a34d3d8079e0d5c40ef9ec47725db974499d88dfde466f66acb3068",
+      "real_datasheet_qa/manifest.json": "950592ef629cc4e78aef5475e21bd27816578cb6da4a869889fa0cf1f06abba6",
+      "index/real_datasheet/chunks.jsonl": "a8d7b448a0f8b0d3581949c72e358f270ac198753a4d35bdd375e3df345f2b2c",
+      "index/real_datasheet/index_meta.json": "72d43b84366f8bfca42046d380e8f7c04544c444df45d4d7f210c58268fb21c7"
+    }
+  },
+  "baseline_recomputed_full": {
+    "all": {
+      "n": 90,
+      "metrics": {
+        "chunk_recall@1": 0.622222,
+        "chunk_recall@5": 0.833333,
+        "doc_recall@1": 0.888889,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.7,
+        "hit@5": 0.888889,
+        "full_hit@1": 0.544444,
+        "full_hit@5": 0.777778
+      },
+      "counts": {
+        "chunk_recall@1": 56.0,
+        "chunk_recall@5": 75.0,
+        "doc_recall@1": 80.0,
+        "doc_recall@5": 90.0,
+        "hit@1": 63.0,
+        "hit@5": 80.0,
+        "full_hit@1": 49.0,
+        "full_hit@5": 70.0
+      }
+    },
+    "simple": {
+      "n": 50,
+      "metrics": {
+        "chunk_recall@1": 0.66,
+        "chunk_recall@5": 0.88,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.66,
+        "hit@5": 0.88,
+        "full_hit@1": 0.66,
+        "full_hit@5": 0.88
+      },
+      "counts": {
+        "chunk_recall@1": 33.0,
+        "chunk_recall@5": 44.0,
+        "doc_recall@1": 50.0,
+        "doc_recall@5": 50.0,
+        "hit@1": 33.0,
+        "hit@5": 44.0,
+        "full_hit@1": 33.0,
+        "full_hit@5": 44.0
+      }
+    },
+    "multi_hop": {
+      "n": 20,
+      "metrics": {
+        "chunk_recall@1": 0.35,
+        "chunk_recall@5": 0.65,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.7,
+        "hit@5": 0.9,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.4
+      },
+      "counts": {
+        "chunk_recall@1": 7.0,
+        "chunk_recall@5": 13.0,
+        "doc_recall@1": 10.0,
+        "doc_recall@5": 20.0,
+        "hit@1": 14.0,
+        "hit@5": 18.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 8.0
+      }
+    },
+    "table_timing": {
+      "n": 20,
+      "metrics": {
+        "chunk_recall@1": 0.8,
+        "chunk_recall@5": 0.9,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.8,
+        "hit@5": 0.9,
+        "full_hit@1": 0.8,
+        "full_hit@5": 0.9
+      },
+      "counts": {
+        "chunk_recall@1": 16.0,
+        "chunk_recall@5": 18.0,
+        "doc_recall@1": 20.0,
+        "doc_recall@5": 20.0,
+        "hit@1": 16.0,
+        "hit@5": 18.0,
+        "full_hit@1": 16.0,
+        "full_hit@5": 18.0
+      }
+    }
+  },
+  "baseline_recomputed": {
+    "all": {
+      "n": 90,
+      "metrics": {
+        "chunk_recall@1": 0.622222,
+        "chunk_recall@5": 0.833333,
+        "doc_recall@1": 0.888889,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.7,
+        "hit@5": 0.888889,
+        "full_hit@1": 0.544444,
+        "full_hit@5": 0.777778
+      },
+      "counts": {
+        "chunk_recall@1": 56.0,
+        "chunk_recall@5": 75.0,
+        "doc_recall@1": 80.0,
+        "doc_recall@5": 90.0,
+        "hit@1": 63.0,
+        "hit@5": 80.0,
+        "full_hit@1": 49.0,
+        "full_hit@5": 70.0
+      }
+    },
+    "simple": {
+      "n": 50,
+      "metrics": {
+        "chunk_recall@1": 0.66,
+        "chunk_recall@5": 0.88,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.66,
+        "hit@5": 0.88,
+        "full_hit@1": 0.66,
+        "full_hit@5": 0.88
+      },
+      "counts": {
+        "chunk_recall@1": 33.0,
+        "chunk_recall@5": 44.0,
+        "doc_recall@1": 50.0,
+        "doc_recall@5": 50.0,
+        "hit@1": 33.0,
+        "hit@5": 44.0,
+        "full_hit@1": 33.0,
+        "full_hit@5": 44.0
+      }
+    },
+    "multi_hop": {
+      "n": 20,
+      "metrics": {
+        "chunk_recall@1": 0.35,
+        "chunk_recall@5": 0.65,
+        "doc_recall@1": 0.5,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.7,
+        "hit@5": 0.9,
+        "full_hit@1": 0.0,
+        "full_hit@5": 0.4
+      },
+      "counts": {
+        "chunk_recall@1": 7.0,
+        "chunk_recall@5": 13.0,
+        "doc_recall@1": 10.0,
+        "doc_recall@5": 20.0,
+        "hit@1": 14.0,
+        "hit@5": 18.0,
+        "full_hit@1": 0.0,
+        "full_hit@5": 8.0
+      }
+    },
+    "table_timing": {
+      "n": 20,
+      "metrics": {
+        "chunk_recall@1": 0.8,
+        "chunk_recall@5": 0.9,
+        "doc_recall@1": 1.0,
+        "doc_recall@5": 1.0,
+        "hit@1": 0.8,
+        "hit@5": 0.9,
+        "full_hit@1": 0.8,
+        "full_hit@5": 0.9
+      },
+      "counts": {
+        "chunk_recall@1": 16.0,
+        "chunk_recall@5": 18.0,
+        "doc_recall@1": 20.0,
+        "doc_recall@5": 20.0,
+        "hit@1": 16.0,
+        "hit@5": 18.0,
+        "full_hit@1": 16.0,
+        "full_hit@5": 18.0
+      }
+    }
+  },
+  "index_build": {
+    "cache_hit": false,
+    "model": "opencode-go/qwen3-embedding-8b",
+    "dim": 4096,
+    "count": 5940,
+    "chunks_sha256": "a8d7b448a0f8b0d3581949c72e358f270ac198753a4d35bdd375e3df345f2b2c",
+    "batches_total": 93,
+    "batches_embedded": 93,
+    "batches_from_partial": 0,
+    "remote_calls": 93,
+    "attempts": 93,
+    "retries": 0,
+    "failed_attempts": 0,
+    "prompt_tokens": 1401802,
+    "total_tokens": 1401802,
+    "cost": 0.0,
+    "list_cost": 0.01401802,
+    "remote_wall_ms": 422685.24410005193,
+    "build_wall_ms": 423947.32959999965,
+    "cache_path": "<REPO>/index\\real_datasheet\\embeddings\\opencode-go_qwen3-embedding-8b.a8d7b448a0f8b0d3.f16.npy"
+  },
+  "params": {
+    "rrf_k": 60,
+    "candidate_depth": 50,
+    "rerank_pool": 10,
+    "rerank_method": "bi-encoder cosine similarity (not cross-encoder)",
+    "k": 5
+  },
+  "layers": {
+    "L0_baseline": {
+      "summary": {
+        "all": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.375,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.75,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 1.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 3.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "simple": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        },
+        "multi_hop": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.375,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.75,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 1.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 3.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "table_timing": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        }
+      },
+      "secondary": {
+        "all": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "simple": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        },
+        "multi_hop": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "table_timing": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        }
+      },
+      "latency_ms": {
+        "retrieval": {
+          "n": 4,
+          "mean": 3.387,
+          "p50": 2.459,
+          "p95": 6.947
+        },
+        "total": {
+          "n": 4,
+          "mean": 3.387,
+          "p50": 2.459,
+          "p95": 6.947
+        }
+      },
+      "embedding_calls_per_query": 0
+    },
+    "L1_page_expansion": {
+      "summary": {
+        "all": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.375,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.75,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 1.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 3.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "simple": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        },
+        "multi_hop": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.375,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.75,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 1.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 3.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "table_timing": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        }
+      },
+      "secondary": {
+        "all": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "simple": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        },
+        "multi_hop": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "table_timing": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        }
+      },
+      "latency_ms": {
+        "retrieval": {
+          "n": 4,
+          "mean": 3.172,
+          "p50": 1.938,
+          "p95": 7.677
+        },
+        "total": {
+          "n": 4,
+          "mean": 3.172,
+          "p50": 1.938,
+          "p95": 7.677
+        }
+      },
+      "embedding_calls_per_query": 0
+    },
+    "L2_rrf": {
+      "summary": {
+        "all": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.375,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.75,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 1.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 3.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "simple": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        },
+        "multi_hop": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.375,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.75,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 1.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 3.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "table_timing": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        }
+      },
+      "secondary": {
+        "all": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.25,
+              "gold_quotes_any@1": 0.5,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@1": 2.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "simple": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        },
+        "multi_hop": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.25,
+              "gold_quotes_any@1": 0.5,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@1": 2.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.75,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 3.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "table_timing": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        }
+      },
+      "latency_ms": {
+        "retrieval": {
+          "n": 4,
+          "mean": 6.117,
+          "p50": 5.827,
+          "p95": 8.666
+        },
+        "total": {
+          "n": 4,
+          "mean": 1174.767,
+          "p50": 1131.157,
+          "p95": 1468.47
+        }
+      },
+      "embedding_calls_per_query": 1
+    },
+    "L3_rerank": {
+      "summary": {
+        "all": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.125,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.25,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 0.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 1.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "simple": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        },
+        "multi_hop": {
+          "n": 4,
+          "means": {
+            "chunk_recall@1": 0.125,
+            "chunk_recall@5": 0.75,
+            "doc_recall@1": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@1": 0.25,
+            "hit@5": 1.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.5
+          },
+          "counts": {
+            "chunk_recall@1": 0.5,
+            "chunk_recall@5": 3.0,
+            "doc_recall@1": 2.0,
+            "doc_recall@5": 4.0,
+            "hit@1": 1.0,
+            "hit@5": 4.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 2.0
+          }
+        },
+        "table_timing": {
+          "n": 0,
+          "means": {
+            "chunk_recall@1": 0.0,
+            "chunk_recall@5": 0.0,
+            "doc_recall@1": 0.0,
+            "doc_recall@5": 0.0,
+            "hit@1": 0.0,
+            "hit@5": 0.0,
+            "full_hit@1": 0.0,
+            "full_hit@5": 0.0
+          },
+          "counts": {
+            "chunk_recall@1": 0,
+            "chunk_recall@5": 0,
+            "doc_recall@1": 0,
+            "doc_recall@5": 0,
+            "hit@1": 0,
+            "hit@5": 0,
+            "full_hit@1": 0,
+            "full_hit@5": 0
+          }
+        }
+      },
+      "secondary": {
+        "all": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.25,
+              "gold_quotes_any@1": 0.25,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.25,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "simple": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        },
+        "multi_hop": {
+          "seed_only": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.25,
+              "gold_quotes_any@1": 0.25,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_any@5": 4.0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 4,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.5,
+              "gold_quotes_any@1": 0.25,
+              "gold_quotes_any@5": 1.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 2.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_any@5": 4.0
+            }
+          }
+        },
+        "table_timing": {
+          "seed_only": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          },
+          "expanded": {
+            "n_questions_with_quotes": 0,
+            "means": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_any@5": 0.0
+            },
+            "counts": {
+              "gold_quotes_covered@1": 0,
+              "gold_quotes_covered@5": 0,
+              "gold_quotes_any@1": 0,
+              "gold_quotes_any@5": 0
+            }
+          }
+        }
+      },
+      "latency_ms": {
+        "retrieval": {
+          "n": 4,
+          "mean": 6.418,
+          "p50": 5.492,
+          "p95": 9.981
+        },
+        "total": {
+          "n": 4,
+          "mean": 1175.069,
+          "p50": 1131.861,
+          "p95": 1469.785
+        }
+      },
+      "embedding_calls_per_query": 1
+    }
+  },
+  "query_embedding": {
+    "model": "opencode-go/qwen3-embedding-8b",
+    "calls": 4,
+    "attempts": 4,
+    "retries": 0,
+    "failed_attempts": 0,
+    "prompt_tokens": 248,
+    "total_tokens": 248,
+    "cost": 0.0,
+    "list_cost": 2.48e-06,
+    "latency_ms": {
+      "n": 4,
+      "mean": 1168.651,
+      "p50": 1126.368,
+      "p95": 1459.804
+    },
+    "per_layer_calls_per_query": {
+      "L0_baseline": 0,
+      "L1_page_expansion": 0,
+      "L2_rrf": 1,
+      "L3_rerank": 1
+    },
+    "note": "one query embedding per question, shared by L2 and L3"
+  },
+  "gate": {
+    "candidate_layer": "L3_rerank",
+    "evaluable": false,
+    "criteria": {
+      "G1_full_hit_at_5_not_below_baseline": {
+        "threshold": 0.7777777777777778,
+        "actual": 0.5,
+        "count": 2,
+        "n": 90,
+        "passed": false
+      },
+      "G2_multi_hop_full_hit_at_5_ge_12_of_20": {
+        "threshold": 0.6,
+        "actual": 0.5,
+        "count": 2,
+        "n": 20,
+        "passed": false
+      }
+    },
+    "passed": false,
+    "exploratory_by_layer": {
+      "L0_baseline": {
+        "full_hit_at_5": 0.5,
+        "full_hit_count": 2,
+        "multi_hop_full_hit_at_5": 0.5,
+        "multi_hop_count": 2,
+        "G1": false,
+        "G2": false
+      },
+      "L1_page_expansion": {
+        "full_hit_at_5": 0.5,
+        "full_hit_count": 2,
+        "multi_hop_full_hit_at_5": 0.5,
+        "multi_hop_count": 2,
+        "G1": false,
+        "G2": false
+      },
+      "L2_rrf": {
+        "full_hit_at_5": 0.5,
+        "full_hit_count": 2,
+        "multi_hop_full_hit_at_5": 0.5,
+        "multi_hop_count": 2,
+        "G1": false,
+        "G2": false
+      },
+      "L3_rerank": {
+        "full_hit_at_5": 0.5,
+        "full_hit_count": 2,
+        "multi_hop_full_hit_at_5": 0.5,
+        "multi_hop_count": 2,
+        "G1": false,
+        "G2": false
+      }
+    }
+  },
+  "per_question": [
+    {
+      "id": "q051",
+      "type": "multi_hop",
+      "embedding_ms": 962.063,
+      "layers": {
+        "L0_baseline": {
+          "hits": [
+            {
+              "chunk_id": "stm32wb::p127::c1",
+              "doc": "STM32WB.pdf",
+              "page": 127
+            },
+            {
+              "chunk_id": "tps62840::p22::c1",
+              "doc": "tps62840.pdf",
+              "page": 22
+            },
+            {
+              "chunk_id": "stm32wb::p166::c2",
+              "doc": "STM32WB.pdf",
+              "page": 166
+            },
+            {
+              "chunk_id": "tps62840::p22::c0",
+              "doc": "tps62840.pdf",
+              "page": 22
+            },
+            {
+              "chunk_id": "stm32wb::p166::c1",
+              "doc": "STM32WB.pdf",
+              "page": 166
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 2.991
+        },
+        "L1_page_expansion": {
+          "hits": [
+            {
+              "chunk_id": "stm32wb::p127::c1",
+              "doc": "STM32WB.pdf",
+              "page": 127
+            },
+            {
+              "chunk_id": "tps62840::p22::c1",
+              "doc": "tps62840.pdf",
+              "page": 22
+            },
+            {
+              "chunk_id": "stm32wb::p166::c2",
+              "doc": "STM32WB.pdf",
+              "page": 166
+            },
+            {
+              "chunk_id": "tps62840::p22::c0",
+              "doc": "tps62840.pdf",
+              "page": 22
+            },
+            {
+              "chunk_id": "stm32wb::p166::c1",
+              "doc": "STM32WB.pdf",
+              "page": 166
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 2.25
+        },
+        "L2_rrf": {
+          "hits": [
+            {
+              "chunk_id": "tps62840::p22::c1",
+              "doc": "tps62840.pdf",
+              "page": 22
+            },
+            {
+              "chunk_id": "stm32wb::p127::c1",
+              "doc": "STM32WB.pdf",
+              "page": 127
+            },
+            {
+              "chunk_id": "tps62840::p19::c1",
+              "doc": "tps62840.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "tps62840::p23::c1",
+              "doc": "tps62840.pdf",
+              "page": 23
+            },
+            {
+              "chunk_id": "stm32wb::p128::c0",
+              "doc": "STM32WB.pdf",
+              "page": 128
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 6.223
+        },
+        "L3_rerank": {
+          "hits": [
+            {
+              "chunk_id": "stm32wb::p128::c0",
+              "doc": "STM32WB.pdf",
+              "page": 128
+            },
+            {
+              "chunk_id": "stm32wb::p127::c1",
+              "doc": "STM32WB.pdf",
+              "page": 127
+            },
+            {
+              "chunk_id": "tps62840::p22::c1",
+              "doc": "tps62840.pdf",
+              "page": 22
+            },
+            {
+              "chunk_id": "tps62840::p19::c1",
+              "doc": "tps62840.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "tps62840::p1::c2",
+              "doc": "tps62840.pdf",
+              "page": 1
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.0,
+            "doc_recall@1": 0.5,
+            "hit@1": 0.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 4.707
+        }
+      }
+    },
+    {
+      "id": "q052",
+      "type": "multi_hop",
+      "embedding_ms": 1083.678,
+      "layers": {
+        "L0_baseline": {
+          "hits": [
+            {
+              "chunk_id": "tps63020::p1::c1",
+              "doc": "tps63020.pdf",
+              "page": 1
+            },
+            {
+              "chunk_id": "mspm0g3507::p31::c3",
+              "doc": "mspm0g3507.pdf",
+              "page": 31
+            },
+            {
+              "chunk_id": "tps63020::p1::c2",
+              "doc": "tps63020.pdf",
+              "page": 1
+            },
+            {
+              "chunk_id": "mspm0g3507::p28::c1",
+              "doc": "mspm0g3507.pdf",
+              "page": 28
+            },
+            {
+              "chunk_id": "tps63020::p2::c5",
+              "doc": "tps63020.pdf",
+              "page": 2
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.0,
+            "doc_recall@1": 0.5,
+            "hit@1": 0.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 1.928
+        },
+        "L1_page_expansion": {
+          "hits": [
+            {
+              "chunk_id": "tps63020::p1::c1",
+              "doc": "tps63020.pdf",
+              "page": 1
+            },
+            {
+              "chunk_id": "mspm0g3507::p31::c3",
+              "doc": "mspm0g3507.pdf",
+              "page": 31
+            },
+            {
+              "chunk_id": "tps63020::p1::c2",
+              "doc": "tps63020.pdf",
+              "page": 1
+            },
+            {
+              "chunk_id": "mspm0g3507::p28::c1",
+              "doc": "mspm0g3507.pdf",
+              "page": 28
+            },
+            {
+              "chunk_id": "tps63020::p2::c5",
+              "doc": "tps63020.pdf",
+              "page": 2
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.0,
+            "doc_recall@1": 0.5,
+            "hit@1": 0.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 1.625
+        },
+        "L2_rrf": {
+          "hits": [
+            {
+              "chunk_id": "mspm0g3507::p31::c3",
+              "doc": "mspm0g3507.pdf",
+              "page": 31
+            },
+            {
+              "chunk_id": "mspm0g3507::p28::c3",
+              "doc": "mspm0g3507.pdf",
+              "page": 28
+            },
+            {
+              "chunk_id": "tps63020::p21::c0",
+              "doc": "tps63020.pdf",
+              "page": 21
+            },
+            {
+              "chunk_id": "tps63020::p1::c2",
+              "doc": "tps63020.pdf",
+              "page": 1
+            },
+            {
+              "chunk_id": "mspm0g3507::p54::c2",
+              "doc": "mspm0g3507.pdf",
+              "page": 54
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 5.432
+        },
+        "L3_rerank": {
+          "hits": [
+            {
+              "chunk_id": "mspm0g3507::p31::c3",
+              "doc": "mspm0g3507.pdf",
+              "page": 31
+            },
+            {
+              "chunk_id": "mspm0g3507::p28::c3",
+              "doc": "mspm0g3507.pdf",
+              "page": 28
+            },
+            {
+              "chunk_id": "mspm0g3507::p32::c0",
+              "doc": "mspm0g3507.pdf",
+              "page": 32
+            },
+            {
+              "chunk_id": "mspm0g3507::p54::c2",
+              "doc": "mspm0g3507.pdf",
+              "page": 54
+            },
+            {
+              "chunk_id": "tps63020::p21::c0",
+              "doc": "tps63020.pdf",
+              "page": 21
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 5.64
+        }
+      }
+    },
+    {
+      "id": "q053",
+      "type": "multi_hop",
+      "embedding_ms": 1169.059,
+      "layers": {
+        "L0_baseline": {
+          "hits": [
+            {
+              "chunk_id": "c963380-tl431-wj411395::p3::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 3
+            },
+            {
+              "chunk_id": "esp32-c3::p9::c2",
+              "doc": "esp32-c3.PDF",
+              "page": 9
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p4::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 4
+            },
+            {
+              "chunk_id": "esp32-c3::p55::c0",
+              "doc": "esp32-c3.PDF",
+              "page": 55
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p2::c1",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 2
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 1.683
+        },
+        "L1_page_expansion": {
+          "hits": [
+            {
+              "chunk_id": "c963380-tl431-wj411395::p3::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 3
+            },
+            {
+              "chunk_id": "esp32-c3::p9::c2",
+              "doc": "esp32-c3.PDF",
+              "page": 9
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p4::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 4
+            },
+            {
+              "chunk_id": "esp32-c3::p55::c0",
+              "doc": "esp32-c3.PDF",
+              "page": 55
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p2::c1",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 2
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 1.133
+        },
+        "L2_rrf": {
+          "hits": [
+            {
+              "chunk_id": "c963380-tl431-wj411395::p4::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 4
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p3::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 3
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p1::c1",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 1
+            },
+            {
+              "chunk_id": "esp32-c3::p11::c0",
+              "doc": "esp32-c3.PDF",
+              "page": 11
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p8::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 8
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.0,
+            "doc_recall@1": 0.5,
+            "hit@1": 0.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 4.146
+        },
+        "L3_rerank": {
+          "hits": [
+            {
+              "chunk_id": "esp32-c3::p46::c3",
+              "doc": "esp32-c3.PDF",
+              "page": 46
+            },
+            {
+              "chunk_id": "esp32-c3::p11::c0",
+              "doc": "esp32-c3.PDF",
+              "page": 11
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p4::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 4
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p1::c1",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 1
+            },
+            {
+              "chunk_id": "c963380-tl431-wj411395::p3::c0",
+              "doc": "C963380_电压基准芯片_TL431_规格书_WJ411395.PDF",
+              "page": 3
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.0,
+            "doc_recall@1": 0.5,
+            "hit@1": 0.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 0.5,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 0.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 0.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 5.345
+        }
+      }
+    },
+    {
+      "id": "q054",
+      "type": "multi_hop",
+      "embedding_ms": 1459.804,
+      "layers": {
+        "L0_baseline": {
+          "hits": [
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c1",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "es8316::p6::c0",
+              "doc": "ES8316.pdf",
+              "page": 6
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "es8316::p3::c1",
+              "doc": "ES8316.pdf",
+              "page": 3
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p18::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 18
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 6.947
+        },
+        "L1_page_expansion": {
+          "hits": [
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c1",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "es8316::p6::c0",
+              "doc": "ES8316.pdf",
+              "page": 6
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "es8316::p3::c1",
+              "doc": "ES8316.pdf",
+              "page": 3
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p18::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 18
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 7.677
+        },
+        "L2_rrf": {
+          "hits": [
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c1",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "es8316::p6::c0",
+              "doc": "ES8316.pdf",
+              "page": 6
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p6::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 6
+            },
+            {
+              "chunk_id": "es8316::p10::c0",
+              "doc": "ES8316.pdf",
+              "page": 10
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p20::c1",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 20
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.5,
+            "doc_recall@1": 0.5,
+            "hit@1": 1.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 1.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 8.666
+        },
+        "L3_rerank": {
+          "hits": [
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p6::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 6
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p19::c1",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 19
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p20::c1",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 20
+            },
+            {
+              "chunk_id": "espressif-esp32-s3-wroom-1-wroom-1u::p5::c0",
+              "doc": "Espressif-esp32-s3-wroom-1_wroom-1u.pdf",
+              "page": 5
+            },
+            {
+              "chunk_id": "es8316::p6::c0",
+              "doc": "ES8316.pdf",
+              "page": 6
+            }
+          ],
+          "retrieval": {
+            "chunk_recall@1": 0.0,
+            "doc_recall@1": 0.5,
+            "hit@1": 0.0,
+            "full_hit@1": 0.0,
+            "chunk_recall@5": 1.0,
+            "doc_recall@5": 1.0,
+            "hit@5": 1.0,
+            "full_hit@5": 1.0
+          },
+          "secondary": {
+            "seed": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            },
+            "expanded": {
+              "gold_quotes_covered@1": 0.0,
+              "gold_quotes_any@1": 0.0,
+              "gold_quotes_covered@5": 1.0,
+              "gold_quotes_any@5": 1.0
+            }
+          },
+          "retrieval_ms": 9.981
+        }
+      }
+    }
+  ]
+}

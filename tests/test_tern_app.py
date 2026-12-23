@@ -401,13 +401,18 @@ def test_loading_view_shows_spinner_and_disables_submit():
     console.loading = True
     console.question = "TP4056"
     text = view_json(console.view()["main"])
-    assert "正在检索并生成回答" in text
+    assert "正在检索片段" in text
     assert "TP4056" in text  # the question stays visible while waiting
     assert "停止" in text
     assert "ask.loading.skeleton" in text
     assert '"busy": true' in text or '"busy":true' in text
     assert '"k":"spinner"' in text or '"k": "spinner"' in text
     assert "Running" not in text and "Failed" not in text
+    # P1: four honest phases, current phase clearly marked; no fake progress
+    assert "● 检索" in text and "○ 生成" in text and "○ 校验" in text and "○ 完成" in text
+    assert "→" in text and "当前阶段：检索" in text
+    assert '"k": "progress"' not in text and '"k": "meter"' not in text
+    assert "%" not in text
 
 
 def test_loading_view_shows_elapsed_seconds_and_view_is_scrollable():
@@ -430,7 +435,8 @@ def test_result_view_contains_answer_citations_hits_and_trace():
     assert "ask.question" in text
     assert "最大充电电流可达" in text
     assert "已回答" in text
-    assert "通过校验的引用（1）" in text
+    assert "通过原文校验的引用（1）" in text
+    assert "校验口径" in text and "不代表结论一定正确" in text
     assert "maximum charging current can reach 1000mA" in text
     assert "被拒引用（1）" in text
     assert "错误与告警" in text and "invalid_json: example" in text
@@ -486,8 +492,8 @@ def test_refused_result_view():
     console = make_console(runner=lambda _q: result)
     console.ask_sync("NE555?")
     text = view_json(console.view()["main"])
-    assert "拒答" in text and "证据不足，无法回答。" in text
-    assert "通过校验的引用" not in text
+    assert "证据不足" in text and "未作答" in text and "证据不足，无法回答。" in text
+    assert "通过原文校验的引用" not in text
     assert "缺少证据" in text
 
 
@@ -504,10 +510,12 @@ def test_parse_error_result_view():
     console = make_console(runner=lambda _q: result)
     console.ask_sync("q")
     text = view_json(console.view()["main"])
-    assert "拒答（解析失败）" in text
-    assert "解析失败 · 已拒答" in text
+    assert "模型输出无法解析" in text and "解析失败" in text
+    assert "证据不足" not in text
     console.toggle_diagnostics()
-    assert "解析失败（按拒答）" in view_json(console.view()["main"])
+    trace_text = view_json(console.view()["main"])
+    assert "invalid_json: bad" in trace_text
+    assert "证据不足" not in trace_text
 
 
 def test_eval_view_contains_type_and_history_tables():
@@ -820,3 +828,466 @@ def test_probe_gateway_with_mock_transport():
 
     failed = tern_app.probe_gateway(env_updates, transport=httpx.MockTransport(fail))
     assert "连接失败" in failed
+
+
+# ---------------------------------------------------------------------------
+# P0: trust loop - five states, citation drawer, history and export
+# ---------------------------------------------------------------------------
+
+
+def state_result(state: str) -> dict:
+    if state == "no_hits":
+        return sample_result(
+            hits=[],
+            answer="证据不足：检索未找到相关数据手册片段。",
+            sufficient=False,
+            refused=True,
+            citations=[],
+            rejected_citations=[],
+            errors=["no_hits"],
+            missing=["retrieved context"],
+        )
+    if state == "insufficient":
+        return sample_result(
+            answer="证据不足，无法回答。",
+            sufficient=False,
+            refused=True,
+            citations=[],
+            rejected_citations=[],
+            errors=[],
+            missing=["NE555 datasheet"],
+        )
+    if state == "citations_rejected":
+        return sample_result(
+            answer="证据不足：未能给出可核验的原文引用，无法确认答案。",
+            sufficient=False,
+            refused=True,
+            citations=[],
+            rejected_citations=[
+                {"source_id": "S1", "doc": "tp4056.pdf", "page": 11, "quote": "bogus", "reason": "quote not found on page"}
+            ],
+            errors=["rejected citation (S1): quote not found on page"],
+        )
+    if state == "parse_error":
+        return sample_result(
+            answer="证据不足：模型输出无法解析，已按拒答处理。",
+            sufficient=False,
+            refused=False,
+            parse_error=True,
+            citations=[],
+            rejected_citations=[],
+            errors=["invalid_json: bad"],
+        )
+    return sample_result()
+
+
+def test_result_state_classifies_five_states():
+    for state in ("answered", "no_hits", "insufficient", "citations_rejected", "parse_error"):
+        assert tern_app.result_state(state_result(state)) == state
+    labels = {tern_app.RESULT_STATE_COPY[state]["label"] for state in tern_app.RESULT_STATE_COPY}
+    assert len(labels) == 5
+
+
+def test_five_states_render_distinct_copy_and_parse_error_is_not_insufficient():
+    for state in ("answered", "no_hits", "insufficient", "citations_rejected", "parse_error"):
+        console = make_console(runner=lambda _q, s=state: state_result(s))
+        console.ask_sync("q-" + state)
+        main = view_json(console.view()["main"])
+        copy = tern_app.RESULT_STATE_COPY[state]
+        assert copy["head"] in main and copy["badge"] in main
+        if state == "parse_error":
+            assert "证据不足" not in main
+            assert "模型输出无法解析为预期 JSON" in main
+        if state == "no_hits":
+            assert "未调用模型" in main
+        if state == "citations_rejected":
+            assert "引用均未通过原文校验" in main
+            assert "被拒引用（1）" in main
+
+
+def test_fake_citation_answer_does_not_replace_displayed_answer():
+    result = state_result("citations_rejected")
+    result["answer"] = "模型编造的 9999 mA 答案。"
+    console = make_console(runner=lambda _q: result)
+    console.ask_sync("TP4056？")
+    text = view_json(console.view()["main"])
+    assert "9999 mA" not in text
+
+
+def test_citation_selection_and_drawer_overlay_with_highlight():
+    page_text = (
+        "Overview. The charging current can be determined by external resistor programming, "
+        "and the maximum charging current can reach 1000mA. End of section."
+    )
+    console = make_console(runner=lambda _q: sample_result(), snippets={})
+    console.page_lookup = lambda doc, page: page_text if (doc, page) == ("tp4056.pdf", 11) else ""
+    console.ask_sync("TP4056 充电电流范围？")
+    assert console.citation_cursor == "cite-0"
+    main = view_json(console.view()["main"])
+    assert "citation-row-active" in main
+    assert "通过原文校验的引用（1）" in main
+
+    assert console.open_citation() is None or console.citation_open == "cite-0"
+    view = console.view()
+    layer_text = view_json(view["layer"])
+    assert "ask.citation.overlay" in layer_text and '"side": "right"' in layer_text
+    assert "通过原文校验" in layer_text and "tp4056.pdf · p.11" in layer_text
+    assert "页面上下文" in layer_text
+    overlay = view["layer"][0]
+    flat = view_json([overlay])
+    assert '"t": "maximum charging current can reach 1000mA"' in flat and '"s": "mark"' in flat
+
+    assert console.handle_key(key("escape")) is False
+    assert console.citation_open is None
+    assert "layer" not in console.view()
+
+
+def test_citation_keyboard_navigation_and_enter_opens():
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("TP4056？")
+    assert console.citation_cursor == "cite-0"
+    assert console.handle_key(key("down")) is False
+    assert console.citation_cursor == "cite-0"  # only one visible citation
+    assert console.handle_key(key("enter")) is False
+    assert console.citation_open == "cite-0"
+    assert console.handle_key(key("down")) is False  # inside the drawer, arrows stay on citations
+    assert console.handle_key(key("escape")) is False
+    assert console.citation_open is None
+    # Rejected citations join navigation only when their group is open (d).
+    assert console.handle_key(key("d", "d")) is False
+    assert console.show_rejected is True
+    assert console.handle_key(key("down")) is False
+    assert console.citation_cursor == "reject-0"
+    # Typing a draft turns arrows and enter back into text editing / submit.
+    console.draft, console.cursor = "ab", 1
+    assert console.handle_key(key("left")) is False
+    assert console.cursor == 0
+    # Escape clears the draft first, then the selection; it never quits.
+    assert console.handle_key(key("escape")) is False
+    assert console.draft == ""
+    assert console.citation_cursor == "reject-0"
+    assert console.handle_key(key("escape")) is False
+    assert console.citation_cursor is None
+
+
+def test_rejected_citation_drawer_explains_reason_without_guessing_context():
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("TP4056？")
+    assert console.handle_key(key("d", "d")) is False
+    assert console.open_citation("reject-0") is None or console.citation_open == "reject-0"
+    layer = view_json(console.view()["layer"])
+    assert "未通过校验" in layer and "本次回答未采信该引用" in layer
+    assert "quote not found on page" in layer
+    assert "未能在所引页原文中逐字定位" in layer
+    first = view_json(console.view()["main"])
+    assert '"selected": "reject-0"' in first
+
+
+def test_citation_click_handler_and_rejected_select_handler_open_drawer():
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("TP4056？")
+    console.toggle_rejected()
+    nodes = console._result_nodes(console.result)
+    handlers = []
+    def walk(node):
+        if node.handlers:
+            handlers.append(node)
+        for child in node.children:
+            walk(child)
+    for node in nodes:
+        walk(node)
+    col = next(n for n in handlers if n.kind == "col" and n.props.get("key") == "ask.citation.0")
+    col.handlers["action:click"](SimpleNamespace(id="x", act="click"))
+    assert console.citation_open == "cite-0"
+    console.close_citation()
+    table = next(n for n in handlers if n.kind == "table" and n.props.get("key") == "ask.rejected")
+    assert table.props.get("selectable") is True
+    table.handlers["select"](SimpleNamespace(item="reject-0"))
+    assert console.citation_open == "reject-0"
+
+
+def test_history_persists_replays_and_clears(tmp_path):
+    console = make_console(runner=lambda q: sample_result(question=q))
+    console.history_dir = tmp_path
+    console.ask_sync("TP4056 充电电流范围？")
+    console.ask_sync("NE555 电源电压范围？")
+    assert len(console.history) == 2
+    assert len({e["id"] for e in console.history}) == 2  # unique keys for the overlay list
+    from tern_sdk import reconcile
+
+    saved = tmp_path / "history.json"
+    assert saved.is_file()
+    raw = saved.read_text(encoding="utf-8")
+    assert "TP4056 充电电流范围？" in raw and '"items"' in raw
+
+    reopened = tern_app.Console(tern_app.load_overview(), tern_app.load_examples(), runner=lambda q: sample_result(), history_dir=tmp_path)
+    assert len(reopened.history) == 2
+    assert "最近问答（2）" in view_json([reopened._head()])
+    reopened.open_history()
+    view = reopened.view()
+    assert reconcile.reconcile(None, view, "s1")
+    layer = view_json(view["layer"])
+    assert "ask.history.overlay" in layer and "NE555 电源电压范围？" in layer
+    assert "history-row-active" in layer
+    assert reopened.handle_key(key("enter")) is False
+    assert reopened.show_history is False
+    assert reopened.result is not None and reopened.result.get("_from_history") is True
+    assert "本地记录" in view_json(reopened.view()["main"])
+
+    reopened.open_history()
+    assert reopened.handle_key(key("escape")) is False
+    assert reopened.show_history is False
+    reopened.open_history()
+    reopened.confirm_clear_history()
+    assert reopened.history and reopened.history_clear_confirm is True
+    reopened.confirm_clear_history()
+    assert reopened.history == [] and reopened.show_history is False
+    assert not saved.exists()
+
+
+def test_history_caps_entries(tmp_path):
+    console = make_console(runner=lambda q: sample_result(question=q))
+    console.history_dir = tmp_path
+    for i in range(tern_app.MAX_HISTORY + 3):
+        console.ask_sync(f"问题 {i}")
+    assert len(console.history) == tern_app.MAX_HISTORY
+    assert console.history[0]["question"] == f"问题 {tern_app.MAX_HISTORY + 2}"
+
+
+def test_export_markdown_contains_quotes_rejects_and_no_secrets(tmp_path):
+    console = make_console(runner=lambda _q: sample_result())
+    console.history_dir = tmp_path / "recent"
+    console.ask_sync("TP4056 充电电流范围？")
+    console.export_result()
+    assert console.export_error is False and console.export_message
+    files = list((tmp_path / "recent" / "exports").glob("qa-*.md"))
+    assert len(files) == 1
+    body = files[0].read_text(encoding="utf-8")
+    assert "TP4056 充电电流范围？" in body
+    assert "maximum charging current can reach 1000mA" in body
+    assert "tp4056.pdf · p.11" in body
+    assert "被拒引用（1）" in body and "quote not found on page" in body
+    assert "不代表结论一定正确" in body
+    assert "test-key" not in body and "API_KEY" not in body
+    assert "C:\\Users" not in body and "127.0.0.1" not in body
+
+
+def test_export_without_history_dir_reports_error():
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("q")
+    console.export_result()
+    assert console.export_error is True and "未配置" in (console.export_message or "")
+
+
+def test_replace_hint_shown_only_with_history_dir():
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("q")
+    assert "ask.replace.hint" not in view_json(console.view()["main"])
+    console.history_dir = Path("tmp")
+    assert "新提问将替换当前结果" in view_json(console.view()["main"])
+
+
+def test_error_hint_classifies_common_failures():
+    assert "超时" in tern_app.error_hint("ReadTimeout: timed out")
+    assert "API Key" in tern_app.error_hint("HTTP 401: unauthorized")
+    assert "模型" in tern_app.error_hint("HTTP 404 not found")
+    assert "限流" in tern_app.error_hint("HTTP 429")
+    assert "暂时不可用" in tern_app.error_hint("HTTP 502: bad gateway")
+    assert "Magpie" in tern_app.error_hint("Connection refused")
+    assert "重试" in tern_app.error_hint("something odd")
+
+
+def test_overlays_reconcile_and_close_on_tab_switch():
+    from tern_sdk import reconcile
+
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("TP4056")
+    console.open_citation()
+    ops = reconcile.reconcile(None, console.view(), "s1")
+    assert ops
+    console.switch_tab("eval")
+    assert console.citation_open is None and "layer" not in console.view()
+    console.switch_tab("ask")
+    console.open_history()
+    assert console.show_history is True and "layer" in console.view()
+
+
+def test_no_hits_and_parse_error_hide_redundant_noise():
+    console = make_console(runner=lambda _q: state_result("no_hits"))
+    console.ask_sync("不存在的问题？")
+    main = view_json(console.view()["main"])
+    assert "缺少证据" not in main and "no_hits" not in main
+    console = make_console(runner=lambda _q: state_result("parse_error"))
+    console.ask_sync("q")
+    main = view_json(console.view()["main"])
+    assert "解析错误" in main and "错误与告警" not in main
+    export = tern_app.build_export_markdown("q", state_result("no_hits"))
+    assert "缺少证据" not in export and "检索无命中" in export
+
+
+# ---------------------------------------------------------------------------
+# P1: honest loading phases and slow-wait hint
+# ---------------------------------------------------------------------------
+
+
+def test_loading_slow_wait_hint_appears_after_ten_seconds():
+    console = make_console(runner=lambda _q: sample_result())
+    console.loading = True
+    console.question = "TP4056"
+    console.loading_seconds = lambda: 10  # type: ignore[method-assign]
+    text = view_json(console.view()["main"])
+    assert "已等待 10 s" in text
+    assert "Esc 取消" not in text and "ask.loading.hint" not in text
+    console.loading_seconds = lambda: 11  # type: ignore[method-assign]
+    text = view_json(console.view()["main"])
+    assert "已等待 11 s · Esc 取消" in text
+    assert "ask.loading.hint" in text
+    assert '"k": "progress"' not in text and '"k": "meter"' not in text
+
+
+def test_phase_callback_drives_loading_card_until_result():
+    import threading
+
+    gate = threading.Event()
+
+    def runner(question, on_phase=None):
+        on_phase("retrieve", "检索 top-5 片段")
+        on_phase("generate", "检索命中 2 个片段，等待模型返回")
+        gate.wait(timeout=5)
+        on_phase("verify", "模型已返回，校验引用原文")
+        on_phase("verify", "校验完成：1 通过 / 0 被拒")
+        on_phase("done", "完成")
+        return sample_result(question=question)
+
+    console = make_console(runner=runner)
+    console.submit("TP4056 充电电流范围？")
+    deadline = time.perf_counter() + 5
+    while console.phase != "generate" and time.perf_counter() < deadline:
+        console.poll_worker()
+        time.sleep(0.01)
+    assert console.phase == "generate"
+    assert console.phase_detail == "检索命中 2 个片段，等待模型返回"
+    text = view_json(console.view()["main"])
+    assert "✓ 检索" in text and "● 生成" in text and "○ 校验" in text and "○ 完成" in text
+    assert "当前阶段：生成 · 检索命中 2 个片段，等待模型返回" in text
+    assert "正在生成回答…" in text
+    gate.set()
+    console._thread.join(timeout=5)
+    assert console.poll_worker() is True
+    assert console.loading is False
+    assert console.phase == "done" and console.phase_detail == "完成"
+    assert console.result is not None
+    assert console.poll_worker() is False
+
+
+def test_single_arg_runner_still_works_and_unknown_phases_are_ignored():
+    console = make_console(runner=lambda q: sample_result(question=q))
+    assert console._phase_aware is False
+    assert console.handle_key(key("q", "q")) is False  # typing still works
+    console.draft, console.cursor = "TP4056", 6
+    console.submit("TP4056")
+    console._thread.join(timeout=5)
+    assert console.poll_worker() is True
+    assert console.result is not None and console.result["question"] == "TP4056"
+    console._phase_queue.put((console._request_id, "bogus", "ignored"))
+    assert console.poll_worker() is False
+
+
+# ---------------------------------------------------------------------------
+# P2: eval segmented comparison view
+# ---------------------------------------------------------------------------
+
+
+def _summary_json(rel: str) -> dict:
+    path = ROOT / "real_datasheet_qa" / rel
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_eval_segmented_control_keeps_default_and_switches_to_compare():
+    from tern_sdk import reconcile
+
+    console = make_console(runner=lambda _q: sample_result())
+    console.switch_tab("eval")
+    view = console.view()
+    text = view_json(view["main"])
+    assert "H6 分题型" in text and "对照 H5 → H6" in text
+    assert '"variant": "segmented"' in text
+    assert "当前默认分题型（H6 max_tokens 4096）" in text
+    assert '"selected": "hist4"' in text
+    assert reconcile.reconcile(None, view, "s1")
+    seg = next(
+        node
+        for node in find_nodes(view["main"][0], "tabs")
+        if node.props.get("key") == "eval.seg"
+    )
+    assert seg.props["active"] == "types"
+
+    seg.handlers["select"](SimpleNamespace(item="compare"))
+    assert console.eval_mode == "compare"
+    view = console.view()
+    text = view_json(view["main"])
+    assert "分题型对照（H5 提示词 → H6 max_tokens 4096）" in text
+    assert "eval.compare" in text
+    assert '"selected": "hist4"' in text  # history table untouched in compare mode
+    assert "68.9%" in text  # stats bar stays on the eval page
+    assert reconcile.reconcile(None, view, "s2")
+    seg = next(
+        node
+        for node in find_nodes(view["main"][0], "tabs")
+        if node.props.get("key") == "eval.seg"
+    )
+    assert seg.props["active"] == "compare"
+
+    h5 = _summary_json("experiments/h5_grounded_format/eval_summary.json")["summary"]
+    h6 = _summary_json("experiments/h6_max_tokens/eval_summary.json")["summary"]
+    def expected_delta(before: float, after: float) -> str:
+        diff = (after - before) * 100
+        return "0.0" if abs(diff) < 0.05 else f"{diff:+.1f}"
+
+    for qtype, metric, rate_key, num_key, den_key in (
+        ("simple", "可答准确率", "answer_accuracy", "answer_correct", "n_answerable"),
+        ("multi_hop", "过度拒答率", "over_refusal_rate", "over_refusal_count", "n_answerable"),
+        (
+            "table_timing",
+            "引用有效率",
+            "citation_valid_rate",
+            "citation_valid_citations",
+            "citation_proposed",
+        ),
+    ):
+        assert metric in text
+        before, after = h5[qtype][rate_key], h6[qtype][rate_key]
+        assert f"{before * 100:.1f}%" in text and f"{after * 100:.1f}%" in text
+        assert f"{h5[qtype][num_key]}/{h5[qtype][den_key]}" in text
+        assert expected_delta(before, after) in text
+    refusal_before = h5["unanswerable"]["refusal_accuracy"]
+    refusal_after = h6["unanswerable"]["refusal_accuracy"]
+    assert "不可答拒答率" in text
+    assert f"{refusal_before * 100:.1f}%" in text and f"{refusal_after * 100:.1f}%" in text
+    assert expected_delta(refusal_before, refusal_after) in text
+
+    # `c` toggles back to the default type view on the eval tab
+    console.handle_key(key("c", "c"))
+    assert console.eval_mode == "types"
+    assert "当前默认分题型（H6 max_tokens 4096）" in view_json(console.view()["main"])
+
+
+def test_eval_compare_hidden_when_only_one_summary_and_delta_helper():
+    current = tern_app.load_overview().current
+    assert current is not None
+    console = tern_app.Console(tern_app.EvalOverview(history=[current]), tern_app.load_examples())
+    console.switch_tab("eval")
+    text = view_json(console.view()["main"])
+    assert "eval.seg" not in text and "分题型对照" not in text
+    assert "当前默认分题型（H6 max_tokens 4096）" in text
+    console.handle_key(key("c", "c"))
+    assert console.eval_mode == "types"
+    console.switch_eval_mode("compare")  # no previous summary to compare against
+    assert "分题型对照" not in view_json(console.view()["main"])
+    assert tern_app.delta_pp(0.5, 0.55) == "+5.0"
+    assert tern_app.delta_pp(0.55, 0.5) == "-5.0"
+    assert tern_app.delta_pp(0.5, 0.5) == "0.0"
+    assert tern_app.delta_pp(None, 0.5) == "—"
+    assert tern_app.delta_pp(True, 0.5) == "—"
+    assert tern_app.short_label("H6 max_tokens 4096") == "H6"
+    assert tern_app.short_label("原始基线") == "原始基线"

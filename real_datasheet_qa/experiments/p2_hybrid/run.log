@@ -1,0 +1,21 @@
+[p2] questions=120 selected=120 full=True chunks=5940 model=opencode-go/qwen3-embedding-8b
+[dense] cache hit: 5940 chunks, dim=4096
+[p2] dense ready: cache_hit=True count=5940 dim=4096
+[p2] wrote <REPO>/real_datasheet_qa\experiments\p2_hybrid\pre_run.json
+[p2] 1/120 q001 L0=0.75ms L1=0.49ms L2=3.52ms L3=3.50ms embed=3034.8ms
+[p2] 10/120 q010 L0=3.42ms L1=3.13ms L2=5.85ms L3=5.83ms embed=1464.1ms
+[p2] 20/120 q020 L0=0.49ms L1=0.24ms L2=2.90ms L3=2.27ms embed=1231.9ms
+[p2] 30/120 q030 L0=1.56ms L1=1.06ms L2=3.57ms L3=3.49ms embed=1124.2ms
+[p2] 40/120 q040 L0=5.71ms L1=5.19ms L2=6.70ms L3=6.49ms embed=1251.4ms
+[p2] 50/120 q050 L0=3.71ms L1=2.80ms L2=5.84ms L3=5.17ms embed=1763.0ms
+[p2] 60/120 q060 L0=2.55ms L1=1.83ms L2=4.87ms L3=4.78ms embed=1134.3ms
+[p2] 70/120 q070 L0=3.02ms L1=2.58ms L2=4.90ms L3=5.52ms embed=1131.5ms
+[p2] 80/120 q080 L0=1.43ms L1=1.07ms L2=4.04ms L3=3.92ms embed=1952.3ms
+[p2] 90/120 q090 L0=1.74ms L1=1.42ms L2=3.88ms L3=3.67ms embed=2735.4ms
+[p2] 100/120 q100 L0=1.98ms L1=1.60ms L2=5.14ms L3=4.75ms embed=1848.4ms
+[p2] 110/120 q110 L0=1.18ms L1=0.91ms L2=4.34ms L3=3.57ms embed=2246.7ms
+[p2] 120/120 q120 L0=0.25ms L1=0.15ms L2=2.28ms L3=2.14ms embed=2202.3ms
+[p2] wrote <REPO>/real_datasheet_qa\experiments\p2_hybrid\ablation_results.json
+[p2] wrote <REPO>/real_datasheet_qa\experiments\p2_hybrid\report.md
+[p2] GATE passed=False G1=65/90 G2=6/20
+EXIT:0
