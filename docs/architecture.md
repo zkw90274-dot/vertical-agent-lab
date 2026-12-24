@@ -1,13 +1,13 @@
 # 架构说明（按当前实现重写）
 
-> 更新日期：2026-12-22。本文按仓库实际代码重写，取代此前的空白模板。
+> 更新日期：2026-12-24（P0 信任闭环、P1/P2 round-2 落地同步）。本文按仓库实际代码重写，取代此前的空白模板。
 > 相关文档：仓库总览与目录见 `README.md`；Week 10 集成/缓存/路由消融见 `week10/integration.md`；最终结果、局限与取舍见 `week12/final_report.md`；逐轮实测复核见 `docs/VERIFICATION.md`；Agent 常见坑与优化手法调研（含"明确不做"清单）见 `docs/agent-pitfalls-research.md`。
 
 ## 1. 一句话架构
 
 仓库有两条主线，共用薄封装的 LLM 客户端、评测纪律与安全护栏：
 
-- **N1 真实数据手册问答**（`real_datasheet_qa/`）：固定流水线 `问题 → BM25 + 型号实体路由检索 → LLM(JSON) → 引用子串硬校验 → 可答/拒答`，带 120 题冻结评测与预注册实验 H1–H6。
+- **N1 真实数据手册问答**（`real_datasheet_qa/`）：固定流水线 `问题 → BM25 + 型号实体路由检索（多文档走 round-2 基线锚定） → LLM(JSON) → 引用子串硬校验 → 可答/拒答`，带 120 题冻结评测与预注册实验 H1–H6；P0/P1/P2 离线模块（claim 校验、薄 AgentRunner、混合检索）见组件清单，默认问答路径只接入多跳 round-2。
 - **串口/日志诊断 Agent**（Week 5–12 参考实现）：状态机 `observe → hypothesize → verify → conclude`，工具经 Week 9 护栏与 MCP 暴露，Week 10 做成本/延迟消融，Week 11 封装成 FastAPI 服务，Week 12 做最坏情况演练。
 
 ```text
@@ -25,8 +25,8 @@
 | `shared/trace.py` | 通用 JSONL 轨迹记录 | 事件 dict → 文件 | 调用方负责错误分类 |
 | `week01/`–`week04/` | 参考实现：CLI 聊天/错误映射、结构化输出与校验重试、ReAct 工具循环（`max_steps=6`）、pass^k 评测 | — | 429/5xx/超时映射为友好错误；校验失败带反馈重试一次 |
 | `week05/`–`week06/` | 参考 RAG：混合索引演示（哈希嵌入 + BM25 + 轻量 rerank）、带引用问答与拒答 | PDF/文本 → chunks/索引；问题 → 答案+引用 | 引用不匹配则拒答；`preflight.py` 离线检查 |
-| `real_datasheet_qa/`（N1） | 真实数据手册问答：`ingest.py`（PyMuPDF、500–800 字符分块、BM25）、`retriever.py`（H3 型号实体路由）、`common.py`（H2 Unicode 兼容引用定位）、`ask.py`（H5 提示词、H6 `max_tokens=4096`、引用校验、拒答）、`eval.py`、`stats_intervals.py` | PDF 目录 → `manifest.json` + 本地索引（不入库）；问题 → `answer_question` 结果 | 无命中/引用被拒/解析失败 → 安全拒答并计入指标；`LLMError` 记为 model_error；题库与评分冻结 |
-| `real_datasheet_qa/tern_app.py` | 可选 Tern 本地交互控制台（问答页 + 评测概览页） | 用户问题 → `ask.answer_question`（工作线程） | 索引/模型不可用、调用失败显示错误卡与重试；加载态显示已等待秒数；非 Tern 自动回退纯文本 |
+| `real_datasheet_qa/`（N1） | 真实数据手册问答：`ingest.py`（PyMuPDF、500–800 字符分块、BM25）、`retriever.py`（H3 型号实体路由；多文档分支委派 `retrieval_v3.py` round-2 基线锚定+聚焦页补位）、`common.py`（H2 Unicode 兼容引用定位）、`ask.py`（H5 提示词、H6 `max_tokens=4096`、引用校验、拒答）、`eval.py`、`stats_intervals.py`；离线研究模块 `support_check.py`（claim 校验 checker v2）、`agent_runtime.py`（薄 AgentRunner，未接入）、`retrieval_hybrid.py` / `retrieval_hybrid_v2.py`（混合检索 round-1/round-2，未接入） | PDF 目录 → `manifest.json` + 本地索引（不入库）；问题 → `answer_question` 结果 | 无命中/引用被拒/解析失败 → 安全拒答并计入指标；`LLMError` 记为 model_error；题库与评分冻结 |
+| `real_datasheet_qa/tern_app.py` | 可选 Tern 本地交互控制台（阅读台：问答页五类状态 + 引用原文抽屉 + 最近问答/导出；评测页；配置页写回 `.env`） | 用户问题 → `ask.answer_question`（工作线程） | 索引/模型不可用、调用失败显示错误卡与重试；加载态显示已等待秒数并可取消；非 Tern 自动回退纯文本 |
 | `week07/` | 诊断 Agent：`diagnose.py` 状态机（observe→hypothesize→verify→conclude）、受控工具、`confirm_fn` 人工确认；`semantic_judge.py` 仅对机械判分漏判做盲评兜底；`judge_bias_probe.py` 位置/冗长偏差探针 | 日志 + 案例 → 结论/证据/是否 sufficient | 步数上限；证据不足拒答；写操作默认只读 + 确认 |
 | `week09/guardrails.py` + `week09/mcp_server/` | 工具边界：白名单、参数校验、路径校验、注入模式扫描、限流、审计（按键名与文本模式脱敏）、只读默认、写确认令牌、`idempotency_key` 回放、只读工具输出标 `untrusted` 并对可疑指令打 `untrusted_warning`；MCP 服务暴露 3 个工具（MCP 2026-07-28 无状态） | 工具名 + 参数 → 结果或结构化错误码 | 违规 → `TOOL_NOT_ALLOWED`/`INVALID_ARGS`/`PROMPT_INJECTION_DETECTED`/`RATE_LIMITED`/`WRITE_DISABLED`/`CONFIRMATION_REQUIRED`/`IDEMPOTENCY_CONFLICT`；`tools_snapshot.json` 用哈希钉住工具描述 |
 | `week10/` | 集成 + 成本/延迟消融（缓存 / 启发式路由 / 上下文裁剪 / 预算与重试上限），通过 MCP 调 `search_datasheet`；bootstrap 95% CI | 问题 → 答案、成本、延迟、工具错误 | 工具失败返回 `tool_error`；预算超限返回 `BUDGET_EXCEEDED` |
@@ -40,7 +40,7 @@
 | 决策 | 选项 | 选择 | 理由 | 代价 |
 |---|---|---|---|---|
 | 单 Agent / 多 Agent | 单线程流水线/状态机 vs 多 Agent | **单 Agent / 工作流** | 任务边界清晰、上下文共享、可测可控；多 Agent 成本约 15× 且有 14 类已知失败模式（见调研 A2） | 不做开放式自治 |
-| N1 检索方案 | 向量库 / GraphRAG / BM25+规则 | **BM25 + 型号实体路由 + 引用校验** | 30 份手册/5940 chunks 规模下可解释、零基础设施、可预注册单变量实验 | 语义泛化弱；multi_hop 仍低 |
+| N1 检索方案 | 向量库 / GraphRAG / BM25+规则 | **BM25 + 型号实体路由（多文档 round-2 基线锚定）+ 引用校验** | 30 份手册/5940 chunks 规模下可解释、零基础设施、可预注册单变量实验；多跳 round-2 只替换未受保护的尾部槽位 | 语义泛化弱；混合检索 round-2 有 +1/90 增益但未接入（在线 embedding ~1.8 s/次）；缺独立留出集 |
 | 评测与改进 | 凭感觉迭代 vs 预注册 | **固定题库/评分 + 预注册门禁 + 冻结** | 防止对同一 120 题过拟合；H1/H4 门禁失败即停是纪律样本 | 新想法需要先写预注册；缺独立留出集（已有 v0.2 协议） |
 | LLM 重试默认值 | 全局默认重试 vs 显式启用 | **评测默认 0；Tern 默认 2；服务默认 2（`WEEK11_LLM_MAX_RETRIES`）** | 保持历史评测可复现；交互/服务对瞬时 429/5xx/超时更稳 | 评测断网仍按失败计（如实） |
 | MCP 协议 | 旧 initialize 握手 vs 2026-07-28 无状态 | **2026-07-28 无状态 + 兼容旧握手** | `server/discover`、`_meta`、`resultType`；最小客户端可测 | 未实现 MRTR `inputRequired`、资源订阅、采样 |
@@ -54,7 +54,7 @@
 
 ```text
 本地 PDF 目录(只读) → ingest.py → index/real_datasheet/{pages,chunks,bm25}.json*（不入库）
-问题 → retriever.retrieve(k=5)（H3 型号实体路由；未命中回退全局 BM25）
+问题 → retriever.retrieve(k=5)（H3 型号实体路由；多文档委派 retrieval_v3 round-2；未命中回退全局 BM25）
      → ask.build_messages（H5 格式约束）
      → LLM（JSON，temperature=0，max_tokens=4096）
      → verify_citations（locate_quote：H2 Unicode 兼容归一 + 原文精确切片；不通过则丢弃）
@@ -120,4 +120,6 @@ python real_datasheet_qa/tern_app.py --eval
 ## 9. 后续演进（已立项/候选）
 
 - P1 补强（2026-12-22 已完成）：`shared/llm.py` 重试/退避/抖动/截止时间；Week 9 间接注入标记、幂等键、审计文本脱敏、工具描述快照；Week 11 可选鉴权/限流/体上限/超时/trace 脱敏与保留；N1 统计区间与配对检验、v0.2 留出集协议、裁判偏差探针。
-- 需要新预注册的实验（检索增强、模型级联、长上下文/压缩、N1 v0.2）：见 `docs/agent-pitfalls-research.md` §4 的 P2 表。
+- P0 信任闭环与 P1/P2 round-2（2026-12-24，见 `docs/VERIFICATION.md` §21–§24）：Tern 阅读台五类状态/引用原文抽屉/最近问答/配置页；多跳检索 round-2 通过门禁并接入默认多文档分支；混合检索 round-2 通过门禁但**未接入**（在线 embedding ~1.8 s/次）；claim checker v2 使自动拒答策略满足历史绝对阈值，但相对新基线有退化，**仅保留审计模式**。
+- 仍待做：独立留出集 v0.2 与人工金标（只完成协议与阶段 A 的 8 题 AI 辅助复核）；混合检索接入前的延迟预算/查询向量缓存；自动拒答的人工 claim 金标校准；Tern 桌面人工走查与 P0 小缺口（最近问答单条删除、PDF 页级跳转）。
+- 需要新预注册的实验（模型级联、长上下文/压缩、N1 v0.2、延迟优化）：见 `docs/agent-pitfalls-research.md` §4 的 P2 表与 `docs/literature/n1-holdout-v0.2-protocol.md`。

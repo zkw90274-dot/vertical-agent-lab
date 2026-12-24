@@ -4,7 +4,7 @@
 > 范围：LLM / 垂类 Agent 从立项、上下文、提示与工具、RAG、评测、可靠性、成本延迟、安全护栏到部署运维的常见坑与常用优化手法。
 > 方法：一手论文（arXiv API 按 ID 核实标题/日期/摘要）、官方文档与规范（HTTP 200 + 正文核实）、一手工程博客（正文核实）、GitHub（API 核实 star/license/最近推送）。厂商文档中的收益数字一律标注【厂商报告】。
 > 配对：`docs/REPORT.md`（v4）、`docs/literature/n1-retrieval-notes.md`、`docs/literature/n1-gap-research.md`、`docs/VERIFICATION.md`、`docs/LOG.md`。
-> 说明：本文主体为调研、覆盖盘点与补强建议；文中标注 R13 的 P0/P1 落地与覆盖矩阵更新见 `docs/VERIFICATION.md` §16。未核实内容见 §7。
+> 说明：本文主体为调研、覆盖盘点与补强建议；文中标注 R13 的 P0/P1 落地与覆盖矩阵更新见 `docs/VERIFICATION.md` §16，2026-12-24 的 P1/P2 round-2 结果见 §24。未核实内容见 §7。
 
 ## 0. 结论摘要
 
@@ -180,7 +180,8 @@
 
 ## 4. 建议补强路线（R12 候选，按投入产出排序）
 
-> 进展（2026-12-22）：以下 P0 三项与 P1 五项已在 R13 全部落地（代码 + 离线测试 + 文档，见 `docs/VERIFICATION.md` §16）；P2 仍未启动。
+> 进展（2026-12-22）：以下 P0 三项与 P1 五项已在 R13 全部落地（代码 + 离线测试 + 文档，见 `docs/VERIFICATION.md` §16）。
+> 进展（2026-12-24）：P0 信任闭环（Tern 五类状态/引用原文抽屉/最近问答/配置页）已落地；P2 部分启动，状态见下方 P2 状态与 `docs/VERIFICATION.md` §21–§24。
 
 ### P0 · 文档收口（小时级，零风险）
 
@@ -205,6 +206,11 @@
 | P2-3 长上下文/多轮/压缩演示（lost-in-the-middle、进度文件） | B1、B2、B4 | 用小规模合成任务 + 真实网关；预注册位置/长度/压缩条件；评估指标提前冻结 |
 | P2-4 N1 v0.2 留出集 | C3、F5、F6 | 人工抽检现有 120 题 + 独立新题 30–60 条（复核后冻结）；与 v0.1 分开报告 |
 | P2-5 Prompt caching / Batch 实测 | G3、G4、B6 | 先探测网关是否透传 cache 命中/折扣字段；若无，如实写"本地网关不支持，未测" |
+
+> P2 状态（2026-12-24）：
+> - P2-1 已做两轮预注册——多跳检索 round-2 通过门禁并接入默认多文档分支（`retrieval_v3.py`）；混合检索 round-1 未过、round-2 通过五门禁但未接入（`retrieval_hybrid_v2.py`，在线查询 embedding 约 1.8 s/次）；claim 支持 checker v2 使自动拒答策略满足历史绝对阈值，但相对新基线退化，仅保留 `audit_only`，不启用自动拒答。
+> - P2-4 仅有协议草案（`docs/literature/n1-holdout-v0.2-protocol.md`）与阶段 A 的 8 题 AI 辅助复核；人工复核 120 题与独立新题均未做。
+> - P2-2、P2-3、P2-5 未启动。
 
 ### 执行方式建议
 
