@@ -29,7 +29,7 @@ import math
 import statistics
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -38,13 +38,12 @@ ROOT = HERE.parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa.common import load_jsonl, write_json  # noqa: E402
-from real_datasheet_qa.stats_intervals import wilson_interval  # noqa: E402
-from real_datasheet_qa.support_check import (  # noqa: E402
+from real_datasheet_qa.common import load_jsonl, write_json
+from real_datasheet_qa.stats_intervals import wilson_interval
+from real_datasheet_qa.support_check import (
     CHECKER_VERSION,
     evaluate_answer,
     evaluate_answer_with_judge,
-    split_claims,
 )
 
 DEFAULT_RESULTS = (
@@ -213,7 +212,7 @@ def load_ai_labels(path: Path) -> dict[str, dict[str, Any]]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     items = raw.get("labels") if isinstance(raw, dict) else raw
     if not isinstance(items, list):
-        raise ValueError("gold labels file must be a list or {'labels': [...]}")
+        raise TypeError("gold labels file must be a list or {'labels': [...]}")
     labels: dict[str, dict[str, Any]] = {}
     for item in items:
         cid = item.get("claim_id")

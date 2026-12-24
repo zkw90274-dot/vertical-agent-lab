@@ -39,7 +39,7 @@ class FakeClient:
             output_price_per_1m=0.6,
         )
 
-    def chat(self, messages, **kwargs):  # noqa: ANN001 - test double
+    def chat(self, messages, **kwargs):
         self.calls.append((messages, kwargs))
         if self.error is not None:
             raise self.error

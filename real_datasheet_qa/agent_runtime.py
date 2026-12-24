@@ -40,6 +40,7 @@ external retrieval, no real-LLM end-to-end run in the offline test suite.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
 import json
@@ -51,19 +52,20 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa import ask  # noqa: E402
-from real_datasheet_qa.common import match_text, squash  # noqa: E402
-from real_datasheet_qa.retriever import DatasheetRetriever  # noqa: E402
-from shared.llm import LLMError, LLMResult  # noqa: E402
-from week09.guardrails import (  # noqa: E402
+from real_datasheet_qa import ask
+from real_datasheet_qa.common import match_text, squash
+from real_datasheet_qa.retriever import DatasheetRetriever
+from shared.llm import LLMError, LLMResult
+from week09.guardrails import (
     SECRET_TEXT_RE,
     scan_prompt_injection,
     wrap_untrusted,
@@ -343,7 +345,8 @@ class CircuitBreaker:
         callback = self._on_state_change
         if callback is None:
             return
-        try:
+        # Observability must never break calls.
+        with contextlib.suppress(Exception):
             callback(
                 {
                     "circuit": self.name,
@@ -353,8 +356,6 @@ class CircuitBreaker:
                     "failures": failures,
                 }
             )
-        except Exception:  # noqa: BLE001 - observability must not break calls
-            pass
 
     def before_call(self) -> None:
         """Admit one call or raise ``CircuitOpenError``."""
@@ -473,11 +474,16 @@ class Bulkhead:
             self._in_flight -= 1
         self._semaphore.release()
 
-    def __enter__(self) -> "Bulkhead":
+    def __enter__(self) -> Self:
         self.acquire()
         return self
 
-    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         self.release()
 
 
@@ -620,9 +626,8 @@ def validate_arguments(
             raise ToolValidationError(
                 "INVALID_PARAMS", f"{path}: expected array"
             )
-    elif expected == "null":
-        if value is not None:
-            raise ToolValidationError("INVALID_PARAMS", f"{path}: expected null")
+    elif expected == "null" and value is not None:
+        raise ToolValidationError("INVALID_PARAMS", f"{path}: expected null")
 
     if "enum" in schema and value not in schema["enum"]:
         allowed = ", ".join(str(item) for item in schema["enum"])
@@ -1667,15 +1672,23 @@ COMPARE_DESCRIPTION = (
 )
 
 _COMPARE_LIMITATIONS = [
-    "Literal parameter-label match (case-insensitive, same line, "
-    "whitespace-tolerant); no synonym expansion or table-structure inference.",
-    "Parses only the first numeric value after the label on the same line; "
-    "non-numeric parameters and values on another line are MISSING.",
-    "Evidence is attributed to a model only when the model identifier appears "
-    "in the quote or the document filename; snippets mentioning multiple "
-    "unrelated requested models are ignored as ambiguous.",
-    "Only evidence already retrieved in the current run is used; call "
-    "search_datasheet first.",
+    (
+        "Literal parameter-label match (case-insensitive, same line, "
+        "whitespace-tolerant); no synonym expansion or table-structure inference."
+    ),
+    (
+        "Parses only the first numeric value after the label on the same line; "
+        "non-numeric parameters and values on another line are MISSING."
+    ),
+    (
+        "Evidence is attributed to a model only when the model identifier appears "
+        "in the quote or the document filename; snippets mentioning multiple "
+        "unrelated requested models are ignored as ambiguous."
+    ),
+    (
+        "Only evidence already retrieved in the current run is used; call "
+        "search_datasheet first."
+    ),
 ]
 
 _VALUE_RE = re.compile(
@@ -2073,7 +2086,7 @@ class AgentRunner:
     # ------------------------------------------------------------------ #
     def _emit(self, event: str, **fields: Any) -> None:
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(UTC).isoformat(),
             "event": event,
             **redact_trace_value(fields),
         }
@@ -2087,10 +2100,9 @@ class AgentRunner:
             except OSError:
                 pass  # tracing must never break the run
         if self._trace_callback is not None:
-            try:
+            # Observability must never break the run.
+            with contextlib.suppress(Exception):
                 self._trace_callback(dict(record))
-            except Exception:  # noqa: BLE001 - observability is best effort
-                pass
 
     def _tools_for_model(self) -> list[dict[str, Any]]:
         if self._tools_payload is None:
@@ -2121,7 +2133,7 @@ class AgentRunner:
                             temperature=0.0,
                             max_tokens=self.max_completion_tokens,
                         )
-                    except Exception as exc:  # noqa: BLE001 - upstream boundary
+                    except Exception as exc:
                         if self.breaker is not None and breaker_acquired:
                             if is_upstream_failure(exc):
                                 self.breaker.record_failure()
@@ -2135,7 +2147,7 @@ class AgentRunner:
                         return result
             except (CircuitOpenError, BulkheadFullError):
                 raise
-            except Exception as exc:  # noqa: BLE001 - classify + optional retry
+            except Exception as exc:
                 last_error = exc
                 retryable = is_upstream_failure(exc)
                 self._emit(
@@ -2210,9 +2222,8 @@ class AgentRunner:
             return False
         if not isinstance(item.get("quote"), str) or not item["quote"]:
             return False
-        if "model" in item and "parameter" in item:
-            return False  # compare_parts citations are derived views
-        return True
+        # compare_parts citations are derived views.
+        return "model" not in item or "parameter" not in item
 
     # ------------------------------------------------------------------ #
     # Budget checks
@@ -2695,6 +2706,12 @@ class AgentRunner:
 
 
 __all__ = [
+    "DEFAULT_PAGE_CONTEXT_MAX_CHARS",
+    "DEFAULT_SEARCH_TOP_K",
+    "DEFAULT_SYSTEM_PROMPT",
+    "EVIDENCE_KEYS",
+    "MAX_SNIPPET_CHARS",
+    "PAGE_CONTEXT_HARD_CAP",
     "AgentResult",
     "AgentRunner",
     "BudgetLimits",
@@ -2702,12 +2719,6 @@ __all__ = [
     "BulkheadFullError",
     "CircuitBreaker",
     "CircuitOpenError",
-    "DEFAULT_PAGE_CONTEXT_MAX_CHARS",
-    "DEFAULT_SEARCH_TOP_K",
-    "DEFAULT_SYSTEM_PROMPT",
-    "EVIDENCE_KEYS",
-    "MAX_SNIPPET_CHARS",
-    "PAGE_CONTEXT_HARD_CAP",
     "ReadOnlyViolation",
     "ToolContext",
     "ToolRegistry",

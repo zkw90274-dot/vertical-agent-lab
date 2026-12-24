@@ -45,8 +45,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa.common import _MATCH_TRANSLATE, match_text  # noqa: E402
-from week09.guardrails import wrap_untrusted  # noqa: E402
+from real_datasheet_qa.common import _MATCH_TRANSLATE, match_text
+from week09.guardrails import wrap_untrusted
 
 _SPACE_WS_RE = re.compile(r"\s+")
 
@@ -129,7 +129,7 @@ _UNIT_TOKENS = frozenset(
         "ohm", "kohm", "uf", "nf", "pf", "uh", "nh", "mh", "ms", "us", "ns",
         "ps", "db", "dbm", "dbv", "bit", "bits", "byte", "kb", "mb", "gb",
         "kbps", "mbps", "gbps", "bps", "ppm", "mm", "cm", "km", "kg", "mg",
-        "°c", "°f", "us", "s", "v", "a", "w", "f", "h", "g", "m",
+        "°c", "°f", "s", "v", "a", "w", "f", "h", "g", "m",
     }
 )
 _IDENT_STOP = frozenset(
@@ -209,13 +209,11 @@ def _is_identifier(token: str) -> bool:
         )
     if tok.isalpha() and tok.isupper() and 2 <= len(tok) <= 5:
         return True
-    if (
+    return (
         2 <= len(tok) <= 12
         and not tok.isupper()
         and sum(ch.isupper() for ch in tok) >= 2
-    ):
-        return True
-    return False
+    )
 
 
 def extract_anchors(text: str) -> list[dict[str, Any]]:
@@ -675,10 +673,10 @@ def build_judge_messages(
 def parse_judge_payload(content: str, n_evidence: int) -> dict[str, Any]:
     """Strictly parse one judge JSON object (no code fences tolerated)."""
     if not isinstance(content, str):
-        raise ValueError("judge content is not a string")
+        raise TypeError("judge content is not a string")
     data = json.loads(content.strip())
     if not isinstance(data, dict):
-        raise ValueError("judge payload is not a JSON object")
+        raise TypeError("judge payload is not a JSON object")
     if set(data.keys()) != {"verdict", "evidence_index", "reason"}:
         raise ValueError("judge payload keys must be verdict/evidence_index/reason")
     verdict = data["verdict"]
@@ -743,7 +741,7 @@ def judge_claim(
     try:
         parsed = parse_judge_payload(result.content, len(evidence_items))
         error = None
-    except (ValueError, json.JSONDecodeError) as exc:
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
         parsed = {"verdict": None, "evidence_index": None, "reason": "judge_parse_error"}
         error = str(exc)[:300]
     out: dict[str, Any] = {

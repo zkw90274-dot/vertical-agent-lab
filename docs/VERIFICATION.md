@@ -428,5 +428,5 @@ Manifest: week05/index/manifest.json
 | Tern P1/P2 | `ask.answer_question(..., on_phase=None)` 可选回调；加载卡四阶段徽标（检索 / 生成 / 校验 / 完成，不伪造进度条）+ 10 s 慢等待提示；评测页分段控件「H6 分题型 / 对照 H5 → H6」（`c` 切换），数据读 `eval_summary.json`；`tests/test_tern_app.py` 52→57、`tests/test_real_datasheet_qa.py` 24→27；新增截图 4 张：`ask-loading-p1`、`eval-compare-p2`（各含 `-dark`） |
 | 测试 | `.venv`（Python 3.11，含 fastapi / tern-sdk）**583 passed**；系统 Python 3.14（未装 fastapi / tern-sdk）**523 passed, 60 skipped**（skip 为 `test_week11_service` 3 条 + `test_tern_app` 57 条）；`pytest --collect-only` 583 |
 | 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过；根 `README.md`、`real_datasheet_qa/README.md`、`week12/交付检查清单.md` 计数更新为 583 / 523 / 60 / 57 |
-| 源码卫生 | 新增/改动 Python 文件 `ruff check` 71 条提示（多为 RUF100 / PYI036 / S110 等风格项），非 CI 门禁、本轮未清理；新增文件与 diff 未检出本机用户名路径或真实密钥（测试仅含假 token 字面量） |
+| 源码卫生 | 新增 Python 文件 `ruff check` **清零**（F401/F841/F541/RUF046/RUF100/PYI034/PYI036/S110/SIM102/SIM103/TRY004/TRY203 等，均为风格/类型注解/未用导入变量，行为不变）；修改的既有文件保留基线 26 条（`ask.py` / `tern_app.py` / `tests/test_real_datasheet_qa.py` / `tests/test_tern_app.py` 旧代码未动）；新增文件与 diff 未检出本机用户名路径或真实密钥（测试仅含假 token 字面量）；P2 实验产物中的本机仓库绝对路径已替换为 `<REPO>` |
 | 边界 | 未接入默认路径；未做人工金标；未做真实模型端到端的 AgentRunner / 多跳运行；未做 Tern 桌面窗口人工走查（仅 headless 截图 + 离线测试）；P1 多跳检索门禁未过、未集成；工作区改动未提交 |

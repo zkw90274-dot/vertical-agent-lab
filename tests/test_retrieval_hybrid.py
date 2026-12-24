@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa import common  # noqa: E402
-from real_datasheet_qa.retrieval_hybrid import (  # noqa: E402
+from real_datasheet_qa import common
+from real_datasheet_qa.retrieval_hybrid import (
     DenseIndex,
     EmbeddingClient,
     EmbeddingError,
@@ -26,8 +26,8 @@ from real_datasheet_qa.retrieval_hybrid import (  # noqa: E402
     gold_quote_metrics,
     rrf_fuse,
 )
-from real_datasheet_qa.retriever import BM25Index  # noqa: E402
-from shared.config import Settings  # noqa: E402
+from real_datasheet_qa.retriever import BM25Index
+from shared.config import Settings
 
 
 def _chunk(doc: str, page: int, index: int, text: str) -> dict:

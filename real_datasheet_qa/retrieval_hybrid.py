@@ -21,15 +21,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import os
 import re
 import sys
 import time
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable, Protocol
+from typing import Any, Protocol, Self
 
 import httpx
 import numpy as np
@@ -38,17 +38,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa.common import (  # noqa: E402
+from real_datasheet_qa.common import (
     DEFAULT_INDEX_DIR,
     DEFAULT_MANIFEST,
     load_jsonl,
     match_text,
 )
-from real_datasheet_qa.retriever import (  # noqa: E402
+from real_datasheet_qa.retriever import (
     DatasheetRetriever,
     match_query_docs,
 )
-from shared.config import Settings, load_settings  # noqa: E402
+from shared.config import Settings, load_settings
 
 EMBEDDING_MODEL = "opencode-go/qwen3-embedding-8b"
 EMBEDDING_DIM = 4096
@@ -149,10 +149,10 @@ class EmbeddingClient:
     def close(self) -> None:
         self._client.close()
 
-    def __enter__(self) -> "EmbeddingClient":
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *exc: Any) -> None:
+    def __exit__(self, *exc: object) -> None:
         self.close()
 
     def _post_once(self, texts: list[str]) -> tuple[list[list[float]], Any]:
@@ -313,7 +313,7 @@ class DenseIndex:
         chunk_ids: list[str],
         model: str,
         chunks_sha256: str,
-    ) -> "DenseIndex | None":
+    ) -> DenseIndex | None:
         meta_path = path["meta"]
         vec_path = path["vectors"]
         if not meta_path.is_file() or not vec_path.is_file():
@@ -384,7 +384,7 @@ class DenseIndex:
         batch_size: int = EMBEDDING_BATCH_SIZE,
         expected_dim: int | None = None,
         log: Callable[[str], None] | None = None,
-    ) -> "DenseIndex":
+    ) -> DenseIndex:
         index_dir = Path(index_dir)
         chunks_path = index_dir / "chunks.jsonl"
         if not chunks_path.is_file():
@@ -425,56 +425,53 @@ class DenseIndex:
         list_cost = 0.0
         remote_ms = 0.0
 
-        try:
-            for start, end in ranges:
-                rows = end - start
-                partial_path = partial_dir / f"{slug}.{short}.b{start:05d}-{end:05d}.npy"
-                arr = cls._load_partial(partial_path, rows, dim)
-                if arr is not None:
-                    batches_partial += 1
-                    if dim is None:
-                        dim = int(arr.shape[1])
-                    batch_arrays.append(arr)
-                    continue
-                texts = [str(chunks[i].get("text", "")) for i in range(start, end)]
-                response = embed_client.embed(texts)
-                if len(response.vectors) != rows:
-                    raise EmbeddingError(
-                        f"embedding count mismatch for batch {start}-{end}: "
-                        f"{len(response.vectors)} != {rows}",
-                        retryable=False,
-                    )
-                normalized = _normalize_rows(response.vectors)
+        # Completed partial batches remain on disk for resume.
+        for start, end in ranges:
+            rows = end - start
+            partial_path = partial_dir / f"{slug}.{short}.b{start:05d}-{end:05d}.npy"
+            arr = cls._load_partial(partial_path, rows, dim)
+            if arr is not None:
+                batches_partial += 1
                 if dim is None:
-                    dim = int(normalized.shape[1])
-                if normalized.shape[1] != dim:
-                    raise EmbeddingError(
-                        f"embedding dim mismatch: {normalized.shape[1]} != {dim}",
-                        retryable=False,
-                    )
-                if expected_dim is not None and dim != expected_dim:
-                    raise EmbeddingError(
-                        f"embedding dim {dim} != expected {expected_dim}",
-                        retryable=False,
-                    )
-                arr = normalized.astype(np.float16)
-                _save_npy_atomic(partial_path, arr)
+                    dim = int(arr.shape[1])
                 batch_arrays.append(arr)
-                batches_embedded += 1
-                remote_calls += 1
-                prompt_tokens += response.prompt_tokens
-                total_tokens += response.total_tokens
-                cost += response.cost
-                list_cost += response.list_cost
-                remote_ms += response.latency_ms
-                if log:
-                    log(
-                        f"[dense] embedded batch {batches_embedded + batches_partial}"
-                        f"/{len(ranges)} ({end}/{n} chunks)"
-                    )
-        except Exception:
-            # Completed partial batches remain on disk for resume.
-            raise
+                continue
+            texts = [str(chunks[i].get("text", "")) for i in range(start, end)]
+            response = embed_client.embed(texts)
+            if len(response.vectors) != rows:
+                raise EmbeddingError(
+                    f"embedding count mismatch for batch {start}-{end}: "
+                    f"{len(response.vectors)} != {rows}",
+                    retryable=False,
+                )
+            normalized = _normalize_rows(response.vectors)
+            if dim is None:
+                dim = int(normalized.shape[1])
+            if normalized.shape[1] != dim:
+                raise EmbeddingError(
+                    f"embedding dim mismatch: {normalized.shape[1]} != {dim}",
+                    retryable=False,
+                )
+            if expected_dim is not None and dim != expected_dim:
+                raise EmbeddingError(
+                    f"embedding dim {dim} != expected {expected_dim}",
+                    retryable=False,
+                )
+            arr = normalized.astype(np.float16)
+            _save_npy_atomic(partial_path, arr)
+            batch_arrays.append(arr)
+            batches_embedded += 1
+            remote_calls += 1
+            prompt_tokens += response.prompt_tokens
+            total_tokens += response.total_tokens
+            cost += response.cost
+            list_cost += response.list_cost
+            remote_ms += response.latency_ms
+            if log:
+                log(
+                    f"[dense] embedded batch {batches_embedded + batches_partial}"
+                    f"/{len(ranges)} ({end}/{n} chunks)"
+                )
 
         if dim is None:
             raise EmbeddingError("no chunks to embed", retryable=False)

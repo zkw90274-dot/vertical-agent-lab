@@ -18,8 +18,7 @@ import hashlib
 import json
 import sys
 import time
-from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa import retrieval_v2  # noqa: E402
-from real_datasheet_qa.common import (  # noqa: E402
+from real_datasheet_qa import retrieval_v2
+from real_datasheet_qa.common import (
     DEFAULT_INDEX_DIR,
     DEFAULT_MANIFEST,
     DEFAULT_QUESTIONS,
@@ -36,8 +35,8 @@ from real_datasheet_qa.common import (  # noqa: E402
     match_text,
     write_json,
 )
-from real_datasheet_qa.eval import retrieval_metrics  # noqa: E402
-from real_datasheet_qa.retriever import (  # noqa: E402
+from real_datasheet_qa.eval import retrieval_metrics
+from real_datasheet_qa.retriever import (
     DatasheetRetriever,
     match_query_docs,
 )
@@ -111,7 +110,6 @@ def _failure_reason(item: dict[str, Any], hits: list[dict[str, Any]], gold: list
     gold_pages = {(g["doc"], int(g["page"])) for g in item["gold_pages"]}
     top_pairs = [(h["doc"], h["page"]) for h in hits[:K]]
     top_set = set(top_pairs)
-    gold_chunks = {c for g in gold for c in g["gold_chunks"]}
     hit_chunks = {h["chunk_id"] for h in hits[:K]}
     reasons: list[str] = []
     for g in gold:
@@ -133,7 +131,7 @@ def _failure_reason(item: dict[str, Any], hits: list[dict[str, Any]], gold: list
 
 def main() -> int:
     t_wall = time.perf_counter()
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
 
     # ---- Static check 1: frozen hashes ----
     hash_check = {
@@ -302,14 +300,14 @@ def main() -> int:
         )
 
     lat_v2_sorted = sorted(lat_v2)
-    p95_v2 = lat_v2_sorted[min(len(lat_v2_sorted) - 1, int(round(0.95 * (len(lat_v2_sorted) - 1))))]
+    p95_v2 = lat_v2_sorted[min(len(lat_v2_sorted) - 1, round(0.95 * (len(lat_v2_sorted) - 1)))]
 
     result = {
         "meta": {
             "experiment": "N1-P1 deterministic multi-hop retrieval",
             "preregistration": "docs/literature/n1-preregistration-p1-multihop.md",
             "started_at_utc": started_at.isoformat(timespec="seconds"),
-            "finished_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "finished_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "wall_s": round(time.perf_counter() - t_wall, 2),
             "k": K,
             "model_calls": 0,

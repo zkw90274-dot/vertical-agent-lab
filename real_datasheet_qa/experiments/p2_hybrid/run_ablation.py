@@ -18,7 +18,7 @@ import statistics
 import sys
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -28,14 +28,14 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa.common import (  # noqa: E402
+from real_datasheet_qa.common import (
     DEFAULT_INDEX_DIR,
     DEFAULT_MANIFEST,
     DEFAULT_QUESTIONS,
     load_jsonl,
 )
-from real_datasheet_qa.eval import retrieval_metrics  # noqa: E402
-from real_datasheet_qa.retrieval_hybrid import (  # noqa: E402
+from real_datasheet_qa.eval import retrieval_metrics
+from real_datasheet_qa.retrieval_hybrid import (
     DEFAULT_RERANK_POOL,
     DEFAULT_RRF_DEPTH,
     EMBEDDING_BATCH_SIZE,
@@ -50,7 +50,7 @@ from real_datasheet_qa.retrieval_hybrid import (  # noqa: E402
     embed_query,
     gold_quote_metrics,
 )
-from shared.config import load_settings  # noqa: E402
+from shared.config import load_settings
 
 OUT_DIR = Path(__file__).resolve().parent
 
@@ -139,7 +139,7 @@ def _sha256(path: Path) -> str:
 
 
 def _utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _latency_stats(values: list[float]) -> dict[str, Any]:
@@ -147,7 +147,7 @@ def _latency_stats(values: list[float]) -> dict[str, Any]:
         return {"n": 0, "mean": 0.0, "p50": 0.0, "p95": 0.0}
     ordered = sorted(values)
     n = len(ordered)
-    p95 = ordered[min(n - 1, int(round(0.95 * (n - 1))))]
+    p95 = ordered[min(n - 1, round(0.95 * (n - 1)))]
     return {
         "n": n,
         "mean": round(sum(values) / n, 3),
@@ -309,7 +309,6 @@ def _build_report(results: dict[str, Any], initial_build: dict[str, Any] | None 
     meta = results["meta"]
     layers = results["layers"]
     gate = results["gate"]
-    base = results["baseline_recomputed"]
     layers_order = list(LAYERS)
     lines: list[str] = []
     lines.append("# N1-P2 离线检索消融报告：混合检索（BM25+dense）+ 同页扩展 + embedding 相似度重排")
@@ -321,7 +320,7 @@ def _build_report(results: dict[str, Any], initial_build: dict[str, Any] | None 
     lines.append("")
     lines.append(f"- 运行时间（UTC）：{meta['run_start_utc']} → {meta['run_end_utc']}，墙钟 {meta['wall_seconds']:.1f} s")
     lines.append(f"- 题目：{meta['n_selected']} 题（含 {meta['n_selected_answerable']} 可答；全库 120 题 90 可答）；k=5；无答案 LLM 调用")
-    lines.append(f"- 检索基线：BM25（k1=1.5, b=0.75）+ H3 实体路由；索引 30 docs / 2527 pages / 5940 chunks")
+    lines.append("- 检索基线：BM25（k1=1.5, b=0.75）+ H3 实体路由；索引 30 docs / 2527 pages / 5940 chunks")
     lines.append(f"- embedding：`{meta['embedding_model']}`（{meta['embedding_dim']} 维；批量 {meta['embedding_batch_size']}）；"
                  f"缓存 `{meta['cache_path']}`（cache_hit={meta['cache_hit']}）")
     lines.append(f"- 参数：RRF k={RRF_K}，候选深度={DEFAULT_RRF_DEPTH}，重排候选池={DEFAULT_RERANK_POOL}；"
@@ -369,7 +368,6 @@ def _build_report(results: dict[str, Any], initial_build: dict[str, Any] | None 
         lines.append("|---|" + "---|" * (len(RETRIEVAL_KEYS) + 2))
         for layer in layers_order:
             s = layers[layer]["summary"][group]
-            n = s["n"] or 1
             counts = [_fmt_count(s['counts'][k]) for k in RETRIEVAL_KEYS]
             lines.append(
                 f"| {layer} | " + " | ".join(_fmt(s["means"][k]) for k in RETRIEVAL_KEYS)
@@ -411,7 +409,7 @@ def _build_report(results: dict[str, Any], initial_build: dict[str, Any] | None 
                  f"HTTP 尝试 {qe['attempts']}，重试 {qe['retries']}，失败尝试 {qe['failed_attempts']}；"
                  f"prompt_tokens={qe['prompt_tokens']}，网关报告 cost={qe['cost']}，opencode.list_cost={qe['list_cost']:.8f}；"
                  f"embedding 延迟 mean/p95={qe['latency_ms']['mean']}/{qe['latency_ms']['p95']} ms")
-    lines.append(f"- 合计延迟口径：L0/L1 = 纯检索（无 embedding）；L2/L3 = 检索 + 共享查询 embedding 延迟。")
+    lines.append("- 合计延迟口径：L0/L1 = 纯检索（无 embedding）；L2/L3 = 检索 + 共享查询 embedding 延迟。")
     b = results["index_build"]
     lines.append(f"- 索引 embedding（本次运行）：cache_hit={b.get('cache_hit')}，"
                  f"模型 {b.get('model')}，维度 {b.get('dim')}，chunks={b.get('count')}；"
@@ -685,8 +683,8 @@ def main(argv: list[str] | None = None) -> int:
     # Formal gate on L3 (prereg §4).
     l3_all = layers["L3_rerank"]["summary"]["all"]
     l3_multi = layers["L3_rerank"]["summary"]["multi_hop"]
-    g1_count = int(round(l3_all["counts"]["full_hit@5"]))
-    g2_count = int(round(l3_multi["counts"]["full_hit@5"]))
+    g1_count = round(l3_all["counts"]["full_hit@5"])
+    g2_count = round(l3_multi["counts"]["full_hit@5"])
     g1_actual = l3_all["means"]["full_hit@5"]
     g2_actual = l3_multi["means"]["full_hit@5"]
     # Only a full run (90 answerable) can satisfy the preregistered gate.
@@ -699,8 +697,8 @@ def main(argv: list[str] | None = None) -> int:
     for layer in LAYERS:
         s_all = layers[layer]["summary"]["all"]
         s_multi = layers[layer]["summary"]["multi_hop"]
-        c_all = int(round(s_all["counts"]["full_hit@5"]))
-        c_multi = int(round(s_multi["counts"]["full_hit@5"]))
+        c_all = round(s_all["counts"]["full_hit@5"])
+        c_multi = round(s_multi["counts"]["full_hit@5"])
         exploratory[layer] = {
             "full_hit_at_5": s_all["means"]["full_hit@5"],
             "full_hit_count": c_all,

@@ -648,4 +648,5 @@
 
 - 按合成报告 P1/P2 路线并行执行 5 个会话：薄 AgentRunner（`agent_runtime.py` + 49 测）、claim 支持校验（`support_check.py` + 17 测，预注册 `n1-preregistration-p1-claim-support.md`）、混合检索消融（`retrieval_hybrid.py` + 5 测，预注册 `n1-preregistration-p2-hybrid.md`）、Tern 阶段进度与评测 H5→H6 对照、多跳检索（`retrieval_v2.py` + `experiments/p1_multihop/`，预注册 `n1-preregistration-p1-multihop.md`）。
 - 结论：claim 支持校验仅 `audit_only` 通过门禁，新增拒答策略均未过（过度拒答 20–25/90），暂缓启用自动拒答；混合检索门禁不通过（L2 full_hit@5 72/90、multi_hop 9/20；L3 65/90、6/20），未集成；AgentRunner 与两个实验模块均未接入默认路径；Tern 加载四阶段进度与评测对照落地；多跳检索门禁不通过（multi_hop full_hit@5 8/20→10/20、gold-quote 2/2 7/20→10/20、非 multi 100/100 一致、基线退化 4/20），未集成、未跑全量（零 LLM、0.9 s）。
-- 验收：`.venv` 583 条通过；系统 Python 3.14 为 523 条通过、60 条跳过；冻结产物哈希复核一致，`ask.py` 仅增可选 `on_phase`；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；未做 git 写操作。
+- 验收：`.venv` 583 条通过；系统 Python 3.14 为 523 条通过、60 条跳过；冻结产物哈希复核一致，`ask.py` 仅增可选 `on_phase`；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；上述产出提交为 `4d9dae0`（提交前将 P2 实验产物中的本机绝对路径替换为 `<REPO>`）。
+- 提交后清理：新增 Python 文件 ruff 清零（风格/类型注解/未用导入与变量，行为不变；既有文件基线 26 条未动），复跑 `.venv` 583 通过、系统 523 通过 / 60 跳过。

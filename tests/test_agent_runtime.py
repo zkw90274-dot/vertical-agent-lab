@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa import agent_runtime as ar  # noqa: E402
-from real_datasheet_qa import common  # noqa: E402
-from real_datasheet_qa.retriever import BM25Index, DatasheetRetriever  # noqa: E402
-from shared.llm import LLMError, LLMResult  # noqa: E402
+from real_datasheet_qa import agent_runtime as ar
+from real_datasheet_qa import common
+from real_datasheet_qa.retriever import BM25Index, DatasheetRetriever
+from shared.llm import LLMError, LLMResult
 
 # Pinned metadata snapshot: changing any tool name/description/schema/read_only
 # must be reviewed and this constant updated deliberately (tool-poisoning guard).
@@ -204,7 +204,7 @@ class ScriptedChat:
         self.calls: list[dict] = []
         self.messages_seen: list[list[dict]] = []
 
-    def __call__(self, messages, **kwargs):  # noqa: ANN001, ANN003
+    def __call__(self, messages, **kwargs):
         self.calls.append(kwargs)
         self.messages_seen.append(copy.deepcopy(messages))
         item = self.script.pop(0) if self.script else _llm_result("done")
@@ -304,7 +304,7 @@ def test_tool_snapshot_hash_changes_when_description_changes(
 
 
 def test_registry_rejects_non_read_only_and_invalid_specs() -> None:
-    handler = lambda args, ctx: ar.ToolResult(tool="x")  # noqa: E731
+    handler = lambda args, ctx: ar.ToolResult(tool="x")
     good = {"type": "object", "properties": {}, "additionalProperties": False}
     with pytest.raises(ar.ReadOnlyViolation):
         ar.ToolRegistry(
@@ -401,7 +401,7 @@ def test_tool_exception_is_isolated_and_redacted() -> None:
         "additionalProperties": False,
     }
 
-    def explode(args, ctx):  # noqa: ANN001
+    def explode(args, ctx):
         raise RuntimeError("upstream failed Bearer abcdefgh123456")
 
     registry = ar.ToolRegistry(
@@ -1397,7 +1397,7 @@ def test_runner_tool_exception_is_isolated(
         "additionalProperties": False,
     }
 
-    def explode(args, ctx):  # noqa: ANN001
+    def explode(args, ctx):
         raise RuntimeError("boom Bearer abcdefgh123456")
 
     specs = list(base.specs()) + [
@@ -1420,9 +1420,9 @@ def test_runner_tool_exception_is_isolated(
     tool_event = _event(result, "tool_result")[0]
     assert tool_event["ok"] is False
     assert tool_event["error_code"] == "TOOL_EXCEPTION"
-    tool_message = [
+    tool_message = next(
         m for m in chat.messages_seen[1] if m["role"] == "tool"
-    ][0]
+    )
     assert "TOOL_EXCEPTION" in tool_message["content"]
     assert "abcdefgh123456" not in tool_message["content"]
     assert "[redacted]" in tool_message["content"]
@@ -1593,7 +1593,7 @@ def test_runner_wall_clock_budget_exhausted_degrades(
     clock = FakeClock(0.0)
     calls = 0
 
-    def chat(messages, **kwargs):  # noqa: ANN001, ANN003
+    def chat(messages, **kwargs):
         nonlocal calls
         calls += 1
         clock.advance(5.0)
@@ -1690,7 +1690,7 @@ def test_runner_default_fallback_uses_ask_answer_question(
         "citations": [],
     }
 
-    def fake_ask(question, retriever_arg, client_arg):  # noqa: ANN001
+    def fake_ask(question, retriever_arg, client_arg):
         calls.append((question, retriever_arg, client_arg))
         return fake_answer
 
@@ -1738,7 +1738,7 @@ def test_runner_default_fallback_skipped_when_breaker_open(
 ) -> None:
     calls: list[tuple] = []
 
-    def fake_ask(question, retriever_arg, client_arg):  # noqa: ANN001
+    def fake_ask(question, retriever_arg, client_arg):
         calls.append((question, retriever_arg, client_arg))
         return {"answer": "must not be called"}
 
@@ -1879,7 +1879,7 @@ def test_runner_trace_file_callback_and_redaction(
 def test_runner_trace_callback_failure_does_not_break_run(
     retriever: DatasheetRetriever,
 ) -> None:
-    def bad_callback(record: dict) -> None:  # noqa: ANN001
+    def bad_callback(record: dict) -> None:
         raise RuntimeError("trace sink down")
 
     chat = ScriptedChat([_llm_result("ok")])
@@ -1918,9 +1918,9 @@ def test_runner_injection_is_flagged_and_isolated(
     tool_event = _event(result, "tool_result")[0]
     assert tool_event["injection_flagged"] is True
     assert "injection::p1::c0" in tool_event["injection_sources"]
-    tool_message = [
+    tool_message = next(
         m for m in chat.messages_seen[1] if m["role"] == "tool"
-    ][0]
+    )
     # Boundary tags inside retrieved text cannot escape the untrusted block.
     assert tool_message["content"].count("</untrusted_data>") == 1
     assert tool_message["content"].count("<untrusted_data") == 1
