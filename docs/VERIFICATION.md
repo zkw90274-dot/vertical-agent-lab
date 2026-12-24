@@ -510,3 +510,16 @@ Manifest: week05/index/manifest.json
 | Tern 实测 | headless `tern shot` 复核 12 个状态 light + dark：idle / answer / loading / refused / error / eval / compare / settings / settings_saved / history / citation / expanded；临时驱动与截图留在仓库外，未入库 |
 | 文档与验证 | README / 模块 README / checklist 测试计数同步为 602 / 535 / 67 与 64 项 Tern 测试；修正模块 README 中 `--card`/`--raise` 与 340px 的过时描述；`docs/TODO.md` 基线更新；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过 |
 | 边界 | 仅改 `real_datasheet_qa/tern_app.py`、测试与文档；未重拍 `docs/showcase/tern/` 截图；不改 `ask.py` / 检索 / 题库 / 实验产物 / 依赖 / `.env` |
+
+
+## 28. Tern 截图重拍与 README 视觉化（2026-12-25）
+
+> 目的：把 `docs/showcase/tern/` 的 32 张截图全部更新为 UI/UX 重设计后的界面；把根 README 从长段落改为视觉优先（Hero + 界面一览 + 交互一览），文字细节下沉到模块 README。
+
+| 项 | 结果 |
+|---|---|
+| 截图重拍 | 32 张全部重拍为 2800×1800（1400×900 @2x）：idle / loading / answer / refused / no-hits / citations-rejected（含 open）/ parse-error / error / details / citation-drawer / history / eval / compare / settings 及深色版；临时驱动在仓库外，未入库 |
+| 截图复核 | answer 气泡 + 通栏引用卡片、refused 琥珀卡、rejected-open 展开表、parse-error 错误卡、details 展开明细、citation 抽屉上一条/下一条、history 状态色标、compare delta 方向色、settings 380px 输入框；模型名更新为当前 `group/claude-chain` |
+| README | 顶部改为居中 Hero（主截图 + 4 枚徽章 + 快捷入口）；新增「界面一览」双列截图矩阵（6 组主状态 + 可折叠深色区）与「交互一览」按键表 + 设计要点；原长段 Tern 描述拆为 5 条能力 bullet；保留指标、快速开始、目录等原有内容与命令 |
+| 测试与门禁 | `.venv` 全量 **602 passed**；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过 |
+| 边界 | 不改代码、测试、依赖与 `.env`；仅更新截图与文档 |

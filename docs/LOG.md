@@ -686,3 +686,9 @@
 - 引文排版：`tern_app.flow_text()` 将引文换行折叠为一段（CJK 行间无空格、拉丁行间一个空格），引用行与原文浮层共用；`locate_quote` 校验与 `mark` 高亮仍用原始 `quote`。
 - 验证：`.venv` 全量 602 条通过；系统 Python 3.14 为 535 条通过、67 条跳过；`tests/test_tern_app.py` 62→64；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；headless `tern shot` 复核 12 状态 light + dark（驱动与截图留在仓库外临时目录，未入库）。
 - 文档维护：README / 模块 README / checklist 计数同步为 602 / 535 / 67 与 64 项 Tern 测试；修正模块 README 的 `--card`/`--raise`/340px 过时描述；`docs/TODO.md` 基线更新；未重拍 `docs/showcase/tern/` 截图。
+
+## 追加记录：Tern 截图重拍与 README 视觉化（2026-12-25，AI 协作）
+
+- 截图：用 UI/UX 重设计后的当前代码重拍 `docs/showcase/tern/` 全部 32 张（2800×1800，1400×900 @2x），覆盖 idle / loading / answer / refused / no-hits / citations-rejected（含 open）/ parse-error / error / details / citation-drawer / history / eval / compare / settings 与深色版；模型名统一为当前 `group/claude-chain`。
+- README：顶部改为居中 Hero（主截图 + tests/Python/Tern/License 徽章 + 快捷入口）；新增「界面一览」双列截图矩阵（6 组主状态 + 可折叠深色区）与「交互一览」按键表 + 设计要点；原长段 Tern 描述拆为 5 条能力 bullet；保留指标、快速开始、目录等原有内容与命令。
+- 验证：`.venv` 全量 602 条通过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；截图尺寸逐张核对为 2800×1800。

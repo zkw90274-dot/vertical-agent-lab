@@ -1,16 +1,84 @@
-# 垂类智能体学习仓库模板
+<div align="center">
 
-这是一个用于 **12 周垂类智能体学习路线** 的项目脚手架。目标不是提供“现成答案”，而是让你每周都有一个可运行、可评测、可复盘的交付物。
+# EE-Datasheet-QA · Tern 阅读台
 
-- 学习路线：`docs/PLAN.md`
-- 配套调研报告：`docs/REPORT.md`
-- Agent 工程坑与优化调研：`docs/agent-pitfalls-research.md`（2026-12-22，覆盖矩阵 + 补强建议）
-- 每周记录：`docs/LOG.md`
-- 待办与下一步：`docs/TODO.md`（当前状态、阻塞项、研究决策与明确不做清单）
-- 交付检查清单：`week12/交付检查清单.md`
-- 最终报告：模板见 `docs/final_report.md`，已填样例见 `week12/final_report.md`
+**本地数据手册问答，每条结论都能回看原文。**
 
-> 本仓库已建立 git 历史与 GitHub 远端（`vertical-agent-lab`）；如想用作自己的起点，fork 后按 `docs/PLAN.md` 的 Week 0 开始。
+[![tests](https://img.shields.io/badge/tests-602%20passed-2ea043?style=flat-square)](#运行测试)
+[![python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#快速开始)
+[![Tern](https://img.shields.io/badge/Tern-1.0-0ea5a4?style=flat-square)](https://github.com/stencil-hq/tern)
+[![license](https://img.shields.io/badge/License-MIT-6b7280?style=flat-square)](LICENSE)
+
+<img src="docs/showcase/tern/ask-answer.png" width="880" alt="Tern 阅读台 · 已回答">
+
+<p>
+  <sub>已回答 · 引用校验 · 原文可回看</sub><br>
+  <a href="docs/showcase/tern/ask-answer.png">浅色原图</a> ·
+  <a href="docs/showcase/tern/ask-answered-p0-dark.png">深色主题</a> ·
+  <a href="#界面一览">全部界面</a> ·
+  <a href="https://zkw90274-dot.github.io/vertical-agent-lab/showcase/index.html">在线展示页</a>
+</p>
+
+</div>
+
+> 本仓库同时是 **12 周垂类智能体学习路线** 的项目脚手架：学习路线 [`docs/PLAN.md`](docs/PLAN.md) · 调研报告 [`docs/REPORT.md`](docs/REPORT.md)（v4）· Agent 工程坑 [`docs/agent-pitfalls-research.md`](docs/agent-pitfalls-research.md) · 每周记录 [`docs/LOG.md`](docs/LOG.md) · 待办 [`docs/TODO.md`](docs/TODO.md) · 交付检查 [`week12/交付检查清单.md`](week12/交付检查清单.md) · 最终报告 [`week12/final_report.md`](week12/final_report.md)。
+
+## 界面一览
+
+> 全部截图由 Tern 1.0.0 headless `tern shot` 用当前代码真实渲染（1400×900 @2x），不是手绘稿；点击图片查看原图。
+
+| 已回答 · 引用校验 | 证据不足 · 安全拒答 |
+|---|---|
+| [![已回答](docs/showcase/tern/ask-answer.png)](docs/showcase/tern/ask-answer.png) | [![证据不足](docs/showcase/tern/ask-state-insufficient-p0.png)](docs/showcase/tern/ask-state-insufficient-p0.png) |
+| **引用原文抽屉** · 原文高亮 + 上一条/下一条 | **最近问答** · 状态色标 + 清空确认 |
+| [![引用原文](docs/showcase/tern/ask-citation-drawer-p0.png)](docs/showcase/tern/ask-citation-drawer-p0.png) | [![最近问答](docs/showcase/tern/ask-history-p0.png)](docs/showcase/tern/ask-history-p0.png) |
+| **加载中** · 四阶段进度 + 可取消 | **引用未通过校验** · 展开被拒原因 |
+| [![加载中](docs/showcase/tern/ask-loading-p1.png)](docs/showcase/tern/ask-loading-p1.png) | [![引用未通过校验](docs/showcase/tern/ask-state-citations-rejected-open-p0.png)](docs/showcase/tern/ask-state-citations-rejected-open-p0.png) |
+| **检索无命中** | **模型输出无法解析** |
+| [![检索无命中](docs/showcase/tern/ask-state-no-hits-p0.png)](docs/showcase/tern/ask-state-no-hits-p0.png) | [![解析失败](docs/showcase/tern/ask-state-parse-error-p0.png)](docs/showcase/tern/ask-state-parse-error-p0.png) |
+| **展开明细** · 检索命中与处理流程 | **评测** · 对照 H5 → H6（delta 方向着色） |
+| [![展开明细](docs/showcase/tern/ask-details-p0.png)](docs/showcase/tern/ask-details-p0.png) | [![评测对照](docs/showcase/tern/eval-compare-p2.png)](docs/showcase/tern/eval-compare-p2.png) |
+| **空闲页** · 示例按题型配图标 | **配置** · 380px 输入框 + 图标反馈 |
+| [![空闲页](docs/showcase/tern/ask-idle.png)](docs/showcase/tern/ask-idle.png) | [![配置](docs/showcase/tern/settings.png)](docs/showcase/tern/settings.png) |
+
+<details>
+<summary><b>深色主题截图（点击展开）</b></summary>
+
+| 深色 · 已回答 | 深色 · 引用原文 |
+|---|---|
+| [![深色已回答](docs/showcase/tern/ask-answered-p0-dark.png)](docs/showcase/tern/ask-answered-p0-dark.png) | [![深色引用原文](docs/showcase/tern/ask-citation-drawer-p0-dark.png)](docs/showcase/tern/ask-citation-drawer-p0-dark.png) |
+| **深色 · 空闲** | **深色 · 评测对照** |
+| [![深色空闲](docs/showcase/tern/ask-idle-dark.png)](docs/showcase/tern/ask-idle-dark.png) | [![深色评测](docs/showcase/tern/eval-compare-p2-dark.png)](docs/showcase/tern/eval-compare-p2-dark.png) |
+
+全部 32 张截图（含错误、拒答、历史、加载、状态图与深色版）见 [`docs/showcase/tern/`](docs/showcase/tern/)。
+</details>
+
+## 交互一览
+
+| 按键 | 动作 |
+|---|---|
+| `Enter` | 提问 / 打开当前选中引用的原文 |
+| `↑` `↓` | 切换引用（含展开的被拒引用）/ 切换历史记录 |
+| `Tab` | 问答 ↔ 评测 ↔ 配置；配置页切换字段 |
+| `1`–`4` | 填入示例问题（不自动提交） |
+| `d` | 展开 / 收起被拒引用、检索命中与处理流程 |
+| `c` | 评测页切换「H6 分题型 / 对照 H5 → H6」 |
+| `Esc` | 逐级关闭浮层 / 取消请求 / 清空草稿 / 二次确认离开 |
+| `Ctrl+T` | 配置页测试连接 |
+
+- **阅读台版心**：问答 720px / 评测 1040px / 配置 840px；回答正文 66ch；问题右对齐气泡，回答卡按状态着色（已回答绿 / 证据不足与无命中琥珀 / 解析失败红 / 加载中 accent）。
+- **引用可回看**：通栏引用卡片带 S 徽章、悬停/选中态与 chevron；原文抽屉高亮引文，底部上一条/下一条与 `1 / N` 位置；引文换行折叠为一段（`flow_text`）。
+- **明暗双主题**：只用 Tern 语义 token（`--bg-*` / `--l1` / `--accent*` / `--t1..t4` 等），无 hex、不改字体栈。
+- **验证**：`tern shot` 逐状态截图 + 64 项离线测试覆盖键盘、焦点、引用、历史、配置与评测视图。
+
+### 启动 Tern 阅读台
+
+```bash
+pip install -r requirements-ui.txt
+datasheet-qa                                  # 在 Tern 窗格内启动（Windows，见下节）
+python real_datasheet_qa/tern_app.py          # 在 Tern 终端内打开交互控制台
+python real_datasheet_qa/tern_app.py --eval   # 任意终端：纯文本评测概览
+```
 
 ---
 
@@ -34,7 +102,13 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。2026-12-24：多跳检索 round 2（`retrieval_v3.py`，基线锚定 + 聚焦页补位）通过预注册门禁（检索-only：multi_hop full_hit@5 8→15/20、gold-quote 2/2 7→12/20、非 multi 100/100 一致、基线退化 0/20）并接入 `retriever.py` 的多文档分支；上列 H6 答案/引用数字是接入前用原检索得到的历史冻结结果，见 `docs/VERIFICATION.md` §23。2026-12-24 另：P2 混合检索 round 2（`retrieval_hybrid_v2.py`，指令化查询 embedding + 重复页槽位 dense 页补位）通过预注册五门禁（78/90、multi_hop 15/20、相对当前默认 +1 且 0 退化，未接入默认检索）；claim checker v2 在新快照上使 `strict_any_unsupported` 与 `all_claims_unsupported` 满足历史门禁阈值（对基线有退化，未启用自动拒答）；见 §24。
 
-本地交互控制台（Tern，可选）：在 [Tern](https://github.com/stencil-hq/tern) 1.0.0 终端中运行 `python real_datasheet_qa/tern_app.py`（先 `pip install -r requirements-ui.txt`），或在 Tern 窗格中直接输入 `datasheet-qa`（见下节全局命令）打开原生界面——「阅读台」布局：问答 72ch 居中阅读列（标题 + 单环输入条内嵌主按钮 + 2×2 示例卡片，点击或 1–4 填入不自动提交，空输入禁用提问），加载可停止/取消，五类结果状态分开呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 模型输出无法解析；2026-12-25 UI/UX 重设计：问题右对齐气泡、回答卡按状态语义着色、引用为通栏卡片带 S 徽章与悬停/选中态、引用原文浮层带上一条/下一条导航、评测 delta 方向着色、配置反馈图标行，引文换行折叠为一段，见 `docs/VERIFICATION.md` §27），通过原文校验的引用可选中并打开右侧原文抽屉（↑↓ / Enter / 点击，原文高亮引文），被拒引用与检索命中/处理流程用受控披露（点击或 `d`）；回答卡写明“通过校验只说明原文已定位，不代表结论一定正确”；「最近问答」上限 12 条本地保存（`index/recent_qa/`，可重开/清空）并可导出 Markdown；评测 104ch（统计条仅在此页，当前 H6 行高亮，实验历程保持可见）与配置页 84ch 分组卡片 + 380px row 控件（未保存提示、二次 Esc 确认、就地校验；本地路由地址 `LLM_BASE_URL`、模型/路由组 `LLM_MODEL`（本地 Magpie 示例 `group/claude-chain`）、API Key（掩码显示，单一显隐控件）、单价与超时；保存原子写回仓库根 `.env` 并立即重建客户端，「测试连接」只请求 `GET /models`）；非 Tern 环境自动回退纯文本（`--eval`、`--question "..."`）。Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 的默认流程，GitHub Pages 访客不安装 Tern 时仍看上方静态展示页。界面截图：[`docs/showcase/tern/ask-idle.png`](docs/showcase/tern/ask-idle.png)、[`docs/showcase/tern/ask-idle-dark.png`](docs/showcase/tern/ask-idle-dark.png)、[`docs/showcase/tern/ask-loading.png`](docs/showcase/tern/ask-loading.png)、[`docs/showcase/tern/ask-answer.png`](docs/showcase/tern/ask-answer.png)、[`docs/showcase/tern/eval.png`](docs/showcase/tern/eval.png)、[`docs/showcase/tern/settings.png`](docs/showcase/tern/settings.png)。 P0 信任闭环补充（五类状态、引用原文抽屉、最近问答/导出）：[`ask-answered-p0.png`](docs/showcase/tern/ask-answered-p0.png)、[`ask-citation-drawer-p0.png`](docs/showcase/tern/ask-citation-drawer-p0.png)、[`ask-history-p0.png`](docs/showcase/tern/ask-history-p0.png)、[`ask-state-no-hits-p0.png`](docs/showcase/tern/ask-state-no-hits-p0.png)、[`ask-state-insufficient-p0.png`](docs/showcase/tern/ask-state-insufficient-p0.png)、[`ask-state-citations-rejected-open-p0.png`](docs/showcase/tern/ask-state-citations-rejected-open-p0.png)、[`ask-state-parse-error-p0.png`](docs/showcase/tern/ask-state-parse-error-p0.png)（均含 `-dark` 深色版）。P1/P2 补充：加载卡显示四阶段进度（检索 / 生成 / 校验 / 完成，不伪造进度条，10 秒后提示慢等待），评测页分段切换「H6 分题型 / 对照 H5 → H6」：[`ask-loading-p1.png`](docs/showcase/tern/ask-loading-p1.png)、[`eval-compare-p2.png`](docs/showcase/tern/eval-compare-p2.png)（均含 `-dark`）。
+### Tern 阅读台能力
+
+- **问答页**：72ch 居中阅读列（标题 + 单环输入条内嵌主按钮 + 2×2 示例卡片，点击或 1–4 填入不自动提交，空输入禁用提问）；加载可停止/取消，显示四阶段进度（检索 / 生成 / 校验 / 完成，10 秒后提示慢等待）；五类结果状态分开呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 模型输出无法解析）。
+- **引用与原文**：通过校验的引用可选中并打开右侧原文抽屉（↑↓ / Enter / 点击，原文 `mark` 高亮）；被拒引用与检索命中/处理流程用受控披露（点击或 `d`）；回答卡写明“通过校验只说明原文已定位，不代表结论一定正确”。
+- **历史与导出**：最近问答上限 12 条本地保存（`index/recent_qa/`，可重开/清空），可导出 Markdown。
+- **评测与配置**：评测页分段切换「H6 分题型 / 对照 H5 → H6」；配置页 84ch 分组卡片 + 380px row 控件（未保存提示、二次 Esc 确认、就地校验；本地路由地址 `LLM_BASE_URL`、模型/路由组 `LLM_MODEL`（本地 Magpie 示例 `group/claude-chain`）、API Key 掩码显示 + 单一显隐控件、单价与超时；保存原子写回仓库根 `.env` 并立即重建客户端，「测试连接」只请求 `GET /models`）。
+- **非 Tern 回退**：纯文本 `--eval` / `--question "..."`；Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 默认流程。详见 [`real_datasheet_qa/README.md`](real_datasheet_qa/README.md) 与 [`docs/VERIFICATION.md`](docs/VERIFICATION.md) §27。
 
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
