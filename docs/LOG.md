@@ -650,3 +650,9 @@
 - 结论：claim 支持校验仅 `audit_only` 通过门禁，新增拒答策略均未过（过度拒答 20–25/90），暂缓启用自动拒答；混合检索门禁不通过（L2 full_hit@5 72/90、multi_hop 9/20；L3 65/90、6/20），未集成；AgentRunner 与两个实验模块均未接入默认路径；Tern 加载四阶段进度与评测对照落地；多跳检索门禁不通过（multi_hop full_hit@5 8/20→10/20、gold-quote 2/2 7/20→10/20、非 multi 100/100 一致、基线退化 4/20），未集成、未跑全量（零 LLM、0.9 s）。
 - 验收：`.venv` 583 条通过；系统 Python 3.14 为 523 条通过、60 条跳过；冻结产物哈希复核一致，`ask.py` 仅增可选 `on_phase`；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；上述产出提交为 `4d9dae0`（提交前将 P2 实验产物中的本机绝对路径替换为 `<REPO>`）。
 - 提交后清理：新增 Python 文件 ruff 清零（风格/类型注解/未用导入与变量，行为不变；既有文件基线 26 条未动），复跑 `.venv` 583 通过、系统 523 通过 / 60 跳过。
+
+## 追加记录：P1/P2 失败归因与多跳检索 round 2（2026-12-24，AI 协作）
+
+- 归因（`docs/literature/n1-failure-attribution-p1p2.md`）：多跳 round 1 的 6 gain/4 loss = per-doc 聚焦查询改写页排序 + 同页兄弟扩展占满名额；混合检索 L2 RRF 7 得 5 失（multi_hop 9/20）、L3 余弦重排 0 得 7 失（65/90），bi-encoder 无稳定增益且查询 embedding 均值 1.8 s；claim 支持 5 条 unsupported 中 3 条过严、4 条落在答对题，G1/G2 无余量，自动拒答结构性不可行，保留 `audit_only`。
+- 修复：多跳 round 2 预注册后实现 `retrieval_v3.py`（基线锚定 + 缺失聚焦页补位，取消兄弟扩展），门禁单次运行通过：full_hit@5 8→15/20、gold-quote 2/2 7→12/20、非 multi 100/100、基线退化 0/20（零 LLM、1.67 s）；接入 `retriever.py` 多文档分支（保留 `_retrieve_baseline`），新增 `tests/test_retrieval_v3.py` 5 项。
+- 验证：`.venv` 588 条通过；系统 Python 3.14 为 528 条通过、60 条跳过；全量 120 题端到端结果见 `real_datasheet_qa/experiments/p1_multihop_round2_full/`（可答准确 64/90（71.1%）、过度拒答 14/90（15.6%）、不可答拒答 30/30、引用有效 107/107（100%）、解析失败 1/120；模型为当前 `.env` 的 `group/claude-chain`（H6 原 deepseek 模型不在网关列表，不可直接对比），检索指标模型无关：full_hit@5 70→77/90、chunk_recall@5 75→79/90，与门禁增益一致）。

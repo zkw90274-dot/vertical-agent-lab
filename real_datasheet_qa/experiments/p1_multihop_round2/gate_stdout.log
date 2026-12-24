@@ -1,0 +1,29 @@
+frozen hashes ok=True deterministic=True questions=120
+non-multi: checked=100 mismatch_vs_retrieve=0 mismatch_vs_h6=0
+[01/20] q051 base_full=1 v3_full=1 base_gq=1 v3_gq=1 v3_hits=['stm32wb::p127::c1', 'tps62840::p22::c1', 'stm32wb::p166::c2', 'tps62840::p22::c0', 'tps62840::p23::c0']
+[02/20] q052 base_full=0 v3_full=1 base_gq=0 v3_gq=1 v3_hits=['tps63020::p1::c1', 'mspm0g3507::p31::c3', 'tps63020::p1::c2', 'mspm0g3507::p28::c1', 'tps63020::p10::c2']
+[03/20] q053 base_full=0 v3_full=1 base_gq=0 v3_gq=1 v3_hits=['c963380-tl431-wj411395::p3::c0', 'esp32-c3::p9::c2', 'c963380-tl431-wj411395::p4::c0', 'esp32-c3::p55::c0', 'esp32-c3::p47::c0']
+[04/20] q054 base_full=1 v3_full=1 base_gq=1 v3_gq=1 v3_hits=['espressif-esp32-s3-wroom-1-wroom-1u::p19::c1', 'es8316::p6::c0', 'espressif-esp32-s3-wroom-1-wroom-1u::p19::c0', 'es8316::p3::c1', 'espressif-esp32-s3-wroom-1-wroom-1u::p6::c0']
+[05/20] q055 base_full=0 v3_full=1 base_gq=0 v3_gq=1 v3_hits=['stc32g-cn::p505::c0', 'es7210::p1::c0', 'stc32g-cn::p515::c1', 'es7210::p5::c0', 'es7210::p2::c1']
+[06/20] q056 base_full=1 v3_full=1 base_gq=1 v3_gq=1 v3_hits=['bosch-bst-bmi270-ds000::p16::c0', 'wm8978cgefl::p87::c0', 'bosch-bst-bmi270-ds000::p147::c1', 'wm8978cgefl::p108::c0', 'bosch-bst-bmi270-ds000::p15::c0']
+[07/20] q057 base_full=1 v3_full=1 base_gq=1 v3_gq=1 v3_hits=['c784817-lsm6dsrtr-wj00130::p139::c1', 'pcm5102a::p1::c2', 'c784817-lsm6dsrtr-wj00130::p15::c4', 'pcm5102a::p11::c1', 'c784817-lsm6dsrtr-wj00130::p7::c1']
+[08/20] q058 base_full=0 v3_full=1 base_gq=0 v3_gq=1 v3_hits=['icm-42688-p-wj56255::p8::c1', 'sph0641lu4h-1::p11::c0', 'icm-42688-p-wj56255::p50::c1', 'icm-42688-p-wj56255::p15::c1', 'sph0641lu4h-1::p2::c1']
+[09/20] q059 base_full=0 v3_full=0 base_gq=1 v3_gq=1 v3_hits=['aht20::p2::c1', 'c496619-can-sit65hvd230dr-wj67749::p1::c0', 'aht20::p3::c0', 'c496619-can-sit65hvd230dr-wj67749::p3::c0', 'aht20::p2::c0']
+[10/20] q060 base_full=0 v3_full=0 base_gq=0 v3_gq=0 v3_hits=['solomon-ssd1315::p4::c2', 'c462641-lt3092ets8-trpbf-wj334406::p13::c1', 'solomon-ssd1315::p5::c4', 'c462641-lt3092ets8-trpbf-wj334406::p5::c0', 'solomon-ssd1315::p29::c0']
+[11/20] q061 base_full=1 v3_full=1 base_gq=0 v3_gq=0 v3_hits=['c2827823-at8236-wj308316::p4::c0', 'tp4056::p15::c0', 'c2827823-at8236-wj308316::p3::c0', 'tp4056::p11::c1', 'tp4056::p6::c0']
+[12/20] q062 base_full=1 v3_full=1 base_gq=1 v3_gq=1 v3_hits=['tb6612::p6::c0', 'c725791-tp4057-wj1799239::p7::c0', 'tb6612::p1::c0', 'c725791-tp4057-wj1799239::p8::c0', 'tb6612::p3::c0']
+[13/20] q063 base_full=1 v3_full=1 base_gq=1 v3_gq=1 v3_hits=['stm32wb::p128::c0', 'c784817-lsm6dsrtr-wj00130::p140::c1', 'stm32wb::p125::c0', 'c784817-lsm6dsrtr-wj00130::p140::c2', 'stm32wb::p126::c1']
+[14/20] q064 base_full=0 v3_full=1 base_gq=0 v3_gq=1 v3_hits=['icm-42688-p-wj56255::p48::c0', 'mspm0g3507::p48::c1', 'icm-42688-p-wj56255::p52::c0', 'icm-42688-p-wj56255::p16::c0', 'mspm0g3507::p32::c0']
+[15/20] q065 base_full=0 v3_full=1 base_gq=0 v3_gq=0 v3_hits=['esp32-c3::p53::c0', 'c2847467-3d-qmc5883p-wj90930::p10::c0', 'esp32-c3::p52::c1', 'c2847467-3d-qmc5883p-wj90930::p13::c3', 'esp32-c3::p9::c1']
+[16/20] q066 base_full=0 v3_full=1 base_gq=0 v3_gq=0 v3_hits=['espressif-esp32-s3-wroom-1-wroom-1u::p21::c1', 'aht20::p2::c1', 'espressif-esp32-s3-wroom-1-wroom-1u::p20::c1', 'aht20::p2::c0', 'aht20::p7::c0']
+[17/20] q067 base_full=0 v3_full=0 base_gq=0 v3_gq=0 v3_hits=['stc32g-cn::p509::c0', 'ina333::p1::c1', 'stc32g-cn::p42::c0', 'stc32g-cn::p12::c2', 'ina333::p19::c1']
+[18/20] q068 base_full=1 v3_full=1 base_gq=0 v3_gq=0 v3_hits=['c784817-lsm6dsrtr-wj00130::p141::c1', 'c725791-tp4057-wj1799239::p10::c0', 'c784817-lsm6dsrtr-wj00130::p15::c6', 'c725791-tp4057-wj1799239::p7::c0', 'c725791-tp4057-wj1799239::p5::c0']
+[19/20] q069 base_full=0 v3_full=0 base_gq=0 v3_gq=0 v3_hits=['icm-42688-p-wj56255::p52::c0', 'tps62840::p19::c1', 'icm-42688-p-wj56255::p8::c0', 'tps62840::p1::c1', 'tps62840::p22::c0']
+[20/20] q070 base_full=0 v3_full=0 base_gq=0 v3_gq=0 v3_hits=['tps63020::p11::c2', 'c2847467-3d-qmc5883p-wj90930::p3::c0', 'tps63020::p1::c1', 'tps63020::p11::c1', 'c2847467-3d-qmc5883p-wj90930::p4::c0']
+gates:
+  G1_full_hit@5_ge_12_of_20: value=15 threshold=>= 12/20 pass=True
+  G2_gold_quote_2of2_ge_11_of_20: value=12 threshold=>= 11/20 pass=True
+  G3_non_multi_identical_100_of_100: value=100 threshold=100/100 identical (retrieve + H6 hits) pass=True
+  G4_baseline_full_hit_regressed_le_1: value=0 threshold=<= 1/20 pass=True
+overall_pass=True decision=PASS -> integrate
+wall_s=1.67

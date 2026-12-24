@@ -1,0 +1,15 @@
+Running 120 questions with model=group/claude-chain k=5 (pricing: $0.0/1M in, $0.0/1M out)
+  [10/120] correct=10/10 refused_una=0/0 elapsed=29.6s
+  [20/120] correct=16/20 refused_una=0/0 elapsed=60.5s
+  [30/120] correct=25/30 refused_una=0/0 elapsed=96.0s
+  [40/120] correct=33/40 refused_una=0/0 elapsed=135.4s
+  [50/120] correct=42/50 refused_una=0/0 elapsed=173.1s
+  [60/120] correct=45/60 refused_una=0/0 elapsed=273.9s
+  [70/120] correct=48/70 refused_una=0/0 elapsed=361.5s
+  [80/120] correct=57/80 refused_una=0/0 elapsed=408.2s
+  [90/120] correct=64/90 refused_una=0/0 elapsed=505.8s
+  [100/120] correct=64/90 refused_una=10/10 elapsed=532.2s
+  [110/120] correct=64/90 refused_una=20/20 elapsed=566.0s
+  [120/120] correct=64/90 refused_una=30/30 elapsed=591.9s
+Wrote real_datasheet_qa\experiments\p1_multihop_round2_full\eval_results.jsonl, real_datasheet_qa\experiments\p1_multihop_round2_full\eval_summary.json, real_datasheet_qa\experiments\p1_multihop_round2_full\report.md in 591.9s
+accuracy=71.1% refusal=100.0% over_refusal=15.6% citation_valid=100.0% cost_usd=0.0000

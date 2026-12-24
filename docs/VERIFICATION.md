@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核）为准。
+> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2）为准。
 
 ## 1. 环境
 
@@ -430,3 +430,18 @@ Manifest: week05/index/manifest.json
 | 文档一致性 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过；根 `README.md`、`real_datasheet_qa/README.md`、`week12/交付检查清单.md` 计数更新为 583 / 523 / 60 / 57 |
 | 源码卫生 | 新增 Python 文件 `ruff check` **清零**（F401/F841/F541/RUF046/RUF100/PYI034/PYI036/S110/SIM102/SIM103/TRY004/TRY203 等，均为风格/类型注解/未用导入变量，行为不变）；修改的既有文件保留基线 26 条（`ask.py` / `tern_app.py` / `tests/test_real_datasheet_qa.py` / `tests/test_tern_app.py` 旧代码未动）；新增文件与 diff 未检出本机用户名路径或真实密钥（测试仅含假 token 字面量）；P2 实验产物中的本机仓库绝对路径已替换为 `<REPO>` |
 | 边界 | 未接入默认路径；未做人工金标；未做真实模型端到端的 AgentRunner / 多跳运行；未做 Tern 桌面窗口人工走查（仅 headless 截图 + 离线测试）；P1 多跳检索门禁未过、未集成；工作区改动未提交 |
+
+## 23. 失败归因与多跳检索 round 2（2026-12-24）
+
+> 依据：P1/P2 门禁失败归因（`docs/literature/n1-failure-attribution-p1p2.md`）；按要求先归因、再修复并验证。约束：round 2 预注册 §1–§6 先于实现/运行写定；只改多文档检索分支；不改题库、`eval.py`、H6 冻结产物；未做 git 写操作。
+
+| 项 | 结果 |
+|---|---|
+| 失败归因（三条未过门禁路线） | 多跳 round 1：doc 聚焦查询改写页排序（4 道退化各丢 1 个 gold 页）+ 同页兄弟扩展占位（重复页槽 0.45→1.30、平均不同页 4.55→3.70），6 gain / 4 loss；混合检索：L2 RRF 净 +2（7 得 5 失，multi_hop 9/20），L3 bi-encoder 余弦重排 0 得 7 失（65/90、6/20，multi_hop 文档覆盖 2.0→1.75），查询 embedding 均值 1795 ms，架构性无稳定增益；claim 支持：5 条 unsupported 中 3 条是引文外细节/推导的过严判定、4 条落在 H6 答对题，且 G1/G2 阈值 = 基线无余量，任何新增拒答必破门禁，自动拒答结构性不可行，保留 `audit_only` |
+| 多跳 round 2 预注册 | `docs/literature/n1-preregistration-p1-multihop-round2.md`（§1–§6 写定后才实现/运行；非盲、同 120 题探索性披露；门禁沿用 G1 ≥12/20、G2 ≥11/20、G3 非 multi 100/100、G4 退化 ≤1/20） |
+| 门禁结果（单次运行） | **PASS**：G1 15/20、G2 12/20、G3 100/100、G4 0/20；full_hit@5 8→15、gold-quote 2/2 7→12（+q052/q053/q055/q058/q064/q065/q066，无退化）；chunk_recall@5 0.65→0.85；零 LLM、1.67 s；冻结哈希一致、确定性通过；产物 `real_datasheet_qa/experiments/p1_multihop_round2/`（`gate.py`、`gate_results.json`、`report.md`、`gate_stdout.log`） |
+| 集成与测试 | 新增 `real_datasheet_qa/retrieval_v3.py`（复用 `retrieval_v2.doc_ranked`；基线锚定 + 缺失聚焦页补位；无兄弟扩展）；`retriever.py` 仅多文档分支委派 v3，原 H3 路由保留为 `_retrieve_baseline`；新增 `tests/test_retrieval_v3.py` 5 项；全量 `.venv` **588 passed**，系统 Py3.14 **528 passed, 60 skipped** |
+| 全量端到端 | 120 题 `eval.py` → `real_datasheet_qa/experiments/p1_multihop_round2_full/`（591.9 s，模型为当前 `.env` 的 `group/claude-chain`；H6 原模型 `maas-api-antdigital/deepseek-v4.1-flash-1214` 已不在网关 47 个可用模型内，答案/引用指标不可与 H6 直接对比）：可答准确 64/90（71.1%）、过度拒答 14/90（15.6%）、不可答拒答 30/30（100%）、引用有效 107/107（100%）、解析失败 1/120、模型调用失败 0；**模型无关的检索指标**与 H6 同索引对比：full_hit@5 0.7778→0.8556（70→77/90，multi_hop 8→15/20）、chunk_recall@5 0.8333→0.8778（75→79/90）、hit@5 0.8889→0.9000，其余检索指标不变——与 round 2 门禁的 +7 full_hit / +4 chunk recall 增益一致；检索延迟均值 3.2 ms；LLM 平均 4932 ms / P95 12718 ms；tokens 223,767 / 64,402；成本 $0（`.env` 单价 0） |
+| 未修复（结构性） | 混合检索（需页级融合/cross-encoder 与独立留出集）、claim 自动拒答（需人工金标与策略重设计）——按归因不启用、不改默认、不再同批调参 |
+| 验证 | `scripts/verify_docs_consistency.py` → 14/14 PASS；`git diff --check` 通过；新增文件 ruff 清零；`retriever.py` 保留既有 5 条基线 ruff 提示未动 |
+| 边界 | 非盲、同批探索性；独立留出集 v0.2 与人工金标仍未建；Tern 走默认 `retriever.retrieve`，多文档检索随集成生效；改动未提交 |

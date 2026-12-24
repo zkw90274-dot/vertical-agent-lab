@@ -6,9 +6,14 @@ plus CJK character bigrams (single CJK char kept as unigram). No vector store.
 Entity routing (N1-H3): document identifiers are extracted from the manifest
 selected entries (filename stem + title); a query is matched to documents
 whose identifiers appear in the normalized query or whose identifiers start
-with a query token of length >= 6. Matched queries are ranked by BM25 within
-the matched document(s) only (round-robin interleaving for multiple documents);
-unmatched queries keep the global BM25 top-k.
+with a query token of length >= 6. Single-document queries are ranked by BM25
+within that document; unmatched queries keep the global BM25 top-k.
+
+Multi-document queries (>=2 matched docs) delegate to the P1 round-2
+``retrieval_v3.retrieve_v3`` (baseline anchors + missing focused-page fill;
+preregistered, gate passed 2026-12-24). The original H3 round-robin retrieval
+is kept as ``_retrieve_baseline`` so the round-2 module and tests can refer
+to it without recursion.
 
 Run:
     python real_datasheet_qa/retriever.py "STM32WB maximum CPU frequency" -k 5
@@ -290,7 +295,8 @@ class DatasheetRetriever:
             "citation": f"{chunk['doc']} p.{int(chunk['page'])}",
         }
 
-    def retrieve(self, query: str, k: int = 5) -> list[dict[str, Any]]:
+    def _retrieve_baseline(self, query: str, k: int = 5) -> list[dict[str, Any]]:
+        """H3 entity-routed BM25 retrieval (pre-round-2 baseline)."""
         if k <= 0:
             return []
         ranked = self.bm25.search(query, k=self.bm25.n_docs)
@@ -326,6 +332,19 @@ class DatasheetRetriever:
                 break
             depth += 1
         return [self._make_hit(idx, score) for idx, score in selected]
+
+    def retrieve(self, query: str, k: int = 5) -> list[dict[str, Any]]:
+        """Retrieve top-k; queries matching >=2 docs use round-2 retrieval_v3."""
+        if k <= 0:
+            return []
+        if not isinstance(query, str) or not query.strip():
+            return self._retrieve_baseline(query, k=k)
+        matched = match_query_docs(query, self.doc_identifiers)
+        if len(matched) >= 2:
+            from real_datasheet_qa import retrieval_v3
+
+            return retrieval_v3.retrieve_v3(self, query, k=k, matched=matched)
+        return self._retrieve_baseline(query, k=k)
 
 
 def main(argv: Iterable[str] | None = None) -> int:
