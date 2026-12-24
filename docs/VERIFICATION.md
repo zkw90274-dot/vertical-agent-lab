@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2）为准。
+> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2、§24 P2 混合检索与 claim checker round 2）为准。
 
 ## 1. 环境
 
@@ -445,3 +445,18 @@ Manifest: week05/index/manifest.json
 | 未修复（结构性） | 混合检索（需页级融合/cross-encoder 与独立留出集）、claim 自动拒答（需人工金标与策略重设计）——按归因不启用、不改默认、不再同批调参 |
 | 验证 | `scripts/verify_docs_consistency.py` → 14/14 PASS；`git diff --check` 通过；新增文件 ruff 清零；`retriever.py` 保留既有 5 条基线 ruff 提示未动 |
 | 边界 | 非盲、同批探索性；独立留出集 v0.2 与人工金标仍未建；Tern 走默认 `retriever.retrieve`，多文档检索随集成生效；改动未提交 |
+
+## 24. 其他失败项修复：P2 混合检索 round 2 + claim checker v2 round 2（2026-12-24）
+
+> 依据：`docs/literature/n1-failure-attribution-p1p2.md`；两个 round 2 各自先预注册、后单次运行；均未接入默认问答/默认检索（P1 round 2 已在 §23 接入，成为新默认基线）。
+
+| 项 | 结果 |
+|---|---|
+| P2 混合检索 round 2 预注册 | `docs/literature/n1-preregistration-p2-hybrid-round2.md`（§1–§6 写定后运行；非盲披露；候选：Qwen3 查询指令 + 重复页槽位 dense 页补位） |
+| P2 round 2 门禁（单次、11.97 s、零答案 LLM） | **PASS**：G1 总体 full_hit@5 0.8667（78/90）≥0.7778；G2 multi_hop 15/20 ≥12；G3 对当前默认 77→78（+1）；G4 multi_hop 15=15；G5 逐题退化 0；新获得 q042、无退化；改 7 题 hits、其余 83 题不变；平均不同页 4.33→4.41；冻结哈希一致、确定性通过；产物 `real_datasheet_qa/experiments/p2_hybrid_round2/` |
+| P2 embedding 成本 | 缓存命中（`opencode-go/qwen3-embedding-8b`、4096 维、5940 chunks）；离线批量 32 条/请求：4 次调用、tokens 6,488、$0、10.06 s（120 题）；在线单条查询 embedding 按 round 1 实测约 1.8 s/次，**不接入默认检索**；新增 `tests/test_hybrid_round2.py` 5 项 |
+| P1 claim 支持 round 2 预注册 | `docs/literature/n1-preregistration-p1-claim-support-round2.md`（checker v2：`_IDENT_STOP` 增加通用大写词；`/` 成对标识符按段匹配；primary 新快照 `experiments/p1_multihop_round2_full/eval_results.jsonl`，H6 仅作对照） |
+| Claim round 2 结果（primary 新快照） | 基线 64/90（71.1%）、过度拒答 14/90（15.6%）、不可答拒答 30/30、引用 107/107；checker v2：194 claims（supported 101 / no_evidence 89 / unsupported 4：q013#0、q020#0、q039#0、q068#2）；`strict_any_unsupported` 62/90（68.9%）、18/90、30/30 **三关通过**；`all_claims_unsupported` 63/90、16/90、30/30 **通过**；`strict_any_non_supported` 61/90、19/90 未过 G2；`audit_only` 通过；H6 对照结论不变（unsupported 5，仅 `audit_only` 通过） |
+| Claim 解读（必须同读） | 门禁为 H6 时代绝对阈值；新快照基线本身高于阈值；通过的两个策略相对新基线分别降 2/1 正确、增 4/2 过度拒答 → 属“历史阈值下通过、对新基线退化”，**不启用自动拒答**、不改默认行为；人工金标与独立留出集仍未建 |
+| 测试与文档 | `.venv` 全量 **595 passed**；系统 Python 3.14 **535 passed, 60 skipped**；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；新增文件 ruff 清零；README / 模块 README / checklist 计数更新为 595 / 535 / 60；失败归因文档追加 §5 |
+| 边界 | 两项 round 2 均为非盲、同 120 题探索性；不外推；P2 embedding 未上线；claim 拒答未启用；H6 基线数字未改 |

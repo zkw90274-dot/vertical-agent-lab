@@ -72,3 +72,10 @@
 1. **已修复并验证**：多跳检索 round 2（规则确定性、零成本、门禁 1.67 s）——门禁通过并接入；见 round 2 预注册 §7–§8。
 2. **暂不修（结构性）**：混合检索（需 cross-encoder/页级融合与新留出集）；自动拒答（需人工金标 + 拒绝策略重新设计）。
 3. **公共缺口**：独立留出集 v0.2 与人工金标仍未建立——在此之前所有门禁结论都只对冻结的 120 题探索性成立，不外推。
+
+## 5. 修复结果更新（2026-12-24，round 2）
+
+- **P1 多跳检索**：round 2 门禁通过（full_hit@5 8→15/20、gold-quote 7→12/20、非 multi 100/100、基线退化 0/20），已接入 `retriever.py` 多文档分支；见 `n1-preregistration-p1-multihop-round2.md` §7–§8。
+- **P2 混合检索**：round 2（`n1-preregistration-p2-hybrid-round2.md`）在已升级的当前默认检索上做“Qwen3 指令化查询 embedding + 重复页槽位 dense 页补位”，通过五门禁（总体 78/90、multi_hop 15/20、相对当前默认 +1 且 0 退化）；**未接入默认**（在线查询 embedding ~1.8 s/次；非盲探索；无独立留出集）。
+- **P1 Claim 支持**：checker v2（斜杠成对标识符匹配 + 通用大写词停用；`n1-preregistration-p1-claim-support-round2.md`）在 2026-12-24 新快照（round 2 检索 + `group/claude-chain`）上使 `strict_any_unsupported`（62/90、18/90、30/30）与 `all_claims_unsupported`（63/90、16/90、30/30）通过历史门禁 G1–G3；H6 对照结论不变（仅 `audit_only` 通过）。注意：新快照基线 64/90、14/90，两策略相对新基线下降 2/1 正确、增加 4/2 过度拒答；绝对阈值不等于无退化；**不启用自动拒答**。
+- 限制不变：无独立留出集 v0.2 / 人工金标；以上均非盲、同 120 题探索性，不外推。

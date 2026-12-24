@@ -1,0 +1,5 @@
+audit_only                 correct=64 over=14 una=30 pass=True new=[]
+strict_any_unsupported     correct=62 over=18 una=30 pass=True new=['q013', 'q020', 'q039', 'q065']
+strict_any_non_supported   correct=61 over=19 una=30 pass=False new=['q013', 'q020', 'q039', 'q046', 'q065']
+all_claims_unsupported     correct=63 over=16 una=30 pass=True new=['q020', 'q039']
+checker=p1-claim-support-v2 passing_non_audit=['strict_any_unsupported', 'all_claims_unsupported']

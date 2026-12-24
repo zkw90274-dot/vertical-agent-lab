@@ -391,3 +391,42 @@ def test_real_llm_client_with_mock_transport_hides_key_and_tracks_cost():
     assert abs(res["cost_usd"] - (100 / 1e6 * 0.15 + 20 / 1e6 * 0.6)) < 1e-12
     assert "sk-very-secret-key" not in json.dumps(res)
     assert "sk-very-secret-key" not in json.dumps(captured["body"])
+
+
+# --------------------------------------------------------------------------- #
+# Checker v2 normalization fixes (round 2)
+# --------------------------------------------------------------------------- #
+def test_checker_v2_slash_group_identifier_matches_comma_listed_quote():
+    result = _result(
+        question="ES7210 的模拟麦克风输入引脚是什么？",
+        answer="ES7210 的模拟麦克风输入为 MIC1P/MIC1N 与 MIC2P/MIC2N。",
+        citations=[
+            {
+                "source_id": "S1",
+                "doc": "ES7210.pdf",
+                "page": 1,
+                "quote": "MIC1P, MIC1N\nMIC2P, MIC2N\nAnalog MIC input",
+            }
+        ],
+    )
+    out = evaluate_answer(result)
+    assert out["claims"][0]["status"] == "supported"
+    assert out["overall"]["recommendation"] == "accepted"
+
+
+def test_checker_v2_generic_uppercase_words_are_not_required_identifiers():
+    result = _result(
+        question="WM8978 的 TMCLKY 数值是多少？",
+        answer="在 S1 的 SYSTEM CLOCK TIMING 测试条件下，TMCLKY 的数值为 81.38 ns。",
+        citations=[
+            {
+                "source_id": "S1",
+                "doc": "WM8978.pdf",
+                "page": 15,
+                "quote": "TMCLKY\nMCLK=SYSCLK (=256fs)\n81.38\n\nns",
+            }
+        ],
+    )
+    out = evaluate_answer(result)
+    assert out["claims"][0]["status"] == "supported"
+    assert out["overall"]["recommendation"] == "accepted"

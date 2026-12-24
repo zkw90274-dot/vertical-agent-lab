@@ -1,0 +1,282 @@
+{
+  "meta": {
+    "checker_version": "p1-claim-support-v2",
+    "primary_results": "real_datasheet_qa/experiments/p1_multihop_round2_full/eval_results.jsonl",
+    "primary_sha256": "c6416f0786ac184c083eaaaa84adc8dc74835771a8f726a66195c7ea12d4e66b",
+    "reference_results": "real_datasheet_qa/experiments/h6_max_tokens/eval_results.jsonl",
+    "reference_sha256": "91a79ce337becf00fe512067dbe6218f7ca59f270d02822a6b2c4581012e69af",
+    "support_check_sha256": "742dd3514d8f387bcb41e2cde32510353a11c7cf90c301b17ad5c97da74bc909",
+    "generated_at_utc": "2026-12-24T01:55:49+00:00",
+    "llm_judge_used": false
+  },
+  "baseline": {
+    "answerable_correct": 64,
+    "answer_accuracy": 0.7111111111111111,
+    "over_refusal_count": 14,
+    "over_refusal_rate": 0.15555555555555556,
+    "unanswerable_refused": 30,
+    "citation_valid": 107,
+    "citation_proposed": 107
+  },
+  "deterministic": {
+    "records": 120,
+    "claims_total": 194,
+    "status": {
+      "supported": 101,
+      "no_evidence": 89,
+      "unsupported": 4
+    },
+    "recommendations": {
+      "accepted": 71,
+      "refused": 48,
+      "flagged": 1
+    },
+    "runtime_ms": {
+      "total": 30.623,
+      "mean": 0.2552,
+      "p95": 0.7172
+    },
+    "unsupported": [
+      {
+        "id": "q013",
+        "type": "simple",
+        "claim_index": 0,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "TA",
+          "JA"
+        ]
+      },
+      {
+        "id": "q020",
+        "type": "simple",
+        "claim_index": 0,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "SNR"
+        ]
+      },
+      {
+        "id": "q039",
+        "type": "simple",
+        "claim_index": 0,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "PLL"
+        ]
+      },
+      {
+        "id": "q068",
+        "type": "multi_hop",
+        "claim_index": 2,
+        "reason": "missing_required_anchors",
+        "required_missing": [
+          "RPROG",
+          "VCC",
+          "VBAT",
+          "VUVLO"
+        ]
+      }
+    ]
+  },
+  "policies": [
+    {
+      "policy": "audit_only",
+      "policy_zh": "仅审计（不新增拒答）",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 64,
+      "answer_accuracy": 0.7111111111111111,
+      "over_refusal_count": 14,
+      "over_refusal_rate": 0.15555555555555556,
+      "refused_answerable": 14,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": true,
+        "G2_answer_accuracy_at_least_62_of_90": true,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": true
+    },
+    {
+      "policy": "strict_any_unsupported",
+      "policy_zh": "严格：任一 unsupported 即拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 62,
+      "answer_accuracy": 0.6888888888888889,
+      "over_refusal_count": 18,
+      "over_refusal_rate": 0.2,
+      "refused_answerable": 18,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q013",
+        "q020",
+        "q039",
+        "q065"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": true,
+        "G2_answer_accuracy_at_least_62_of_90": true,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": true
+    },
+    {
+      "policy": "strict_any_non_supported",
+      "policy_zh": "更严：非 accepted 即拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 61,
+      "answer_accuracy": 0.6777777777777778,
+      "over_refusal_count": 19,
+      "over_refusal_rate": 0.2111111111111111,
+      "refused_answerable": 19,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q013",
+        "q020",
+        "q039",
+        "q046",
+        "q065"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": true,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    },
+    {
+      "policy": "all_claims_unsupported",
+      "policy_zh": "保守：全部 claim 均 unsupported 才拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 63,
+      "answer_accuracy": 0.7,
+      "over_refusal_count": 16,
+      "over_refusal_rate": 0.17777777777777778,
+      "refused_answerable": 16,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q020",
+        "q039"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": true,
+        "G2_answer_accuracy_at_least_62_of_90": true,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": true
+    }
+  ],
+  "reference_h6_policies": [
+    {
+      "policy": "audit_only",
+      "policy_zh": "仅审计（不新增拒答）",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 62,
+      "answer_accuracy": 0.6888888888888889,
+      "over_refusal_count": 19,
+      "over_refusal_rate": 0.2111111111111111,
+      "refused_answerable": 19,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": true,
+        "G2_answer_accuracy_at_least_62_of_90": true,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": true
+    },
+    {
+      "policy": "strict_any_unsupported",
+      "policy_zh": "严格：任一 unsupported 即拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 58,
+      "answer_accuracy": 0.6444444444444445,
+      "over_refusal_count": 24,
+      "over_refusal_rate": 0.26666666666666666,
+      "refused_answerable": 24,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q007",
+        "q033",
+        "q035",
+        "q054",
+        "q063"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": false,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    },
+    {
+      "policy": "strict_any_non_supported",
+      "policy_zh": "更严：非 accepted 即拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 58,
+      "answer_accuracy": 0.6444444444444445,
+      "over_refusal_count": 25,
+      "over_refusal_rate": 0.2777777777777778,
+      "refused_answerable": 25,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q007",
+        "q033",
+        "q035",
+        "q054",
+        "q063",
+        "q085"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": false,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    },
+    {
+      "policy": "all_claims_unsupported",
+      "policy_zh": "保守：全部 claim 均 unsupported 才拒答",
+      "answerable_n": 90,
+      "unanswerable_n": 30,
+      "answerable_correct": 61,
+      "answer_accuracy": 0.6777777777777778,
+      "over_refusal_count": 20,
+      "over_refusal_rate": 0.2222222222222222,
+      "refused_answerable": 20,
+      "unanswerable_refused": 30,
+      "refusal_accuracy": 1.0,
+      "new_refusals": [
+        "q033"
+      ],
+      "gates": {
+        "G1_over_refusal_not_above_19_of_90": false,
+        "G2_answer_accuracy_at_least_62_of_90": false,
+        "G3_unanswerable_refusal_not_below_30_of_30": true
+      },
+      "all_gates_pass": false
+    }
+  ],
+  "conclusion": {
+    "non_audit_policies_passing": [
+      "strict_any_unsupported",
+      "all_claims_unsupported"
+    ],
+    "note": "absolute H6-era gate thresholds on a different snapshot (group/claude-chain + round2 retrieval); not a no-regression claim"
+  }
+}

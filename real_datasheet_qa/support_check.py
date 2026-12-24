@@ -61,7 +61,7 @@ def norm_spaced(text: str) -> str:
     """
     return _SPACE_WS_RE.sub(" ", text or "").strip().lower().translate(_MATCH_TRANSLATE)
 
-CHECKER_VERSION = "p1-claim-support-v1"
+CHECKER_VERSION = "p1-claim-support-v2"
 JUDGE_MAX_TOKENS = 512
 JUDGE_TEMPERATURE = 0.0
 JUDGE_VERDICTS = ("supported", "unsupported", "no_evidence")
@@ -139,6 +139,11 @@ _IDENT_STOP = frozenset(
         "AND", "THE", "FOR", "NOT", "BUT", "ARE", "WAS", "HAS", "HAD", "ITS",
         "PER", "VIA", "USE", "TWO", "ONE", "OUT", "OFF", "YES", "MAX", "MIN",
         "IO",
+        # Generic uppercase engineering words that are not distinguishing
+        # identifiers (checker v2; e.g. "SYSTEM CLOCK TIMING" table headers).
+        "CLOCK", "TIME", "DATA", "MODE", "TEST", "RATE", "TYPE", "UNIT",
+        "VALUE", "PAGE", "TABLE", "NOTE", "SYSTEM", "TIMING", "PERIOD",
+        "CYCLE", "OUTPUT", "INPUT", "POWER", "SIGNAL",
     }
 )
 _UNIT_WORD_STOP = frozenset(
@@ -318,7 +323,16 @@ def contains_identifier(norm_quote: str, norm_token: str) -> bool:
 def _anchor_matches(norm_quote: str, anchor: dict[str, Any]) -> bool:
     if anchor["kind"] == "number":
         return contains_number(norm_quote, anchor["norm"])
-    return contains_identifier(norm_quote, anchor["norm"])
+    norm = anchor["norm"]
+    if "/" in norm:
+        # Pair/list shorthand like ``MIC1P/MIC1N`` matches a quote that lists
+        # both identifiers separately (``mic1p, mic1n``). checker v2.
+        parts = [part for part in norm.split("/") if part]
+        if len(parts) >= 2 and all(
+            contains_identifier(norm_quote, part) for part in parts
+        ):
+            return True
+    return contains_identifier(norm_quote, norm)
 
 
 def _soft_words(text: str) -> set[str]:

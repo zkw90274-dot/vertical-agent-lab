@@ -25,10 +25,11 @@
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
 | `tern_app.py` | 可选 Tern 交互控制台（TSP 屏幕应用：问答 / 评测 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本） |
 | `agent_runtime.py` | P1 薄 AgentRunner + 只读本地工具（预算、工具校验、熔断/隔舱、trace 脱敏；未接入默认问答路径） |
-| `support_check.py` | P1 claim 级支持校验（确定性 checker，H6 离线复核与拒答策略模拟；未接入默认问答路径） |
+| `support_check.py` | P1 claim 级支持校验（确定性 checker v2；H6 与 2026-12-24 新快照离线复核与拒答策略模拟；未接入默认问答路径） |
 | `retrieval_hybrid.py` | P2 混合检索消融（BM25 + dense RRF、页扩展、embedding 余弦重排；门禁未通过，未接入默认检索） |
 | `retrieval_v2.py` | P1 确定性多跳检索 round 1（实体锚定、2 轮上限补证、页/表扩展；门禁未通过，未接入默认检索） |
 | `retrieval_v3.py` | P1 多跳检索 round 2（基线锚定 + 缺失聚焦页补位，无兄弟扩展；门禁通过，已接入 `retriever.py` 多文档分支） |
+| `retrieval_hybrid_v2.py` | P2 混合检索 round 2（Qwen3 指令化查询 embedding + 重复页槽位 dense 页补位；门禁通过，未接入默认检索） |
 | `questions.jsonl` | 120 题题库（9 个字段，见下） |
 | `build_questions.py` | LLM 起草 + 机器校验生成题库（seed=20261220） |
 | `questions_provenance.json` | 题库 provenance（模型、时间、配额、拒绝原因、抽检修正） |
@@ -40,16 +41,17 @@
 | `eval_results.jsonl` / `eval_summary.json` | 逐题结果（数字可回溯）与汇总/元信息 |
 | `failure_analysis.md` | 基于逐题结果整理的失败根因分析（被 `report.md` 第 6 节引用；正文分析的是 H2/H3 之前的原始基线，文末附 H3 与 H6 之后剩余失败概览） |
 | `stats_intervals.py` / `stats_intervals.md` | 从已提交 JSONL 复算 Wilson 95% CI 与配对精确 McNemar（不改评分、不调模型）；R13 新增；`failure_analysis.md` 文末另有 H6 失败→RAG 七类故障点映射 |
-| `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留）；P1/P2 新增：`p1_runtime/`（AgentRunner 报告）、`p1_claim_support/`（claim 支持校验离线报告与 AI 辅助金标）、`p2_hybrid/`（混合检索消融，门禁未通过）、`p1_multihop/`（确定性多跳检索 round 1 门禁，未通过、未集成）、`p1_multihop_round2/`（round 2 门禁，通过）、`p1_multihop_round2_full/`（接入后全量 120 题端到端结果） |
+| `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留）；P1/P2 新增：`p1_runtime/`（AgentRunner 报告）、`p1_claim_support/`（claim 支持校验离线报告与 AI 辅助金标）、`p2_hybrid/`（混合检索消融，门禁未通过）、`p1_multihop/`（确定性多跳检索 round 1 门禁，未通过、未集成）、`p1_multihop_round2/`（round 2 门禁，通过）、`p1_multihop_round2_full/`（接入后全量 120 题端到端结果）、`p2_hybrid_round2/`（P2 round 2 门禁，通过）、`p1_claim_support_round2/`（claim checker v2 新快照策略复核） |
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
 | `tests/test_tern_app.py` | Tern 控制台离线测试（57 项：数据加载、草稿编辑、键盘与取消、工作线程、居中版心与示例数字键、内嵌提交/清空动作、受控披露与 `d`、评测当前行、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥/二次 Esc 确认；P0 新增五类状态分类与文案、引用选中/原文抽屉/高亮/被拒原因、最近问答持久化与清空、Markdown 导出、防覆盖提示、错误提示分类、浮层 reconcile；P1/P2 新增加载阶段四阶段进度与慢等待提示、评测页 H5→H6 分段对照；未装 `tern-sdk` 时整体 skip） |
 | `tests/test_agent_runtime.py` | P1 AgentRunner 离线测试（49 项：预算上限、工具契约与参数校验、只读约束、熔断/隔舱、trace 脱敏、降级；无 LLM 调用） |
-| `tests/test_support_check.py` | P1 claim 支持校验测试（17 项：claim 切分、锚点提取、支持判定、策略模拟、LLM 裁判解析） |
+| `tests/test_support_check.py` | P1 claim 支持校验测试（19 项：claim 切分、锚点提取、支持判定、策略模拟、LLM 裁判解析；checker v2 斜杠成对标识符与通用大写词 2 项） |
 | `tests/test_retrieval_hybrid.py` | P2 混合检索消融测试（5 项：RRF 融合、字段解析与 embedding 客户端缓存/鉴权） |
 | `tests/test_retrieval_v3.py` | P1 round-2 多跳检索测试（5 项：锚保护、聚焦页补位、无兄弟扩展、单文档回退、确定性、`retriever.retrieve` 多文档委派） |
+| `tests/test_hybrid_round2.py` | P2 round-2 混合检索测试（5 项：重复页槽位 dense 页补位、无槽位/页已存在不变、确定性、查询指令与向量归一） |
 | `tests/test_n1_stats_intervals.py` | N1 统计区间/配对检验复算测试（4 项） |
-| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6）、`n1-holdout-v0.2-protocol.md`（v0.2 留出集与人工复核协议草案，未造题）、`n1-v0.1-keyword-review.md`（H6 关键词未命中 8 题复核）、`n1-preregistration-p1-claim-support.md`（P1 claim 支持校验）、`n1-preregistration-p2-hybrid.md`（P2 混合检索）、`n1-preregistration-p1-multihop.md`（P1 多跳检索 round 1）、`n1-failure-attribution-p1p2.md`（P1/P2 失败归因与修复分析）、`n1-preregistration-p1-multihop-round2.md`（P1 多跳检索 round 2） |
+| `docs/literature/` | N1 文献笔记与预注册（仓库根 `docs/`）：`n1-retrieval-notes.md`（定向文献）、`n1-gap-research.md`（GitHub+论文缺口检索，H4/H5 草案）、`n1-preregistration.md`（H1/H2）、`n1-preregistration-h3.md`（H3）、`n1-preregistration-h4.md`（H4）、`n1-preregistration-h5.md`（H5）、`n1-preregistration-h6.md`（H6）、`n1-holdout-v0.2-protocol.md`（v0.2 留出集与人工复核协议草案，未造题）、`n1-v0.1-keyword-review.md`（H6 关键词未命中 8 题复核）、`n1-preregistration-p1-claim-support.md`（P1 claim 支持校验）、`n1-preregistration-p2-hybrid.md`（P2 混合检索）、`n1-preregistration-p1-multihop.md`（P1 多跳检索 round 1）、`n1-failure-attribution-p1p2.md`（P1/P2 失败归因与修复分析）、`n1-preregistration-p1-multihop-round2.md`（P1 多跳检索 round 2）、`n1-preregistration-p1-claim-support-round2.md`（P1 claim 支持 round 2）、`n1-preregistration-p2-hybrid-round2.md`（P2 混合检索 round 2） |
 
 ## 30 份选取与 excluded 摘要
 

@@ -656,3 +656,9 @@
 - 归因（`docs/literature/n1-failure-attribution-p1p2.md`）：多跳 round 1 的 6 gain/4 loss = per-doc 聚焦查询改写页排序 + 同页兄弟扩展占满名额；混合检索 L2 RRF 7 得 5 失（multi_hop 9/20）、L3 余弦重排 0 得 7 失（65/90），bi-encoder 无稳定增益且查询 embedding 均值 1.8 s；claim 支持 5 条 unsupported 中 3 条过严、4 条落在答对题，G1/G2 无余量，自动拒答结构性不可行，保留 `audit_only`。
 - 修复：多跳 round 2 预注册后实现 `retrieval_v3.py`（基线锚定 + 缺失聚焦页补位，取消兄弟扩展），门禁单次运行通过：full_hit@5 8→15/20、gold-quote 2/2 7→12/20、非 multi 100/100、基线退化 0/20（零 LLM、1.67 s）；接入 `retriever.py` 多文档分支（保留 `_retrieve_baseline`），新增 `tests/test_retrieval_v3.py` 5 项。
 - 验证：`.venv` 588 条通过；系统 Python 3.14 为 528 条通过、60 条跳过；全量 120 题端到端结果见 `real_datasheet_qa/experiments/p1_multihop_round2_full/`（可答准确 64/90（71.1%）、过度拒答 14/90（15.6%）、不可答拒答 30/30、引用有效 107/107（100%）、解析失败 1/120；模型为当前 `.env` 的 `group/claude-chain`（H6 原 deepseek 模型不在网关列表，不可直接对比），检索指标模型无关：full_hit@5 70→77/90、chunk_recall@5 75→79/90，与门禁增益一致）。
+
+## 追加记录：P2 混合检索 round 2 与 claim checker v2 round 2（2026-12-24，AI 协作）
+
+- P2：预注册 `n1-preregistration-p2-hybrid-round2.md` 后实现 `retrieval_hybrid_v2.py`（Qwen3 查询指令 + 重复页槽位 dense 页补位；不重排、不 RRF）；在已含 P1 round 2 的当前默认检索上单次门禁 **PASS**：78/90（+1 vs 当前默认 77）、multi_hop 15/20、逐题退化 0；零答案 LLM；离线批量 embedding 10.06 s（缓存命中）；未接入默认检索。
+- P1 claim：checker v2（通用大写词停用 + 斜杠成对标识符匹配）在新全量快照（round 2 检索 + `group/claude-chain`，基线 64/90、14/90）上：`strict_any_unsupported` 62/90 正确、18/90 过度拒答、30/30 → 通过历史门禁 G1–G3；`all_claims_unsupported` 63/16/30 通过；`strict_any_non_supported` 61/19 未过；H6 对照结论不变（仅 `audit_only` 通过）。注意绝对阈值 + 新基线退化 → 不启用自动拒答。
+- 验证：`.venv` 595 条通过；系统 Python 3.14 为 535 条通过、60 条跳过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；新增文件 ruff 清零；README / 模块 README / checklist / 失败归因文档 / 两份 round 2 预注册 §7 已同步。

@@ -1,0 +1,6 @@
+frozen hashes: {'real_datasheet_qa/questions.jsonl': True, 'real_datasheet_qa/eval.py': True, 'real_datasheet_qa/common.py': True, 'real_datasheet_qa/retriever.py': True, 'real_datasheet_qa/manifest.json': True, 'index/real_datasheet/chunks.jsonl': True, 'real_datasheet_qa/experiments/p1_multihop_round2_full/eval_summary.json': True}
+[dense] cache hit: 5940 chunks, dim=4096
+baseline 77 multi 15
+embedded 120 queries in 10064.6 ms
+deterministic_diff []
+gates {'G1_overall_full_hit@5_ge_0.7778': (0.8667, True), 'G2_multi_hop_full_hit@5_ge_12_of_20': (15, True), 'G3_overall_not_below_current_baseline': (78, True), 'G4_multi_hop_not_below_current_baseline': (15, True), 'G5_question_regressions_eq_0': (0, True)} overall True
