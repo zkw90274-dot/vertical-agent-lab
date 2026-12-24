@@ -427,6 +427,26 @@ def test_loading_view_shows_elapsed_seconds_and_view_is_scrollable():
     assert "已等待 3 s" in view_json(main)
 
 
+def test_multiline_quote_renders_as_one_flowing_paragraph():
+    quote = "ESR\nEquivalent series resistance\n-\n-\n-\n100\nΩ"
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("STM32WB 的 HSE crystal 的 ESR 最大允许值是多少？")
+    console.result = sample_result(citations=[{"source_id": "S1", "doc": "STM32WB.pdf", "page": 119, "quote": quote}])
+    text = view_json(console.view()["main"])
+    assert "ESR Equivalent series resistance - - - 100 Ω" in text
+    assert "\\n" not in text  # no stacked line fragments in the citation row
+    console.open_citation("cite-0")
+    layer_text = view_json(console.view()["layer"])
+    assert "ESR Equivalent series resistance - - - 100 Ω" in layer_text
+    assert "ESR\\n" not in layer_text
+
+
+def test_flow_text_joins_cjk_lines_without_space_and_latin_with_space():
+    assert tern_app.flow_text("最大\n充电电流") == "最大充电电流"
+    assert tern_app.flow_text("line one\nline two") == "line one line two"
+    assert tern_app.flow_text("  a  \n\n  b ") == "a b"
+
+
 def test_result_view_contains_answer_citations_hits_and_trace():
     console = make_console(runner=lambda _q: sample_result())
     console.ask_sync("TP4056 充电电流范围？")
@@ -1104,8 +1124,8 @@ def test_citation_click_handler_and_rejected_select_handler_open_drawer():
             walk(child)
     for node in nodes:
         walk(node)
-    col = next(n for n in handlers if n.kind == "col" and n.props.get("key") == "ask.citation.0")
-    col.handlers["action:click"](SimpleNamespace(id="x", act="click"))
+    row = next(n for n in handlers if n.kind == "row" and n.props.get("key") == "ask.citation.0")
+    row.handlers["action:click"](SimpleNamespace(id="x", act="click"))
     assert console.citation_open == "cite-0"
     console.close_citation()
     table = next(n for n in handlers if n.kind == "table" and n.props.get("key") == "ask.rejected")

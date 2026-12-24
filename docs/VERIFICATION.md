@@ -493,3 +493,20 @@ Manifest: week05/index/manifest.json
 | 文档体量 | `README.md` 381 行、`docs/TODO.md` 62 行、`docs/architecture.md` 125 行、`docs/VERIFICATION.md` 477 行、`docs/LOG.md` 672 行、`docs/REPORT.md` 1173 行，均在软上限内 |
 | 发布状态 | 本轮提交在 `v1.8`（`fb79dac`）之后；未移动 `v1.8` 标签、未改 Release，是否重新发布记入 `docs/TODO.md` §4 |
 | 边界 | 本轮仅修复 Tern 焦点/失焦交互、补待办文档与文档维护，不改 `ask.py` / 检索 / 题库 / 实验产物 / 依赖 / `.env` |
+
+
+## 27. Tern 控制台 UI/UX 重设计与引文换行折叠（2026-12-25）
+
+> 目的：按用户要求把精力放在 UI 设计与交互体验上；随后修复回答页引文被 PDF 换行拆成竖排碎片的问题。不改 `ask.py`、检索、题库、评测口径、依赖与 `.env`。
+
+| 项 | 结果 |
+|---|---|
+| 问答页 | 用户问题改右对齐气泡（`--accent-tint`）；回答卡按状态 `tone` 着色（已回答 / 证据不足 / 错误 / 加载）并加中文徽标；引用改为通栏卡片（S 徽章、hover/active、右侧 chevron）；被拒引用与检索命中/处理流程补齐图标且展开箭头随状态翻转；导出按钮加 download 图标；示例卡片按类型配图标；缺证据改为图标行 |
+| 引用原文浮层 | 引文改左侧 accent 竖线 quote block；底部新增「上一条 / 下一条」与 `1 / N` 位置指示，单条或首尾自动禁用；移除与按钮箭头重复的键帽 |
+| 历史 / 评测 / 配置 | 历史行为通栏卡片 + 状态色标（已回答绿 / 证据不足琥珀）+ chevron，清空改危险态 + trash；评测章节标题统一为图标 + 分隔线，对照 delta 按指标方向着色（准确率升绿降红、过度拒答降绿升红、0 灰）；配置 row 输入框修为 380px 对齐，保存/测试反馈改图标行（✓ / ✗ / spinner），环境变量对照箭头翻转 |
+| 引文排版修复 | 新增 `flow_text()`：把 PDF/模型引文的换行折叠为一段（CJK 行间不加空格、拉丁行间一个空格），用于引用行与原文浮层引文块；`locate_quote` 校验与 `mark` 高亮仍使用原始 `quote` |
+| 样式 token | 移除误用的 `--card` / `--raise` / `--fill-1`，改用 Tern 文档列出的 `--bg-4` / `--bg-5` / `--l1` / `--l2` / `--fill-2` / `--accent-tint` 等，无 hex、不改字体栈 |
+| 测试 | `tests/test_tern_app.py` 62→64（多行引文展示折叠 + `flow_text` CJK/拉丁规则）；`.venv` 全量 **602 passed**；系统 Python 3.14 **535 passed, 67 skipped** |
+| Tern 实测 | headless `tern shot` 复核 12 个状态 light + dark：idle / answer / loading / refused / error / eval / compare / settings / settings_saved / history / citation / expanded；临时驱动与截图留在仓库外，未入库 |
+| 文档与验证 | README / 模块 README / checklist 测试计数同步为 602 / 535 / 67 与 64 项 Tern 测试；修正模块 README 中 `--card`/`--raise` 与 340px 的过时描述；`docs/TODO.md` 基线更新；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过 |
+| 边界 | 仅改 `real_datasheet_qa/tern_app.py`、测试与文档；未重拍 `docs/showcase/tern/` 截图；不改 `ask.py` / 检索 / 题库 / 实验产物 / 依赖 / `.env` |

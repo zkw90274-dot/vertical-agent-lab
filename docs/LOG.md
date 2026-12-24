@@ -678,3 +678,11 @@
 - 维护检查：`.venv` 600 条通过；系统 Python 3.14 为 535 条通过、65 条跳过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；Markdown 相对链接仅 `docs/REPORT.md` 两处 `…` 占位符；已跟踪文件无本机路径/密钥/PDF；`.env` 未读取、保持 ignored；清理 `__pycache__`/`.pytest_cache`/`.ruff_cache`；记录全仓既有 ruff 提示（默认规则 324 条，改动文件仅余 7 条既有基线）。
 - 发布边界：本轮提交在 `v1.8`（`fb79dac`）之后，未移动标签或更新 Release；是否需要新标签见 `docs/TODO.md` §4。
 - 不改 `ask.py`/检索/题库/实验产物/依赖/`.env`；Tern 焦点/失焦交互修复与待办文档随本轮维护一并提交推送。
+
+## 追加记录：Tern 控制台 UI/UX 重设计与引文换行折叠（2026-12-25，AI 协作）
+
+- 背景：用户要求「把精力放在 ui 设计和交互体验上而不是文字上」；随后反馈回答页引文被 PDF 换行拆成竖排短碎片。
+- UI/UX 重设计（`real_datasheet_qa/tern_app.py`）：问题改右对齐气泡；回答卡按状态语义着色 + 中文徽标；引用改通栏卡片（S 徽章 / hover / 选中 / chevron）；示例卡片按类型配图标、缺证据改图标行；引用原文浮层 quote block + 上一条/下一条 + `1 / N`（去掉重复键帽）；历史行状态色标 + chevron、清空改危险态 + trash；评测章节图标标题 + delta 方向着色；配置输入框 380px 对齐 + 保存/测试图标反馈行 + 对照箭头翻转；把误用的 `--card`/`--raise`/`--fill-1` 换成 `--bg-4`/`--bg-5`/`--l1`/`--fill-2`/`--accent-tint` 等 Tern 变量。
+- 引文排版：`tern_app.flow_text()` 将引文换行折叠为一段（CJK 行间无空格、拉丁行间一个空格），引用行与原文浮层共用；`locate_quote` 校验与 `mark` 高亮仍用原始 `quote`。
+- 验证：`.venv` 全量 602 条通过；系统 Python 3.14 为 535 条通过、67 条跳过；`tests/test_tern_app.py` 62→64；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；headless `tern shot` 复核 12 状态 light + dark（驱动与截图留在仓库外临时目录，未入库）。
+- 文档维护：README / 模块 README / checklist 计数同步为 602 / 535 / 67 与 64 项 Tern 测试；修正模块 README 的 `--card`/`--raise`/340px 过时描述；`docs/TODO.md` 基线更新；未重拍 `docs/showcase/tern/` 截图。

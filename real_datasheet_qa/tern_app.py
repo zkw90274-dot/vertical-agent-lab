@@ -264,6 +264,12 @@ EXAMPLE_TYPE_LABELS: dict[str, str] = {
     "table_timing": "表格 / 时序",
     "unanswerable": "不可答",
 }
+EXAMPLE_TYPE_ICONS: dict[str, str] = {
+    "simple": "bolt",
+    "multi_hop": "flow",
+    "table_timing": "grid",
+    "unanswerable": "shield-alert",
+}
 
 # Scoped surface stylesheet: only Tern tokens, no hex, no font-stack overrides.
 DESK_CSS = """
@@ -275,57 +281,69 @@ DESK_CSS = """
 [data-role="ask-col"] { max-width: 720px; }
 [data-role="eval-col"] { max-width: 1040px; }
 [data-role="settings-col"] { max-width: 840px; }
-[data-role="ask-stage"] { padding-top: clamp(20px, 6vh, 56px); }
-[data-role="hero-title"] { font-size: 25px; line-height: 1.25; font-weight: 600; }
-[data-role="hero-sub"] { font-size: 13px; margin-top: 2px; margin-bottom: 14px; }
-[data-role="examples-cap"] { font-size: 12px; margin-top: 16px; margin-bottom: 2px; }
+[data-role="ask-stage"] { padding-top: clamp(24px, 8vh, 72px); }
+[data-role="hero-title"] { font-size: 28px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+[data-role="hero-sub"] { font-size: 13.5px; margin-top: 4px; margin-bottom: 18px; }
+[data-role="examples-cap"] { font-size: 12px; margin-top: 18px; margin-bottom: 4px; }
 [data-role="question-quote"] {
-  border-left-width: 2px;
-  border-left-style: solid;
-  border-left-color: var(--l2);
-  padding-left: 12px;
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 8px 14px 9px 14px;
+  background: var(--accent-tint);
+  border-radius: 14px 14px 4px 14px;
   margin-bottom: 2px;
 }
 [data-role="question-who"] { font-size: 11px; }
 [data-role="question-text"] { font-size: 14px; line-height: 1.5; }
-[data-role="answer-body"] { max-width: 66ch; }
-[data-role="citations"] { max-width: 66ch; }
+[data-role="answer-body"] { max-width: 66ch; font-size: 14px; line-height: 1.6; }
+[data-role="citations"] { width: 100%; max-width: none; }
 [data-role="citation-row"], [data-role="citation-row-active"] {
-  padding-top: 9px;
-  padding-right: 12px;
-  padding-bottom: 10px;
-  padding-left: 12px;
-  background: var(--card);
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--l1);
+  width: 100%;
+  padding: 10px 12px 11px 12px;
+  background: var(--bg-4);
+  box-shadow: inset 0 0 0 1px var(--l1);
   border-radius: 10px;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
+[data-role="citation-row"]:hover { background: var(--bg-5); }
 [data-role="citation-row-active"] {
-  background: var(--raise);
-  border-color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 [data-role="citation-quote-text"] { font-size: 12.5px; line-height: 1.55; }
 [data-role="citation-context"] { font-size: 13px; line-height: 1.6; max-width: 66ch; }
+[data-role="quote-block"] {
+  padding: 10px 12px;
+  background: var(--fill-2);
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 6px;
+}
 [data-role="history-row"], [data-role="history-row-active"] {
-  padding-top: 9px;
-  padding-right: 12px;
-  padding-bottom: 10px;
-  padding-left: 12px;
-  background: var(--card);
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--l1);
+  width: 100%;
+  padding: 10px 12px 11px 12px;
+  background: var(--bg-4);
+  box-shadow: inset 0 0 0 1px var(--l1);
   border-radius: 10px;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
+[data-role="history-row"]:hover { background: var(--bg-5); }
 [data-role="history-row-active"] {
-  background: var(--raise);
-  border-color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
+[data-role="section-title"] {
+  margin-top: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--l1);
+  color: var(--t2);
+  font-weight: 600;
+  font-size: 13px;
+}
+[data-role="status-row"] { font-size: 12.5px; }
 [data-role="replace-hint"] { font-size: 12px; margin-bottom: 4px; }
 [data-role="phase-detail"], [data-role="loading-hint"] { font-size: 12px; }
-.sf-field[data-variant="row"] .sf-field-ctl { width: 340px; }
-.sf-field[data-variant="row"] .sf-input { width: 340px; }
+.sf-field[data-variant="row"] .sf-field-ctl { width: 380px; justify-content: flex-end; }
+.sf-field[data-variant="row"] .sf-field-ctl .sf-input { width: 380px !important; max-width: 380px; flex: 1 1 380px; }
 """
 
 
@@ -587,6 +605,27 @@ def short_label(label: str) -> str:
 def short_text(text: str, limit: int = 44) -> str:
     text = " ".join(text.split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+_CJK_CHAR = re.compile(r"[　-〿㐀-鿿＀-￯]")
+
+
+def flow_text(text: str) -> str:
+    """Fold a PDF/LLM quote's line breaks into one flowing paragraph.
+
+    PDF text layers (and the model quoting them) break tables and wrapped
+    lines into tiny fragments; rendered as-is each fragment becomes its own
+    line. CJK lines join without a space, other lines with one.
+    """
+    out = ""
+    for raw in str(text or "").splitlines():
+        line = " ".join(raw.split())
+        if not line:
+            continue
+        if out and not (_CJK_CHAR.match(out[-1]) or _CJK_CHAR.match(line[0])):
+            out += " "
+        out += line
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1499,6 +1538,7 @@ class Console:
             right.append(
                 ui.button(
                     label,
+                    icon="history",
                     size="sm",
                     variant="quiet",
                     key="ask.history.open",
@@ -1667,7 +1707,7 @@ class Console:
                     ),
                 ]
             )
-            content.append(ui.card(*card, key="ask.loading"))
+            content.append(ui.card(*card, key="ask.loading", tone="accent"))
         elif self.cancelled and self.question:
             content = [self._composer(), self._question_node(self.question)]
             content.append(
@@ -1751,6 +1791,7 @@ class Console:
                 "id": qid,
                 "text": question,
                 "detail": EXAMPLE_TYPE_LABELS.get(qtype, qtype),
+                "icon": EXAMPLE_TYPE_ICONS.get(qtype, "prompt"),
             }
             for qid, qtype, question in self.examples
         ]
@@ -1782,8 +1823,11 @@ class Console:
         ]
 
     @staticmethod
-    def _section_head(text: str, key: str) -> Any:
-        return ui.text([ui.span(text, "muted")], role="section-title", key=key)
+    def _section_head(text: str, key: str, icon: str | None = None) -> Any:
+        label = ui.text([ui.span(text)], key=f"{key}.text")
+        if icon is None:
+            return ui.col(label, role="section-title", key=key)
+        return ui.row(ui.icon(icon, tone="muted"), label, gap="xs", align="center", role="section-title", key=key)
 
     def _result_nodes(self, result: dict[str, Any], *, expand_all: bool = False) -> list[Any]:
         nodes: list[Any] = []
@@ -1810,7 +1854,9 @@ class Console:
         if citations:
             nodes.append(
                 ui.col(
-                    self._section_head(f"通过原文校验的引用（{len(citations)}）", "ask.citations.head"),
+                    self._section_head(
+                        f"通过原文校验的引用（{len(citations)}）", "ask.citations.head", icon="shield"
+                    ),
                     self._citations_table(citations),
                     gap="xs",
                     role="citations",
@@ -1822,7 +1868,7 @@ class Console:
             nodes.append(
                 ui.button(
                     f"被拒引用（{len(rejected)}）",
-                    icon="chev-r",
+                    icon="chev" if self.show_rejected else "chev-r",
                     size="sm",
                     variant="quiet",
                     keys=["d"],
@@ -1843,7 +1889,7 @@ class Console:
         nodes.append(
             ui.button(
                 " · ".join(head_bits),
-                icon="chev-r",
+                icon="chev" if self.show_diagnostics else "chev-r",
                 size="sm",
                 variant="quiet",
                 keys=["d"],
@@ -1859,6 +1905,7 @@ class Console:
             ui.row(
                 ui.button(
                     "导出 Markdown",
+                    icon="download",
                     size="sm",
                     variant="quiet",
                     key="ask.export",
@@ -1901,20 +1948,36 @@ class Console:
         missing = result.get("missing") or []
         if missing and result_state(result) != "no_hits":
             body.append(
-                ui.text([ui.span("缺少证据：", "muted"), ui.span(", ".join(str(m) for m in missing))])
+                ui.row(
+                    ui.icon("info", tone="warning"),
+                    ui.text(
+                        [
+                            ui.span("缺少证据：", "muted"),
+                            ui.span(", ".join(str(m) for m in missing)),
+                        ]
+                    ),
+                    gap="xs",
+                    align="start",
+                    key="ask.missing",
+                )
             )
         citations = result.get("citations") or []
         rejected = result.get("rejected_citations") or []
         if citations or rejected:
             body.append(
-                ui.text(
-                    [
-                        ui.span(
-                            f"引用校验（原文子串匹配）：{len(citations)} 通过 / {len(rejected)} 被拒",
-                            "muted",
-                        )
-                    ],
-                    key="ask.citation.summary",
+                ui.row(
+                    ui.badge(
+                        f"{len(citations)} 通过 / {len(rejected)} 被拒",
+                        tone="warning" if rejected else "success",
+                        key="ask.citation.summary.badge",
+                    ),
+                    ui.text(
+                        [ui.span("引用校验（原文子串匹配）", "muted")],
+                        key="ask.citation.summary",
+                    ),
+                    gap="sm",
+                    align="center",
+                    key="ask.citation.summary.row",
                 )
             )
             body.append(
@@ -1930,6 +1993,7 @@ class Console:
             icon=icon,
             meta=" · ".join(meta_parts) or None,
             end=badge,
+            tone=None if state == "answered" else copy["tone"],
             key="ask.answer",
         )
 
@@ -1944,16 +2008,24 @@ class Console:
             entry_id = f"cite-{i}"
             active = self.citation_cursor == entry_id
             rows.append(
-                ui.col(
-                    ui.row(
-                        ui.text([ui.span(sid, "code")], key="ask.citation.sid"),
-                        ui.text([ui.span(source, "muted")], key="ask.citation.source"),
-                        gap="sm",
-                        align="center",
-                        key="ask.citation.meta",
+                ui.row(
+                    ui.col(
+                        ui.row(
+                            ui.badge(sid, tone="accent" if active else "neutral", key="ask.citation.sid"),
+                            ui.text([ui.span(source, "muted")], key="ask.citation.source"),
+                            gap="sm",
+                            align="center",
+                            key="ask.citation.meta",
+                        ),
+                        ui.text(flow_text(quote), role="citation-quote-text", key="ask.citation.quote"),
+                        gap="xs",
+                        grow=1,
+                        key="ask.citation.body",
                     ),
-                    ui.text(quote, role="citation-quote-text", key="ask.citation.quote"),
-                    gap="xs",
+                    ui.icon("chev-r", tone="accent" if active else "muted", key="ask.citation.open"),
+                    gap="sm",
+                    align="center",
+                    justify="between",
                     role="citation-row-active" if active else "citation-row",
                     key=f"ask.citation.{i}",
                     on_click=lambda _ev, cid=entry_id: self.open_citation(cid),
@@ -2079,7 +2151,13 @@ class Console:
                 ui.text([ui.span(rejection_explanation(reason), "muted")], key="ask.citation.reason.hint")
             )
         body.append(ui.text([ui.span("引文", "muted")], key="ask.citation.quote.caption"))
-        body.append(ui.text([ui.span(quote, "code")], role="citation-quote-text", key="ask.citation.quote"))
+        body.append(
+            ui.col(
+                ui.text([ui.span(flow_text(quote), "code")], role="citation-quote-text", key="ask.citation.quote"),
+                role="quote-block",
+                key="ask.citation.quote.block",
+            )
+        )
         context = self._citation_context_text(doc, page, quote)
         if context:
             body.append(ui.text([ui.span("页面上下文", "muted")], key="ask.citation.context.caption"))
@@ -2104,19 +2182,38 @@ class Console:
                     key="ask.citation.context.empty",
                 )
             )
-        foot = ui.text(
-            [
-                ui.span("↑↓", "key"),
-                ui.span(" 切换引用   ", "muted"),
-                ui.span("esc", "key"),
-                ui.span(" 关闭", "muted"),
-            ],
-            key="ask.citation.foot",
+        entries = self._visible_citation_entries()
+        ids = [str(entry["id"]) for entry in entries]
+        pos = ids.index(self.citation_open) if self.citation_open in ids else 0
+        alone = len(ids) <= 1
+        foot = ui.row(
+            ui.button(
+                "上一条",
+                icon="arrow-up",
+                size="sm",
+                variant="quiet",
+                disabled="只有一条引用" if alone else (pos == 0),
+                key="ask.citation.prev",
+                on_click=lambda _: self.move_citation(-1),
+            ),
+            ui.button(
+                "下一条",
+                icon="arrow-down",
+                size="sm",
+                variant="quiet",
+                disabled="只有一条引用" if alone else (pos >= len(ids) - 1),
+                key="ask.citation.next",
+                on_click=lambda _: self.move_citation(1),
+            ),
+            ui.text([ui.span(f"{pos + 1} / {len(ids)}", "muted")], key="ask.citation.foot"),
+            gap="sm",
+            align="center",
+            key="ask.citation.nav",
         )
         return ui.overlay(
             *body,
             head=f"引用原文 · {sid}",
-            icon="info",
+            icon="doc",
             meta=source,
             end=ui.button(
                 "关闭",
@@ -2153,13 +2250,27 @@ class Console:
                 question = str(entry.get("question") or "")
                 res = entry.get("result") or {}
                 state = result_state(res)
-                meta = f"{RESULT_STATE_COPY[state]['label']} · {format_saved_at(str(entry.get('saved_at') or ''))}"
+                saved = format_saved_at(str(entry.get("saved_at") or ""))
                 active = self.history_cursor == eid
                 rows.append(
-                    ui.col(
-                        ui.text(question, role="history-question", key=f"history.q.{eid}"),
-                        ui.text([ui.span(meta, "muted")], key=f"history.meta.{eid}"),
-                        gap="none",
+                    ui.row(
+                        ui.col(
+                            ui.text(question, role="history-question", key=f"history.q.{eid}"),
+                            ui.text(
+                                [
+                                    ui.span(RESULT_STATE_COPY[state]["label"], RESULT_STATE_COPY[state]["tone"]),
+                                    ui.span(f" · {saved}" if saved else "", "muted"),
+                                ],
+                                key=f"history.meta.{eid}",
+                            ),
+                            gap="xs",
+                            grow=1,
+                            key=f"history.body.{eid}",
+                        ),
+                        ui.icon("chev-r", tone="accent" if active else "muted", key=f"history.open.{eid}"),
+                        gap="sm",
+                        align="center",
+                        justify="between",
                         role="history-row-active" if active else "history-row",
                         key=f"history.row.{eid}",
                         on_click=lambda _ev, target=eid: self.load_history_entry(target),
@@ -2169,8 +2280,9 @@ class Console:
         foot = ui.row(
             ui.button(
                 "确认清空？" if self.history_clear_confirm else "清空全部",
+                icon="trash",
                 size="sm",
-                variant="quiet",
+                variant="danger" if self.history_clear_confirm else "quiet",
                 disabled=not self.history,
                 key="history.clear",
                 on_click=lambda _: self.confirm_clear_history(),
@@ -2189,7 +2301,7 @@ class Console:
         return ui.overlay(
             *body,
             head="最近问答",
-            icon="info",
+            icon="history",
             meta=f"{len(self.history)} 条 · 仅本机",
             foot=foot,
             side="right",
@@ -2300,6 +2412,20 @@ class Console:
             on_select=lambda ev: self.switch_eval_mode(getattr(ev, "item", None)),
         )
 
+    @staticmethod
+    def _delta_cell(metric: str, before: Any, after: Any) -> Any:
+        """Delta text tinted by whether the change is an improvement."""
+        text = delta_pp(before, after)
+        try:
+            value = float(text)
+        except (TypeError, ValueError):
+            return [ui.span(text, "muted")]
+        if abs(value) < 0.05:
+            return [ui.span(text, "muted")]
+        lower_is_better = metric == "过度拒答率"
+        improved = (value < 0) if lower_is_better else (value > 0)
+        return [ui.span(text, "success" if improved else "error")]
+
     def _compare_table(self, previous: Summary, current: Summary) -> Any:
         cols = [
             {"id": "type", "head": "题型", "priority": 9},
@@ -2341,7 +2467,7 @@ class Console:
                             "metric": metric,
                             "prev": f"{pct(before_rate)}（{ratio(before.get(num_key), before.get(den_key))}）",
                             "cur": f"{pct(after_rate)}（{ratio(after.get(num_key), after.get(den_key))}）",
-                            "delta": delta_pp(before_rate, after_rate),
+                            "delta": self._delta_cell(metric, before_rate, after_rate),
                         },
                     }
                 )
@@ -2366,7 +2492,9 @@ class Console:
             nodes.extend(
                 [
                     self._section_head(
-                        f"分题型对照（{previous.label} → {current.label}）", "eval.compare.head"
+                        f"分题型对照（{previous.label} → {current.label}）",
+                        "eval.compare.head",
+                        icon="swap",
                     ),
                     self._compare_table(previous, current),
                     ui.text(
@@ -2384,13 +2512,19 @@ class Console:
         else:
             nodes.extend(
                 [
-                    self._section_head(f"当前默认分题型（{current.label}）", "eval.types.head"),
+                    self._section_head(
+                        f"当前默认分题型（{current.label}）", "eval.types.head", icon="grid"
+                    ),
                     self._type_table(current),
                 ]
             )
         nodes.extend(
             [
-                self._section_head("实验历程（同一 120 题，探索性；按预注册判定）", "eval.history.head"),
+                self._section_head(
+                    "实验历程（同一 120 题，探索性；按预注册判定）",
+                    "eval.history.head",
+                    icon="history",
+                ),
                 self._history_table(),
             ]
         )
@@ -2638,21 +2772,41 @@ class Console:
             )
         )
         if self.save_message:
-            prefix = "✗ " if self.save_error else "✓ "
             nodes.append(
-                ui.text(
-                    [ui.span(prefix + self.save_message)],
-                    tone="error" if self.save_error else "success",
-                    key="settings.save.message",
+                ui.row(
+                    ui.icon(
+                        "x-circle" if self.save_error else "check",
+                        tone="error" if self.save_error else "success",
+                    ),
+                    ui.text(
+                        [ui.span(self.save_message, "error" if self.save_error else "success")],
+                        key="settings.save.message",
+                    ),
+                    gap="sm",
+                    align="center",
+                    role="status-row",
+                    key="settings.save.row",
                 )
             )
         if self.test_message:
-            prefix = "✗ " if self.test_error else "✓ "
+            testing = self.testing and self.test_message == "正在测试连接…"
             nodes.append(
-                ui.text(
-                    [ui.span(prefix + self.test_message)],
-                    tone="error" if self.test_error else "success",
-                    key="settings.test.message",
+                ui.row(
+                    ui.spinner() if testing else ui.icon(
+                        "x-circle" if self.test_error else "check",
+                        tone="error" if self.test_error else "success",
+                    ),
+                    ui.text(
+                        [ui.span(
+                            self.test_message,
+                            "muted" if testing else ("error" if self.test_error else "success"),
+                        )],
+                        key="settings.test.message",
+                    ),
+                    gap="sm",
+                    align="center",
+                    role="status-row",
+                    key="settings.test.row",
                 )
             )
         nodes.append(
@@ -2673,7 +2827,7 @@ class Console:
         nodes.append(
             ui.button(
                 "环境变量对照",
-                icon="chev-r",
+                icon="chev" if self.show_env else "chev-r",
                 size="sm",
                 variant="quiet",
                 key="settings.env.toggle",

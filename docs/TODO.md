@@ -1,10 +1,10 @@
 # 待办与下一步
 
-> 更新：2026-12-24。本文是当前唯一的待办清单；已完成工作的过程记录见 `docs/LOG.md` 与 `docs/VERIFICATION.md`，范围边界见 `docs/architecture.md` §8 与 `week12/final_report.md` §8.1。
+> 更新：2026-12-25。本文是当前唯一的待办清单；已完成工作的过程记录见 `docs/LOG.md` 与 `docs/VERIFICATION.md`，范围边界见 `docs/architecture.md` §8 与 `week12/final_report.md` §8.1。
 >
-> 状态基线：标签 `v1.8` 指向 `fb79dac`（含 P0 信任闭环、P1 多跳检索 round-2 接入、P2 混合检索与 claim checker round-2 门禁）。Tern 输入焦点/失焦交互修复与本文档位于其后的提交，发布前需要重新决定是否打新标签或移动标签。
+> 状态基线：标签 `v1.8` 指向 `fb79dac`（含 P0 信任闭环、P1 多跳检索 round-2 接入、P2 混合检索与 claim checker round-2 门禁）。Tern 输入焦点/失焦交互修复、Tern UI/UX 重设计、引文换行折叠与本文档位于其后的提交，发布前需要重新决定是否打新标签或移动标签。
 >
-> 验证基线（2026-12-24）：`.venv` 全量 600 条通过；系统 Python 3.14 为 535 条通过、65 条跳过；`scripts/verify_docs_consistency.py` 14/14 PASS。
+> 验证基线（2026-12-25）：`.venv` 全量 602 条通过；系统 Python 3.14 为 535 条通过、67 条跳过；`scripts/verify_docs_consistency.py` 14/14 PASS。
 
 ## 成熟度结论
 
@@ -47,6 +47,7 @@
 - [ ] **最近问答单条删除**：目前只有「清空全部」，没有单条删除。
 - [ ] **工作台候选（P1/P2）**：命令面板、多轮（不做假多轮）、流式输出、评测对照台。
 - 已完成（2026-12-24）：输入框派生节点 id 聚焦、点击外部失焦并隐藏光标、失焦时文本键门控、示例点击保持焦点、配置字段焦点切换与 `Tab` 恢复、浮层点击外部关闭并恢复焦点（见 `docs/VERIFICATION.md` §25）。
+- 已完成（2026-12-25）：Tern 控制台 UI/UX 重设计（问题气泡、回答卡状态语义色、通栏引用卡片与 chevron、原文浮层上一条/下一条导航、历史状态色标、评测 delta 方向色、配置 380px 输入框与图标反馈行、示例类型图标）与引文换行折叠 `flow_text()`（见 `docs/VERIFICATION.md` §27）。
 
 ## 4. 工程卫生（低优先，不阻塞功能）
 
