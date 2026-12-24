@@ -460,3 +460,36 @@ Manifest: week05/index/manifest.json
 | Claim 解读（必须同读） | 门禁为 H6 时代绝对阈值；新快照基线本身高于阈值；通过的两个策略相对新基线分别降 2/1 正确、增 4/2 过度拒答 → 属“历史阈值下通过、对新基线退化”，**不启用自动拒答**、不改默认行为；人工金标与独立留出集仍未建 |
 | 测试与文档 | `.venv` 全量 **595 passed**；系统 Python 3.14 **535 passed, 60 skipped**；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；新增文件 ruff 清零；README / 模块 README / checklist 计数更新为 595 / 535 / 60；失败归因文档追加 §5 |
 | 边界 | 两项 round 2 均为非盲、同 120 题探索性；不外推；P2 embedding 未上线；claim 拒答未启用；H6 基线数字未改 |
+
+
+## 25. Tern 输入焦点与点击外部失焦交互修复（2026-12-24）
+
+> 触发：用户实机反馈（先是不显示输入光标，随后是点击空白处光标不消失）；仅改 Tern 控制台界面交互与测试/文档，不改 `ask.py`、检索、题库、评测口径与历史结论。
+
+| 项 | 结果 |
+|---|---|
+| 光标不显示根因 | Tern `focus` 操作按视图派生的节点 id 寻址（实际为 `main.main.scroll.ask.page.ask.stage.ask.input` / `...settings...api_key`），此前传的是构造 key `ask.input` / `settings.*`，无节点匹配；且主循环每次渲染都无条件重新 `focus`，无法失焦 |
+| 修复（焦点 id） | 新增 `node_id_for_key` / `key_for_node_id` 用 `tern_sdk.reconcile.View.build(view)` 做逻辑 key ↔ 派生 id 映射；`Console.focus_node_id()` 供主循环每次渲染/`FocusEvent` 后使用；`handle_focus` / `handle_action` 先映射再切配置字段焦点或 reveal |
+| 修复（失焦与门控） | 问答/配置输入与引用/历史浮层增加 `actions={"outside": ...}`：点击外部失焦（隐藏聚焦环与键盘焦点，sans `field` 光标不再显示）；`input_focused` 状态控制 `focus_id()`/`focus_node_id()` 返回 `None`；失焦时文本键不改草稿/配置字段；示例卡片点击的 activate 先于输入 outside 动作到达时用 `_refocus_pending` 保持焦点；配置字段点击互换、`Tab` 恢复并切换、`继续编辑`/关闭浮层/重选历史后恢复问答焦点；引用与最近问答浮层点击外部关闭（原 `on_action close` 未接 `actions`） |
+| 回归测试 | `tests/test_tern_app.py` 58→62 项（派生 id 焦点、问答失焦/输入门控、示例点击保持焦点、配置字段失焦/切换/Tab、浮层关闭恢复焦点并断言 `outside=close`）；`.venv` 全量 **600 passed**；系统 Python 3.14 **535 passed, 65 skipped** |
+| 真实 Tern headless 复核 | `tern shot` 点击输入框：`.sf-input.focused` 出现、`.sf-caret` 随闪烁相位 opacity `1 → 0 → 1`；点击空白：`.focused` 消失、光标不再显示，失焦后输入 `zzz` 不进入草稿；示例卡片点击后保持 `.focused` 与光标；配置页空白失焦/点击字段切换/失焦输入被忽略/失焦后 `Tab` 恢复并切到下一字段（下一轮实际运行需重启 `datasheet-qa` 载入新模块） |
+| 文档与验证 | README / 模块 README / checklist 测试计数同步为 600 / 535 / 65 与 62 项 Tern 测试；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；新增代码 ruff 无新增提示（既有基线 7 条） |
+| 边界 | 不改变 `ask.py`/`retriever.py`/实验产物/`.env`；改动未提交；无独立桌面人工走查（仅 headless `tern shot` + 离线测试） |
+
+
+## 26. 待办文档化与全量项目维护（2026-12-24）
+
+> 目的：把当前待办固化到仓库文档，随后做一次项目级维护检查；不改问答/检索/评测口径、依赖与 `.env`。
+
+| 项 | 结果 |
+|---|---|
+| 待办文档 | 新增 `docs/TODO.md`（成熟度结论、阻塞项、研究/接入决策、Tern 收尾、工程卫生、明确不做清单）；README 首页与 `docs/architecture.md` §9 增加指针；引用的协议与代码路径均已核对存在 |
+| 测试 | `.venv` 全量 600 条通过；系统 Python 3.14 为 535 条通过、65 条跳过（与 README / 模块 README / checklist 计数一致） |
+| 文档一致性 | `scripts/verify_docs_consistency.py` → 14/14 PASS（含 pytest 收集 600 条）；`git diff --check` 通过 |
+| 链接检查 | 全仓 143 个 Markdown 的相对链接扫描：仅 `docs/REPORT.md` 两处 `…` 占位符被当成链接，无真实失效链接 |
+| 脱敏与密钥 | 已跟踪文件无本机绝对路径（`C:\Users\...` / `/Users/...` / 本机用户名）；无跟踪 `.env`、PDF、私钥；仅 `.env.example` 占位 `YOUR_API_KEY_HERE` 与测试里的假 key（如 `sk-test-secret`）；`.env` 保持 ignored 且未读取 |
+| 体积与临时文件 | 既有跟踪文件 518 个 + 新增 `docs/TODO.md`；最大跟踪文件为实验产物 `real_datasheet_qa/experiments/p2_hybrid/ablation_results.json`（约 749 KB），其余为实验 JSONL 与展示截图；无 `.tmp`/`.bak`/`scratch/` 残留；清理测试生成的 `__pycache__` / `.pytest_cache` / `.ruff_cache` |
+| Lint 基线 | 改动文件仅余既有 7 条 ruff 基线提示（RUF100×6、RUF059×1）；全仓 `ruff check .` 默认规则 324 条既有提示（集中在历史周代码），未批量清理以免混合功能改动，已在 TODO §4 记录 |
+| 文档体量 | `README.md` 381 行、`docs/TODO.md` 62 行、`docs/architecture.md` 125 行、`docs/VERIFICATION.md` 477 行、`docs/LOG.md` 672 行、`docs/REPORT.md` 1173 行，均在软上限内 |
+| 发布状态 | 本轮提交在 `v1.8`（`fb79dac`）之后；未移动 `v1.8` 标签、未改 Release，是否重新发布记入 `docs/TODO.md` §4 |
+| 边界 | 本轮仅修复 Tern 焦点/失焦交互、补待办文档与文档维护，不改 `ask.py` / 检索 / 题库 / 实验产物 / 依赖 / `.env` |

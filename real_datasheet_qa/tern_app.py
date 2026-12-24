@@ -594,6 +594,30 @@ def short_text(text: str, limit: int = 44) -> str:
 # ---------------------------------------------------------------------------
 
 
+def node_id_for_key(view: Mapping[str, Any], key: str | None) -> str | None:
+    """Return Tern's derived node id for the focusable node built with ``key``.
+
+    Tern addresses nodes by the id derived from their path in the view
+    (region, then every key down the tree), not by the builder ``key`` alone.
+    """
+    if not key or tern_sdk is None:
+        return None
+    built = tern_sdk.reconcile.View.build(view)
+    for node_id, tree in built.nodes().items():
+        if tree.kind in ("input", "editor") and tree.props.get("key") == key:
+            return node_id
+    return None
+
+
+def key_for_node_id(view: Mapping[str, Any], node_id: str | None) -> str | None:
+    """Return the builder ``key`` of the node Tern addressed by ``node_id``."""
+    if not isinstance(node_id, str) or tern_sdk is None:
+        return None
+    tree = tern_sdk.reconcile.View.build(view).nodes().get(node_id)
+    key = tree.props.get("key") if tree is not None else None
+    return key if isinstance(key, str) else None
+
+
 def utf16_len(text: str) -> int:
     """Length of ``text`` in UTF-16 code units (Tern's caret unit)."""
     return len(text.encode("utf-16-le")) // 2
@@ -691,6 +715,8 @@ class Console:
         self.tab = "ask"
         self.draft = ""
         self.cursor = 0
+        self.input_focused = True
+        self._refocus_pending = False
         self.example_filled = False
         self.show_rejected = False
         self.show_diagnostics = False
@@ -802,6 +828,8 @@ class Console:
     def close_citation(self) -> None:
         if self.citation_open is not None:
             self.citation_open = None
+            if self.tab == "ask":
+                self.input_focused = True
             self._touch()
 
     def _load_history(self) -> None:
@@ -880,6 +908,8 @@ class Console:
     def close_history(self) -> None:
         if self.show_history:
             self.show_history = False
+            if self.tab == "ask":
+                self.input_focused = True
             self.history_clear_confirm = False
             self._touch()
 
@@ -910,6 +940,8 @@ class Console:
         self.history_cursor = None
         self.history_clear_confirm = False
         self.show_history = False
+        if self.tab == "ask":
+            self.input_focused = True
         self._persist_history()
         self._touch()
 
@@ -921,6 +953,7 @@ class Console:
         result = dict(entry.get("result") or {})
         result["_from_history"] = True
         self.tab = "ask"
+        self.input_focused = True
         self.loading = False
         self.cancelled = False
         self.error = None
@@ -968,6 +1001,7 @@ class Console:
     def switch_tab(self, tab: str) -> None:
         if tab in ("ask", "eval", "settings"):
             self.tab = tab
+            self.input_focused = True
             self.settings_leave_confirm = False
             self.citation_open = None
             self.citation_cursor = None
@@ -1004,6 +1038,8 @@ class Console:
 
     def dismiss_leave(self) -> None:
         self.settings_leave_confirm = False
+        if self.tab == "settings":
+            self.input_focused = True
         self._touch()
 
     def leave_settings(self) -> None:
@@ -1011,15 +1047,46 @@ class Console:
         self.switch_tab("ask")
 
     def focus_id(self) -> str | None:
+        if not self.input_focused:
+            return None
         if self.tab == "ask":
             return "ask.input"
         if self.tab == "settings":
             return self.form.focus_id()
         return None
 
+    def focus_node_id(self) -> str | None:
+        """Derived Tern id of the focused input (the id the ``focus`` op takes)."""
+        return node_id_for_key(self.view(), self.focus_id())
+
+    def blur_ask_input(self) -> None:
+        """Drop the composer caret after an outside click (ask tab)."""
+        if self._refocus_pending:
+            # Tern sends the suggestion's activate before the input's outside
+            # action for the same click; keep the caret the click asked for.
+            self._refocus_pending = False
+            if self.tab == "ask":
+                self.input_focused = True
+            return
+        if self.tab == "ask" and self.input_focused:
+            self.input_focused = False
+            self._touch()
+
+    def blur_field(self, name: str) -> None:
+        """Drop a settings field's caret after an outside click."""
+        if self.tab == "settings" and self.input_focused and self.form.focus == name:
+            self.input_focused = False
+            self._touch()
+
     def handle_focus(self, node_id: str | None) -> None:
-        if self.tab == "settings" and node_id:
-            self.form.focus_from_id(node_id)
+        if not node_id:
+            return
+        key = key_for_node_id(self.view(), node_id)
+        if self.tab == "ask":
+            if key == "ask.input":
+                self.input_focused = True
+        elif self.tab == "settings" and key is not None and self.form.focus_from_id(key):
+            self.input_focused = True
 
     def toggle_reveal(self) -> None:
         self.key_revealed = not self.key_revealed
@@ -1029,13 +1096,11 @@ class Console:
         """Handle raw ActionEvents not consumed by a node callback."""
         node_id = getattr(event, "id", None)
         act = getattr(event, "act", None)
-        if self.tab == "settings" and node_id == SETTINGS_FIELD_IDS["api_key"] and act in (
-            "reveal",
-            "toggle",
-            "click",
-        ):
-            self.toggle_reveal()
-            return True
+        if self.tab == "settings" and act in ("reveal", "toggle", "click"):
+            key = key_for_node_id(self.view(), node_id)
+            if key == SETTINGS_FIELD_IDS["api_key"]:
+                self.toggle_reveal()
+                return True
         return False
 
     def clear(self) -> None:
@@ -1270,13 +1335,14 @@ class Console:
                 else:
                     self.leave_settings()
             elif name in ("tab", "backtab"):
+                self.input_focused = True
                 self.form.cycle(-1 if name == "backtab" or shift else 1)
                 self._touch()
             elif name == "enter":
                 self.save_form()
             elif ctrl and name == "t":
                 self.test_form()
-            elif self.form.handle_key(key):
+            elif self.input_focused and self.form.handle_key(key):
                 self.form_errors.pop(self.form.focus, None)
                 self.settings_leave_confirm = False
                 self.save_message = None
@@ -1356,6 +1422,8 @@ class Console:
             if self.result is not None and name == "d":
                 self.toggle_details()
                 return False
+        if not self.input_focused:
+            return False
         self.draft, self.cursor = apply_edit_key(self.draft, self.cursor, key)
         self.example_filled = False
         return False
@@ -1364,6 +1432,7 @@ class Console:
         if 0 <= index < len(self.examples):
             _qid, _qtype, question = self.examples[index]
             self.tab = "ask"
+            self.input_focused = True
             self.draft = question
             self.cursor = len(question)
             self.example_filled = True
@@ -1374,6 +1443,8 @@ class Console:
         question = self.example_map.get(item or "")
         if question:
             self.tab = "ask"
+            self.input_focused = True
+            self._refocus_pending = True
             self.draft = question
             self.cursor = len(question)
             self.example_filled = True
@@ -1513,7 +1584,9 @@ class Console:
             on_action={
                 "submit": lambda _ev: self.submit(self.draft),
                 "clear": lambda _ev: self.clear(),
+                "blur": lambda _ev: self.blur_ask_input(),
             },
+            actions={"outside": "blur"},
         )
 
     @staticmethod
@@ -2058,6 +2131,7 @@ class Console:
             variant="edge",
             size=0.44,
             key="ask.citation.overlay",
+            actions={"outside": "close"},
             on_action={"close": lambda _ev: self.close_citation()},
         )
 
@@ -2122,6 +2196,7 @@ class Console:
             variant="edge",
             size=0.44,
             key="ask.history.overlay",
+            actions={"outside": "close"},
             on_action={"close": lambda _ev: self.close_history()},
         )
 
@@ -2452,6 +2527,8 @@ class Console:
                 secret=True,
                 reveal=self.key_revealed,
                 key=fid,
+                actions={"outside": "blur"},
+                on_action={"blur": lambda _ev, n=name: self.blur_field(n)},
             )
         else:
             icon = "link" if name == "base_url" else ("search" if name == "model" else None)
@@ -2466,6 +2543,8 @@ class Console:
                 variant="field",
                 icon=icon,
                 key=fid,
+                actions={"outside": "blur"},
+                on_action={"blur": lambda _ev, n=name: self.blur_field(n)},
             )
         return ui.field(
             control,
@@ -2868,7 +2947,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         with session, session.open(mode="screen", title="Datasheet QA", font="sans") as surface:
             surface.stylesheet("desk", DESK_CSS)
             surface.render(console.view())
-            surface.focus(console.focus_id())
+            surface.focus(console.focus_node_id())
             dirty = False
             next_tick = 0.0
             while True:
@@ -2880,7 +2959,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                         dirty = True
                     elif isinstance(item, FocusEvent):
                         console.handle_focus(getattr(item, "id", None))
-                        surface.focus(console.focus_id())
+                        surface.focus(console.focus_node_id())
                     elif (
                         ActionEvent is not None
                         and isinstance(item, ActionEvent)
@@ -2898,7 +2977,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                     break
                 if dirty:
                     surface.render(console.view())
-                    surface.focus(console.focus_id())
+                    surface.focus(console.focus_node_id())
                     dirty = False
     finally:
         restore_console()

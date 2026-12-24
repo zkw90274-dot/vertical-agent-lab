@@ -622,6 +622,112 @@ def test_settings_form_key_editing_and_focus():
     assert form.cycle(1) == "output_price" and form.cycle(1) == "base_url"
 
 
+def test_focus_targets_use_derived_tern_node_ids():
+    console = make_console()
+    assert console.focus_id() == "ask.input"
+    ask_id = console.focus_node_id()
+    assert ask_id is not None and ask_id != "ask.input"
+    assert ask_id == tern_app.node_id_for_key(console.view(), "ask.input")
+    console.switch_tab("settings")
+    base_id = console.focus_node_id()
+    assert base_id is not None and base_id == tern_app.node_id_for_key(console.view(), "settings.base_url")
+    model_id = tern_app.node_id_for_key(console.view(), "settings.model")
+    assert model_id is not None
+    console.handle_focus(model_id)
+    assert console.focus_id() == "settings.model"
+    assert console.focus_node_id() == model_id
+
+
+def test_ask_focus_blurs_on_outside_click_and_restores_on_focus():
+    console = make_console(runner=lambda _q: sample_result())
+    assert console.focus_id() == "ask.input"
+    console.blur_ask_input()
+    assert console.input_focused is False
+    assert console.focus_id() is None and console.focus_node_id() is None
+    assert console.handle_key(key("a", "a")) is False
+    assert console.draft == ""
+    ask_id = tern_app.node_id_for_key(console.view(), "ask.input")
+    console.handle_focus(ask_id)
+    assert console.input_focused is True
+    assert console.focus_id() == "ask.input"
+    assert console.focus_node_id() == ask_id
+    assert console.handle_key(key("a", "a")) is False
+    assert console.draft == "a"
+
+    console = make_console()
+    console.blur_ask_input()
+    assert console.handle_key(key("1", "1")) is False
+    assert console.input_focused is True
+    assert console.draft == console.examples[0][2]
+
+
+def test_suggestion_click_keeps_focus_through_outside_action():
+    console = make_console(runner=lambda _q: sample_result())
+    qid, _qtype, question = console.examples[0]
+    console._activate_suggestion(SimpleNamespace(item=qid))
+    assert console.draft == question and console.input_focused is True
+    # Tern delivers the suggestion's activate before the input's outside action.
+    console.blur_ask_input()
+    assert console.input_focused is True
+    assert console.focus_node_id() == tern_app.node_id_for_key(console.view(), "ask.input")
+    # That outside action belonged to the suggestion click; a later click blurs.
+    console.blur_ask_input()
+    assert console.input_focused is False
+
+
+def test_settings_focus_blurs_and_moves_between_fields():
+    console = make_console()
+    console.switch_tab("settings")
+    view = console.view()
+    base_id = tern_app.node_id_for_key(view, "settings.base_url")
+    model_id = tern_app.node_id_for_key(view, "settings.model")
+    api_id = tern_app.node_id_for_key(view, "settings.api_key")
+    assert console.focus_node_id() == base_id
+    console.blur_field("base_url")
+    assert console.input_focused is False and console.focus_node_id() is None
+    assert console.handle_key(key("a", "a")) is False
+    assert console.form.values["base_url"] == ""
+
+    console.handle_key(key("tab"))
+    assert console.input_focused is True and console.form.focus == "model"
+    assert console.focus_node_id() == model_id
+    console.handle_focus(api_id)
+    assert console.form.focus == "api_key" and console.input_focused is True
+    console.blur_field("model")
+    assert console.input_focused is True and console.form.focus == "api_key"
+    assert console.handle_key(key("b", "b")) is False
+    assert console.form.values["api_key"] == "b"
+
+    console.blur_field("api_key")
+    assert console.input_focused is False
+    console.handle_focus(model_id)
+    assert console.form.focus == "model" and console.input_focused is True
+    assert console.focus_node_id() == model_id
+    console.settings_leave_confirm = True
+    console.blur_field("model")
+    assert console.input_focused is False
+    console.dismiss_leave()
+    assert console.input_focused is True and console.focus_node_id() == model_id
+
+
+def test_overlay_close_restores_ask_focus():
+    console = make_console(runner=lambda _q: sample_result())
+    console.ask_sync("TP4056？")
+    assert console.input_focused is True
+    console.blur_ask_input()
+    assert console.open_citation() is None or console.citation_open is not None
+    assert console.input_focused is False
+    layer_text = view_json(console.view()["layer"])
+    assert '"outside": "close"' in layer_text
+    console.close_citation()
+    assert console.input_focused is True and console.focus_id() == "ask.input"
+    console.blur_ask_input()
+    console.open_history()
+    assert console.input_focused is False
+    console.close_history()
+    assert console.input_focused is True and console.focus_id() == "ask.input"
+
+
 def test_settings_save_applies_updates():
     saved: dict[str, str] = {}
 
@@ -638,12 +744,12 @@ def test_settings_save_applies_updates():
     )
     console.switch_tab("settings")
     assert console.focus_id() == "settings.base_url"
-    console.handle_focus("settings.model")
+    console.handle_focus(tern_app.node_id_for_key(console.view(), "settings.model"))
     assert console.focus_id() == "settings.model"
     assert console.handle_key(key("tab")) is False
     assert console.form.focus == "api_key"
     # Edit base_url indirectly: return to it and append ""
-    console.handle_focus("settings.base_url")
+    console.handle_focus(tern_app.node_id_for_key(console.view(), "settings.base_url"))
     console.handle_key(key("end"))
     assert console.settings_dirty is False
     console.handle_key(key("x", "x"))
@@ -788,9 +894,11 @@ def test_settings_view_and_reconcile():
     assert reconcile.reconcile(None, view, "s1")
     console.toggle_reveal()
     console.key_revealed = False
-    assert console.handle_action(SimpleNamespace(id="settings.api_key", act="reveal")) is True
+    api_key_id = tern_app.node_id_for_key(console.view(), "settings.api_key")
+    assert api_key_id is not None and api_key_id != "settings.api_key"
+    assert console.handle_action(SimpleNamespace(id=api_key_id, act="reveal")) is True
     assert console.key_revealed is True
-    assert console.handle_action(SimpleNamespace(id="ask.input", act="reveal")) is False
+    assert console.handle_action(SimpleNamespace(id="settings.api_key", act="reveal")) is False
 
 
 def test_probe_gateway_with_mock_transport():

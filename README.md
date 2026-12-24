@@ -6,6 +6,7 @@
 - 配套调研报告：`docs/REPORT.md`
 - Agent 工程坑与优化调研：`docs/agent-pitfalls-research.md`（2026-12-22，覆盖矩阵 + 补强建议）
 - 每周记录：`docs/LOG.md`
+- 待办与下一步：`docs/TODO.md`（当前状态、阻塞项、研究决策与明确不做清单）
 - 交付检查清单：`week12/交付检查清单.md`
 - 最终报告：模板见 `docs/final_report.md`，已填样例见 `week12/final_report.md`
 
@@ -113,7 +114,7 @@ pytest
 
 - `requirements-all.txt`：核心 + 五组可选依赖（dev / rag / mcp / web / ui）的合并入口；
 - `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（61 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-24，P0 信任闭环与 P1/P2 离线模块已落地）：共 595 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **535 passed, 60 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 57 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **595 passed**；新增离线模块与测试：`agent_runtime` 49、`support_check` 19（checker v2）、`retrieval_hybrid` 5、`retrieval_v3` 5、`retrieval_hybrid_v2` 5 项单测；`retrieval_v3`（多文档分支）已接入 `retriever.py`，其余未接入默认问答路径；全新 3.11 venv 从 `requirements.lock` 安装后 R13 曾验证 472 条通过（本轮未改依赖）；
+- 测试状态（2026-12-24，P0 信任闭环与 P1/P2 离线模块已落地）：共 600 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **535 passed, 65 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 62 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **600 passed**；新增离线模块与测试：`agent_runtime` 49、`support_check` 19（checker v2）、`retrieval_hybrid` 5、`retrieval_v3` 5、`retrieval_hybrid_v2` 5 项单测；`retrieval_v3`（多文档分支）已接入 `retriever.py`，其余未接入默认问答路径；全新 3.11 venv 从 `requirements.lock` 安装后 R13 曾验证 472 条通过（本轮未改依赖）；
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---

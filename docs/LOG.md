@@ -662,3 +662,19 @@
 - P2：预注册 `n1-preregistration-p2-hybrid-round2.md` 后实现 `retrieval_hybrid_v2.py`（Qwen3 查询指令 + 重复页槽位 dense 页补位；不重排、不 RRF）；在已含 P1 round 2 的当前默认检索上单次门禁 **PASS**：78/90（+1 vs 当前默认 77）、multi_hop 15/20、逐题退化 0；零答案 LLM；离线批量 embedding 10.06 s（缓存命中）；未接入默认检索。
 - P1 claim：checker v2（通用大写词停用 + 斜杠成对标识符匹配）在新全量快照（round 2 检索 + `group/claude-chain`，基线 64/90、14/90）上：`strict_any_unsupported` 62/90 正确、18/90 过度拒答、30/30 → 通过历史门禁 G1–G3；`all_claims_unsupported` 63/16/30 通过；`strict_any_non_supported` 61/19 未过；H6 对照结论不变（仅 `audit_only` 通过）。注意绝对阈值 + 新基线退化 → 不启用自动拒答。
 - 验证：`.venv` 595 条通过；系统 Python 3.14 为 535 条通过、60 条跳过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；新增文件 ruff 清零；README / 模块 README / checklist / 失败归因文档 / 两份 round 2 预注册 §7 已同步。
+
+
+## 追加记录：Tern 输入焦点与点击外部失焦交互修复（2026-12-24，AI 协作）
+
+- 实机反馈修复：Tern 输入框 `focus` 使用派生节点 id（`node_id_for_key` / `key_for_node_id` 解析 `reconcile.View.build`），修复聚焦环与闪烁光标不显示；主循环改为每轮按 `focus_node_id()` 更新。
+- 失焦交互：问答/配置输入与引用/历史浮层接入 `actions.outside`，点击空白或外部控件失焦并隐藏光标；失焦时文本键不改草稿/配置字段；示例点击保持焦点（处理 activate 先于 outside 的到达顺序）、点击配置字段切换焦点、失焦 `Tab` 重聚焦、`继续编辑`/关闭浮层/重选历史恢复问答焦点；引用与最近问答浮层支持点击外部关闭。
+- 验证：`.venv` 600 条通过；系统 Python 3.14 为 535 条通过、65 条跳过；`tests/test_tern_app.py` 58→62；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；真实 Tern headless 复核聚焦/失焦/输入门控/配置字段切换/示例保持焦点（下一轮运行需重启 `datasheet-qa`）。
+- 未改 `ask.py`/检索/题库/评测口径/依赖/`.env`；改动未提交。
+
+
+## 追加记录：待办文档化与全量项目维护（2026-12-24，AI 协作）
+
+- 待办文档：新增 `docs/TODO.md`（成熟度结论、独立留出集/人工金标阻塞项、P2/claim 接入决策、Tern 收尾、工程卫生、明确不做清单）；README 与 `docs/architecture.md` §9 增加指针；相关协议/代码引用已核对存在。
+- 维护检查：`.venv` 600 条通过；系统 Python 3.14 为 535 条通过、65 条跳过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；Markdown 相对链接仅 `docs/REPORT.md` 两处 `…` 占位符；已跟踪文件无本机路径/密钥/PDF；`.env` 未读取、保持 ignored；清理 `__pycache__`/`.pytest_cache`/`.ruff_cache`；记录全仓既有 ruff 提示（默认规则 324 条，改动文件仅余 7 条既有基线）。
+- 发布边界：本轮提交在 `v1.8`（`fb79dac`）之后，未移动标签或更新 Release；是否需要新标签见 `docs/TODO.md` §4。
+- 不改 `ask.py`/检索/题库/实验产物/依赖/`.env`；Tern 焦点/失焦交互修复与待办文档随本轮维护一并提交推送。
