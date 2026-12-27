@@ -9,3 +9,7 @@ week05/index/
 week09/audit.log
 data/raw/
 *.pdf
+index/
+.env.*
+!.env.example
+data/private/

@@ -12,6 +12,7 @@ import pytest
 from real_datasheet_qa import web_app  # noqa: E402
 from shared.config import Settings  # noqa: E402
 from shared.llm import is_loopback_url  # noqa: E402
+from shared.trace import read_trace  # noqa: E402
 
 try:
     from fastapi.testclient import TestClient
@@ -115,6 +116,7 @@ def make_service(tmp_path: Path, config: FakeConfig | None = None, **kwargs) -> 
         "env_updater": config.update,
         "gateway_probe": lambda updates: "连接成功：HTTP 200，1 个模型",
         "history_dir": tmp_path / "history",
+        "trace_path": tmp_path / "qa_trace.jsonl",
         "page_lookup": lambda doc, page: PAGE_TEXT,
     }
     defaults.update(kwargs)
@@ -399,6 +401,12 @@ def test_eval_overview_reads_committed_summaries(tmp_path):
 
 # ------------------------------------------------------------------- HTTP API
 
+TEST_BASE_URL = "http://127.0.0.1:8765"
+
+
+def make_client(app) -> TestClient:
+    return TestClient(app, base_url=TEST_BASE_URL)
+
 
 @pytest.fixture()
 def client(tmp_path):
@@ -413,7 +421,7 @@ def client(tmp_path):
         },
     )
     app = web_app.create_app(service)
-    return TestClient(app)
+    return make_client(app)
 
 
 def test_static_index_and_assets(client):
@@ -463,7 +471,7 @@ def test_ask_streams_error_event(tmp_path):
     def boom(question, on_phase=None):
         raise RuntimeError("连接超时：gateway timeout")
 
-    client = TestClient(web_app.create_app(make_service(tmp_path, runner=boom)))
+    client = make_client(web_app.create_app(make_service(tmp_path, runner=boom)))
     with client.stream("POST", "/api/ask", json={"question": "q"}) as response:
         events = [json.loads(line[5:].strip()) for line in response.iter_lines() if line.startswith("data:")]
     assert events[-1]["type"] == "error"
@@ -477,7 +485,7 @@ def test_ask_rejects_empty_question(client):
 
 def test_enhance_endpoint_and_errors(tmp_path):
     service = make_service(tmp_path, enhancer=lambda text: {"original": text, "enhanced": text + "（优化）", "notes": ["改写"], "model": "m"})
-    client = TestClient(web_app.create_app(service))
+    client = make_client(web_app.create_app(service))
     res = client.post("/api/enhance", json={"draft": "ESP32 主频多少"})
     assert res.status_code == 200
     assert res.json()["enhanced"].endswith("（优化）")
@@ -485,7 +493,7 @@ def test_enhance_endpoint_and_errors(tmp_path):
     def failing(_):
         raise RuntimeError("网关 429 rate limit")
 
-    client2 = TestClient(web_app.create_app(make_service(tmp_path, enhancer=failing)))
+    client2 = make_client(web_app.create_app(make_service(tmp_path, enhancer=failing)))
     res2 = client2.post("/api/enhance", json={"draft": "q"})
     assert res2.status_code == 502
     assert "限流" in res2.json()["detail"]
@@ -501,7 +509,7 @@ def test_origin_check_rejects_cross_site_writes(client):
     same = client.post(
         "/api/enhance",
         json={"draft": "q"},
-        headers={"Origin": "http://testserver"},
+        headers={"Origin": "http://127.0.0.1:8765"},
     )
     assert same.status_code == 200
 
@@ -509,7 +517,7 @@ def test_origin_check_rejects_cross_site_writes(client):
 def test_settings_put_test_and_page_endpoints(tmp_path):
     config = FakeConfig()
     service = make_service(tmp_path, config=config, gateway_probe=lambda u: "连接失败：HTTP 500")
-    client = TestClient(web_app.create_app(service))
+    client = make_client(web_app.create_app(service))
     bad = client.put(
         "/api/settings",
         json={"base_url": "ftp://x", "model": "", "api_key": "", "input_price": "0", "output_price": "0", "timeout_s": "30"},
@@ -540,3 +548,448 @@ def test_is_loopback_url_only_matches_local_hosts():
     assert is_loopback_url("http://[::1]:3424/v1")
     assert not is_loopback_url("https://api.example.com/v1/chat/completions")
     assert not is_loopback_url("http://127.0.0.1.evil.example/v1")
+
+
+# ------------------------------------------------- P0 lifecycle / trace tests
+
+
+def test_ask_sse_events_carry_turn_id_and_monotonic_seq(client):
+    with client.stream("POST", "/api/ask", json={"question": "STM32WB ESR？"}) as response:
+        events = [json.loads(line[5:].strip()) for line in response.iter_lines() if line.startswith("data:")]
+    assert events and all("turn_id" in e and "seq" in e for e in events)
+    assert len({e["turn_id"] for e in events}) == 1
+    assert [e["seq"] for e in events] == list(range(1, len(events) + 1))
+
+
+def test_answer_question_checks_cancel_event_at_boundaries():
+    import threading
+
+    from real_datasheet_qa.ask import QuestionCancelled, answer_question
+    from shared.llm import LLMResult
+
+    class BoomRetriever:
+        def retrieve(self, *args, **kwargs):
+            raise AssertionError("retrieval must not start after cancel")
+
+    cancel = threading.Event()
+    cancel.set()
+    with pytest.raises(QuestionCancelled):
+        answer_question("q", BoomRetriever(), None, cancel_event=cancel)
+
+    class TinyRetriever:
+        def retrieve(self, question, k=5):
+            return [
+                {
+                    "chunk_id": "c1",
+                    "doc": "a.pdf",
+                    "page": 1,
+                    "score": 1.0,
+                    "text": "hello world",
+                    "citation": "a.pdf p.1",
+                }
+            ]
+
+    class CancellingClient:
+        settings = SimpleNamespace(model="test/model")
+
+        def chat(self, *args, **kwargs):
+            cancel.set()
+            return LLMResult(
+                content='{"sufficient": true, "answer": "x", "citations": []}',
+                prompt_tokens=1,
+                completion_tokens=1,
+                cost_usd=0.0,
+                latency_ms=1.0,
+            )
+
+    cancel.clear()
+    with pytest.raises(QuestionCancelled):
+        answer_question("q", TinyRetriever(), CancellingClient(), cancel_event=cancel)
+
+
+def test_service_cancel_event_skips_history_and_traces_cancelled(tmp_path):
+    import threading
+
+    from real_datasheet_qa.ask import QuestionCancelled
+
+    cancel = threading.Event()
+    seen = []
+
+    def runner(question, on_phase=None):
+        on_phase("retrieve", "检索")
+        seen.append("retrieve")
+        cancel.set()
+        on_phase("generate", "生成")
+        seen.append("generate")
+        return make_result()
+
+    service = make_service(tmp_path, runner=runner)
+    with pytest.raises(QuestionCancelled):
+        service.ask("q", cancel_event=cancel)
+    assert seen == ["retrieve"]
+    assert service.history_items() == []
+    rows = read_trace(service.trace_path)
+    assert rows[0]["step"] == "qa_start"
+    assert any(row["step"] == "qa_end" and row["outcome"] == "cancelled" for row in rows)
+
+
+def test_cancel_endpoint_marks_active_turn(tmp_path):
+    service = make_service(tmp_path)
+    turn_id, cancel_event = service.begin_turn()
+    test_client = make_client(web_app.create_app(service))
+    res = test_client.post(f"/api/ask/{turn_id}/cancel")
+    assert res.status_code == 200
+    assert res.json() == {"ok": True, "cancelled": True}
+    assert cancel_event.is_set()
+    assert test_client.post("/api/ask/unknown/cancel").json()["cancelled"] is False
+    service.end_turn(turn_id)
+    assert test_client.post(f"/api/ask/{turn_id}/cancel").json()["cancelled"] is False
+    evil = test_client.post(f"/api/ask/{turn_id}/cancel", headers={"Origin": "http://evil.example"})
+    assert evil.status_code == 403
+
+
+def test_each_question_writes_structured_trace(tmp_path):
+    service = make_service(tmp_path, runner=fake_runner())
+    service.ask("trace me", turn_id="turn-abc")
+    rows = read_trace(service.trace_path)
+    assert rows[0]["step"] == "qa_start" and rows[0]["request_id"] == "turn-abc"
+    assert sum(1 for row in rows if row["step"] == "qa_phase") >= 3
+    end = rows[-1]
+    assert end["step"] == "qa_end" and end["request_id"] == "turn-abc"
+    assert end["outcome"] == "result" and end["state"] == "answered"
+    assert end["prompt_tokens"] == 10 and end["completion_tokens"] == 5
+    assert "question" not in end
+
+
+def test_retriever_refreshes_when_index_meta_changes(tmp_path, monkeypatch):
+    index_dir = tmp_path / "index"
+    index_dir.mkdir()
+    meta = index_dir / "index_meta.json"
+    meta.write_text('{"built_at": "1"}', encoding="utf-8")
+    created = []
+
+    class FakeRetriever:
+        def __init__(self, path):
+            self.path = path
+            created.append(self)
+
+    monkeypatch.setattr(web_app, "DatasheetRetriever", FakeRetriever)
+    service = make_service(tmp_path, index_path=index_dir)
+    first = service._get_retriever()
+    assert service._get_retriever() is first
+    meta.write_text('{"built_at": "2", "extra": true}', encoding="utf-8")
+    refreshed = service._get_retriever()
+    assert refreshed is not first and len(created) == 2
+
+
+def test_meta_includes_knowledge_base_snapshot(tmp_path):
+    index_dir = tmp_path / "index"
+    index_dir.mkdir()
+    (index_dir / "index_meta.json").write_text(
+        json.dumps(
+            {
+                "documents": 2,
+                "pages": 20,
+                "chunks": 40,
+                "built_at_utc": "2026-12-20T04:42:04+00:00",
+                "vocab_size": 100,
+                "chunk_chars_mean": 55.55,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (index_dir / "bm25.json").write_text("{}", encoding="utf-8")
+    service = make_service(tmp_path, index_path=index_dir)
+    kb = service.meta()["knowledge_base"]
+    assert kb["available"] is True
+    assert kb["documents"] == 2 and kb["pages"] == 20 and kb["chunks"] == 40
+    assert kb["built_at"] == "2026-12-20T04:42:04+00:00"
+    assert kb["chunk_chars_mean"] == 55.5
+    assert str(index_dir) not in json.dumps(kb, ensure_ascii=False)
+    assert isinstance(kb.get("check"), dict) and kb["check"]["checks"]
+
+
+def test_web_client_uses_configured_retry_policy(tmp_path):
+    captured = {}
+    config = FakeConfig(make_settings(web_max_retries=4))
+
+    def factory(settings):
+        captured["settings"] = settings
+        return settings
+
+    service = make_service(tmp_path, config=config, client_factory=factory)
+    assert service._get_client() is captured["settings"]
+    assert captured["settings"].max_retries == 4
+
+
+# --------------------------------------------------------- P1/P2 limits/history
+
+
+def test_ask_concurrency_limit_returns_busy(tmp_path):
+    import threading
+
+    started = threading.Event()
+    release = threading.Event()
+
+    def runner(question, on_phase=None):
+        started.set()
+        release.wait(timeout=5)
+        return make_result(question=question)
+
+    config = FakeConfig(make_settings(web_max_concurrent_asks=1))
+    service = make_service(tmp_path, config=config, runner=runner)
+    box = {}
+    thread = threading.Thread(target=lambda: box.setdefault("first", service.ask("first")))
+    thread.start()
+    assert started.wait(timeout=5)
+    with pytest.raises(web_app.AskBusy):
+        service.ask("second")
+    release.set()
+    thread.join(timeout=5)
+    assert box["first"]["question"] == "first"
+    assert service.ask("third")["question"] == "third"
+
+
+def test_ask_deadline_stops_turn_and_skips_history(tmp_path):
+    import time
+
+    from real_datasheet_qa.ask import QuestionDeadlineExceeded
+
+    def runner(question, on_phase=None):
+        on_phase("retrieve", "检索")
+        time.sleep(0.15)
+        on_phase("generate", "生成")
+        return make_result()
+
+    config = FakeConfig(make_settings(web_ask_deadline_s=0.05))
+    service = make_service(tmp_path, config=config, runner=runner)
+    with pytest.raises(QuestionDeadlineExceeded):
+        service.ask("slow question")
+    assert service.history_items() == []
+    rows = read_trace(service.trace_path)
+    assert any(row["step"] == "qa_end" and row["outcome"] == "timeout" for row in rows)
+
+
+def test_history_patch_rename_pin_and_order(tmp_path):
+    service = make_service(tmp_path, runner=fake_runner())
+    service.ask("first question")
+    second = service.ask("second question")
+    test_client = make_client(web_app.create_app(service))
+    rid = second["history_id"]
+
+    res = test_client.patch(f"/api/history/{rid}", json={"title": "重要结论", "pinned": True})
+    assert res.status_code == 200
+    item = res.json()["item"]
+    assert item["title"] == "重要结论" and item["pinned"] is True
+    assert item["result"]["history_id"] == rid and item["result"]["saved_at"]
+    items = test_client.get("/api/history").json()["items"]
+    assert items[0]["id"] == rid and items[0]["title"] == "重要结论"
+    assert items[0]["result"]["history_id"] == rid
+
+    cleared = test_client.patch(f"/api/history/{rid}", json={"title": "", "pinned": False})
+    assert cleared.json()["item"]["title"] == "" and cleared.json()["item"]["pinned"] is False
+    assert test_client.patch("/api/history/missing", json={"pinned": True}).status_code == 404
+    assert test_client.patch(f"/api/history/{rid}", json={}).status_code == 422
+    evil = test_client.patch(
+        f"/api/history/{rid}", json={"pinned": True}, headers={"Origin": "http://evil.example"}
+    )
+    assert evil.status_code == 403
+
+
+def test_history_pinned_entry_survives_limit_eviction(tmp_path):
+    store = web_app.HistoryStore(tmp_path / "history", limit=2)
+    service = make_service(tmp_path, runner=fake_runner(), history_store=store)
+    first = service.ask("first")
+    service.ask("second")
+    store.update(first["history_id"], {"pinned": True})
+    service.ask("third")
+    questions = [item["question"] for item in service.history_items()]
+    assert len(questions) == 2 and "first" in questions and "third" in questions
+
+
+def test_answer_question_propagates_cancel_signal_from_callback():
+    from real_datasheet_qa.ask import QuestionCancelled, answer_question
+
+    class NoRetrieve:
+        def retrieve(self, *args, **kwargs):
+            raise AssertionError("retrieval must not run after callback cancel")
+
+    seen = []
+
+    def on_phase(phase, detail):
+        seen.append(phase)
+        raise QuestionCancelled("cancelled from callback")
+
+    with pytest.raises(QuestionCancelled):
+        answer_question("q", NoRetrieve(), None, on_phase=on_phase)
+    assert seen == ["retrieve"]
+
+
+def test_meta_survives_damaged_index_files(tmp_path):
+    index_dir = tmp_path / "index"
+    index_dir.mkdir()
+    (index_dir / "index_meta.json").write_text(
+        json.dumps({"documents": 1, "pages": 1, "chunks": 1, "built_at_utc": "2026-12-20T04:42:04+00:00"}),
+        encoding="utf-8",
+    )
+    (index_dir / "bm25.json").write_text("{}", encoding="utf-8")
+    (index_dir / "pages.jsonl").write_bytes(b"\xff\xfe not utf8")
+    (index_dir / "chunks.jsonl").write_bytes(b"\xff\xfe not utf8")
+    service = make_service(tmp_path, index_path=index_dir)
+    meta = service.meta()
+    check = meta["knowledge_base"]["check"]
+    assert check["ok"] is False
+    statuses = {item["name"]: item["status"] for item in check["checks"]}
+    assert statuses["row_counts"] == "fail"
+
+
+def test_saved_settings_override_process_env_on_later_reads(tmp_path):
+    env_old = make_settings(model="env/old")
+    file_state = {"settings": make_settings()}
+    captured: list = []
+
+    def loader(override: bool = False):
+        return file_state["settings"] if override else env_old
+
+    def updater(updates):
+        current = file_state["settings"]
+        changes = {}
+        if "LLM_BASE_URL" in updates:
+            changes["base_url"] = updates["LLM_BASE_URL"]
+        if "LLM_MODEL" in updates:
+            changes["model"] = updates["LLM_MODEL"]
+        if "LLM_API_KEY" in updates:
+            changes["api_key"] = updates["LLM_API_KEY"]
+        file_state["settings"] = replace(current, **changes)
+
+    service = make_service(
+        tmp_path,
+        settings_loader=loader,
+        env_updater=updater,
+        client_factory=lambda settings: (captured.append(settings), object())[1],
+    )
+    assert service.settings()["model"] == "env/old"
+    saved = service.save_settings(
+        {
+            "base_url": env_old.base_url,
+            "model": "group/saved",
+            "api_key": "",
+            "input_price": "0",
+            "output_price": "0",
+            "timeout_s": "30",
+        }
+    )
+    assert saved["ok"] is True and saved["settings"]["model"] == "group/saved"
+    assert service.settings()["model"] == "group/saved"
+    service._get_client()
+    assert captured and captured[-1].model == "group/saved"
+
+
+def test_settings_origin_change_requires_new_api_key():
+    base = {
+        "base_url": "http://127.0.0.1:9999/v1",
+        "model": "m",
+        "api_key": "",
+        "input_price": "0",
+        "output_price": "0",
+        "timeout_s": "30",
+    }
+    updates, errors = web_app.validate_settings_update(
+        base, current_api_key="existing-key", current_base_url="http://127.0.0.1:3424/v1"
+    )
+    assert updates is None and "api_key" in errors
+    same_origin = {**base, "base_url": "http://127.0.0.1:3424/v2"}
+    updates2, errors2 = web_app.validate_settings_update(
+        same_origin, current_api_key="existing-key", current_base_url="http://127.0.0.1:3424/v1"
+    )
+    assert errors2 == {} and "LLM_API_KEY" not in updates2
+    with_key = {**base, "api_key": "new-key"}
+    updates3, errors3 = web_app.validate_settings_update(
+        with_key, current_api_key="existing-key", current_base_url="http://127.0.0.1:3424/v1"
+    )
+    assert errors3 == {} and updates3["LLM_API_KEY"] == "new-key"
+
+
+def test_invalid_base_url_is_a_field_error_not_500(tmp_path):
+    config = FakeConfig()
+    service = make_service(tmp_path, config=config)
+    for bad in ("http://[", "http://a b"):
+        result = service.save_settings(
+            {
+                "base_url": bad,
+                "model": "m",
+                "api_key": "k",
+                "input_price": "0",
+                "output_price": "0",
+                "timeout_s": "30",
+            }
+        )
+        assert result["ok"] is False and "base_url" in result["errors"]
+    client = make_client(web_app.create_app(service))
+    res = client.put(
+        "/api/settings",
+        json={"base_url": "http://[", "model": "m", "api_key": "k"},
+    )
+    assert res.status_code == 200 and res.json()["ok"] is False
+
+
+def test_host_allowlist_body_limit_and_security_headers(tmp_path, client):
+    res = client.get("/")
+    assert res.status_code == 200
+    assert res.headers["x-frame-options"] == "DENY"
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["content-security-policy"] == "frame-ancestors 'none'"
+
+    app = web_app.create_app(make_service(tmp_path))
+    evil = TestClient(app, base_url="http://evil.example:8765")
+    assert evil.get("/api/meta").status_code == 403
+    big = client.post(
+        "/api/ask",
+        content=b"{" + b" " * (web_app.MAX_REQUEST_BYTES + 10) + b"}",
+        headers={"content-type": "application/json"},
+    )
+    assert big.status_code == 413
+
+
+def test_meta_kb_check_is_cached_until_index_changes(tmp_path, monkeypatch):
+    index_dir = tmp_path / "index"
+    index_dir.mkdir()
+    meta_file = index_dir / "index_meta.json"
+    meta_file.write_text('{"built_at": "1", "documents": 1}', encoding="utf-8")
+    calls: list[int] = []
+
+    def fake_checks(*args, **kwargs):
+        calls.append(1)
+        return {"ok": True, "checked_at": "now", "deep": False, "checks": []}
+
+    monkeypatch.setattr(web_app.kb_check, "run_checks", fake_checks)
+    monkeypatch.setattr(web_app, "_configured_pdf_dir", lambda: "")
+    service = make_service(tmp_path, index_path=index_dir)
+    assert service.meta()["knowledge_base"]["check"]["ok"] is True
+    assert service.meta()["knowledge_base"]["check"]["ok"] is True
+    assert len(calls) == 1
+    meta_file.write_text('{"built_at": "2", "documents": 2}', encoding="utf-8")
+    service.meta()
+    assert len(calls) == 2
+
+
+def test_retriever_survives_transient_missing_index_meta(tmp_path, monkeypatch):
+    index_dir = tmp_path / "index"
+    index_dir.mkdir()
+    meta = index_dir / "index_meta.json"
+    meta.write_text('{"built_at": "1"}', encoding="utf-8")
+    created: list = []
+
+    class FakeRetriever:
+        def __init__(self, path):
+            self.path = path
+            created.append(self)
+
+    monkeypatch.setattr(web_app, "DatasheetRetriever", FakeRetriever)
+    service = make_service(tmp_path, index_path=index_dir)
+    first = service._get_retriever()
+    meta.unlink()  # window between atomic swap renames
+    assert service._get_retriever() is first
+    meta.write_text('{"built_at": "2", "extra": true}', encoding="utf-8")
+    refreshed = service._get_retriever()
+    assert refreshed is not first and len(created) == 2

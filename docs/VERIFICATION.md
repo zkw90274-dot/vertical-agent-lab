@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2、§24 P2 混合检索与 claim checker round 2）为准。
+> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2、§24 P2 混合检索与 claim checker round 2、§29 芯典浏览器版、§30 移除 Tern、§31 DeepTutor P0、§32 P1/P2、§33 P1/P2 完整验收、§34 全项目深度验收与安全加固）为准。
 
 ## 1. 环境
 
@@ -12,7 +12,7 @@
 |---|---|
 | 操作系统 | Windows 11 Pro 10.0.26300 |
 | Shell | Git Bash |
-| 系统 `python` | Python 3.14.6（`D:\Path\python\python.exe`） |
+| 系统 `python` | Python 3.14.6（系统 Python） |
 | 本机 3.11 | 未预装（`py -3.11 --version` → `No suitable Python runtime found`） |
 | 项目虚拟环境 | `.venv/`（已被 `.gitignore` 忽略），经 `uv venv --python 3.11 --seed .venv` 创建 → **CPython 3.11.14**（与 CI `python-version: "3.11"`、`pyproject.toml` 的 `requires-python = ">=3.11"` 对齐） |
 | Docker | 未安装：`docker --version` → `bash: line 1: docker: command not found`（exit 127） |
@@ -540,3 +540,126 @@ Manifest: week05/index/manifest.json
 | 截图 | `docs/showcase/web/`：`web-hero.png`、`web-answer.png`、`web-eval.png`、`web-settings.png`（浅色）与 `web-hero-dark.png`（深色），Chrome headless 1440×900 @2x 真实页面（2880×1800）；README 顶部与「界面一览」改为浏览器版主图，Tern 32 张截图折叠为可选回退 |
 | 测试 | 新增 `tests/test_web_app.py` 22 项（增强解析/纯文本/非法、提示词、设置掩码/校验/不泄露 Key/保存与探测、五态、历史持久化/删除/清空、失败不记历史、页上下文、评测读取、静态资源、meta/设置、`/api/ask` SSE 与错误事件、空问题 422、增强 502、跨站 Origin 403、回环地址判断）；`.venv` 全量 **624 passed**；系统 Python 3.14 **535 passed, 89 skipped**（skip：week11 3 + Tern 64 + Web 22） |
 | 文档与门禁 | README / 模块 README / architecture / TODO / LOG / checklist 与 `docs/showcase/web/` 同步；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；本轮未改依赖与 lock，未提交 |
+
+## 30. 按用户决定移除 Tern 前端适配（2026-12-28）
+
+> 触发：用户明确不再使用 Tern，要求删除此前为 Tern 写的前端适配代码。范围：删除 Tern 前端代码、测试、截图与专属依赖；问答/检索/引用校验/评测口径与 `.env` 不变；芯典浏览器版保持可用。
+
+| 项 | 结果 |
+|---|---|
+| 删除的文件 | `real_datasheet_qa/tern_app.py`（Tern Surface Protocol 控制台，约 3100 行）、`tests/test_tern_app.py`（64 项离线 UI 测试）、`docs/showcase/tern/`（32 张 Tern 截图）、`requirements-ui.txt` |
+| 共享逻辑迁移 | 新增 `real_datasheet_qa/desk.py`（无 UI 依赖的纯函数）：五态分类/文案、`display_answer`、`build_export_markdown`、`error_hint`、评测摘要读取（`load_overview`）、示例题读取（`load_examples`）、设置字段校验（`validate_settings_fields`，由原 `SettingsForm.validate_fields` 提炼）、`probe_gateway`；`web_app.py` 改为 `from real_datasheet_qa import desk`，不再引用 Tern |
+| 测试迁移 | 删除 64 项 Tern UI 测试；新增 `tests/test_desk.py` 9 项覆盖迁移后的纯函数（评测摘要、示例题、设置校验、网关探测、五态分类、错误提示、导出 Markdown）；`tests/test_web_app.py` 22 项保持通过；桌面快捷方式相关文案/图标不依赖 Tern |
+| 前端清理 | `web/app.js` 移除设置页 Tern 控制台说明，主题存储键由 `tern-theme` 改为 `xindian-theme`；侧边栏/回答署名/标题已是「芯典」 |
+| 依赖与锁 | 删除 `requirements-ui.txt` 并从 `requirements-all.txt` 移除；`requirements.lock` 重新编译（60 个包，移除 `tern-sdk==0.2.0` 及其 4 行条目，无其他版本变化） |
+| 文档清理 | README 移除 Tern 徽章/32 张截图折叠区/按键表/能力段/全局命令包装教程并更新计数；模块 README 删除 Tern 章节与 `tern_app` 行，新增 `desk.py`/`test_desk.py` 行；`docs/architecture.md`、`docs/TODO.md`、`docs/agent-pitfalls-research.md`、`week12/交付检查清单.md`、`week12/final_report.md` 同步；历史 `docs/LOG.md` / `docs/VERIFICATION.md` 旧节保留为历史记录；`.env.example` / `shared/config.py` / `agent_runtime.py` 注释同步 |
+| 测试与门禁 | `.venv` 全量 **569 passed**（原 624 − 64 Tern + 9 desk）；系统 Python 3.14 **544 passed, 25 skipped**（skip：week11 3 + web 22）；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；`node --check web/app.js` 通过 |
+| 浏览器与服务复核 | 重启本地服务（经 `scripts/launch_web.py` 隐藏启动）后 `GET /`、`/api/meta`、`/api/settings`、`/api/eval`、`/static/icon.ico` 均正常；Kettu 浏览器页面正常渲染，设置页不再出现 Tern 文案 |
+
+## 31. 借鉴 DeepTutor 实施 P0 批次（2026-12-28）
+
+> 触发：用户参考 HKUDS/DeepTutor（本地浅克隆 `ref/DeepTutor`，仓库外只读分析）后，要求先并行分析、再按建议实施 P0。范围：只引入适配芯典小体量本地工具的最小机制；不引入 Next.js、WebSocket、多用户、插件/能力路由或持久事件回放；问答/检索/引用校验/评测口径与 `.env` 值不变。
+
+| 项 | 结果 |
+|---|---|
+| 布局与动效 P0 | `renderThread()` 只在新建轮次/切换历史/结果落定整树渲染，阶段事件只替换当前加载卡（`updateLoadingTurn`），旧轮次不再重播 `rise`；`.thread` 改 `scroll-behavior: auto` + `overflow-anchor: none`，只读跟随底部（阈值 80px，用户上滚即暂停）；入场动画改为 `.turn.is-entering`；`prefers-reduced-motion` 补 `animation-iteration-count: 1`、`scroll-behavior: auto` 与 spinner `animation: none`；窄屏 rail 改固定抽屉 + 遮罩、主区/侧栏 `inert`、`role=dialog` + `aria-modal`、Tab 焦点陷阱、Esc 关闭与焦点还原（`renderRail` 重绘时保持 rail 内焦点）；全局 `:focus-visible` ring 与动效 token |
+| 后端生命周期 P0 | `common.PHASES` 为阶段单一来源（`ask.py` 与 `desk.py` 共用）；`/api/ask` SSE 每事件带 `turn_id` 与单调 `seq`，新增 `type=cancelled`；`WebService` turn 注册表 + `POST /api/ask/{turn_id}/cancel`，`answer_question` 在检索后 / 模型返回后 / 校验后检查 `cancel_event` 并抛 `QuestionCancelled`，取消不写最近问答；客户端断连轮询置位取消；每问追加 JSONL trace 到 `index/recent_qa/qa_trace.jsonl`（`shared/trace.py`，无问题原文）；`WEB_MAX_RETRIES`（默认 2）配置化替代硬编码；`load_settings` 改为纯解析合并、不修改 `os.environ`；`_get_retriever` 按 `index_meta.json` mtime/size 指纹热刷新 |
+| 设置与知识库 P0 | 设置页新增未保存修改提示、`beforeunload` 离开保护、「还原为已保存」（无修改时禁用）、保存后重置基准快照；`/api/meta` 新增 `knowledge_base` 只读快照（`desk.load_kb_snapshot`：文档/页数/分块/构建时间/缺失源 PDF，`index_meta.json` 缺失或不完整时 `available:false`，不暴露本地路径）；设置页「运行环境」展示，网页仍不提供上传/删除/重建/检索参数编辑 |
+| 交互 P0 | 回答正文末尾或 `[S1]` 处渲染内联引用锚点（仅使用通过校验的 `citations`，不伪造句级映射），点击打开同一套证据侧栏并高亮；输入框草稿存 `localStorage`（`xindian-draft`），发送/新对话清除；取消提示改为「不会保存到最近问答」 |
+| 新增测试 | `tests/test_web_app.py` +8（SSE `turn_id/seq`、`answer_question` 取消边界、服务取消跳过历史并写 cancelled trace、取消端点、结构化 trace、检索器热刷新、meta 知识库快照、Web 重试策略）；`tests/test_desk.py` +2（阶段单一来源、知识库快照容错与不泄露路径）；`tests/test_config_env.py` +1（配置重载不污染环境、`WEB_MAX_RETRIES`） |
+| 测试与门禁 | `.venv/Scripts/python.exe -m pytest -q` → **580 passed**；系统 Python 3.14 → 547 条通过、33 条跳过（skip：week11 3 + web 30）；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；`node --check real_datasheet_qa/web/app.js` 通过 |
+| 浏览器验收（Kettu） | 重启服务后 `/api/meta` 返回知识库快照；设置页显示 30 文档 / 2527 页 / 5940 分块 / 构建时间，修改字段出现「有未保存修改」且「还原为已保存」可用；草稿输入刷新后保留；真实提问得到带正文 `[S1]` 锚点的回答，点击打开 `role=dialog` 侧栏、主区 `inert` + 遮罩、异步原文加载后焦点仍在侧栏，Esc/关闭后焦点还原到锚点；程序化提问后 0.5 s 停止，trace 记录 `outcome=cancelled` 且历史条数不变、界面显示取消卡；无 console 报错 |
+| 提交 | 改动随本次提交入库；参考仓库为仓库外本地只读克隆（`ref/DeepTutor`，不记录本机路径）。P1/P2 候选（动效 token 细化、过程折叠卡、历史重命名/搜索、并发/deadline、索引原子发布等）记入 `docs/TODO.md` |
+
+## 32. 借鉴 DeepTutor 实施 P1/P2 批次（2026-12-28）
+
+> 触发：P0 验收通过后用户要求按 P1/P2 继续。范围：P1 动效/过程折叠/定位反馈、并发与总 deadline、依赖方向门禁、ingest 原子发布、agent_runtime 实验分支标注、设置页分组与知识库一致性只读检查；P2 主题 View Transition、历史重命名/置顶/搜索、CLI 索引快照/回滚。仍不引入 Next.js/WebSocket/多用户/插件体系；问答/检索/引用校验/评测口径不变。
+
+| 项 | 结果 |
+|---|---|
+| 动效与交互 P1 | 新增通用 `collapseBlock`（按钮 + `aria-expanded` + grid `0fr→1fr` 220ms）；回答卡底部「过程 · 检索命中 N · 校验 X 通过 / Y 被拒 · 耗时 s」展开显示耗时/检索/生成/Tokens/成本/命中列表/被拒原因/raw_answer；诊断侧栏 `raw_answer` 改用同一折叠组件；`.phase-detail` 1.8s 呼吸；用户滚动离开底部时结果落定仅给最新 `.msg-user` 播 1.3s 描边闪烁、不强行滚动；补 `--dur-fold/--dur-flash` token；窄屏 rail 关闭顺序修正为先还原焦点再设 `aria-hidden`，消除浏览器 aria-hidden 焦点警告 |
+| 后端限制 P1 | `Settings` 新增 `web_ask_deadline_s`（`WEB_ASK_DEADLINE_SECONDS`，默认 120）与 `web_max_concurrent_asks`（`WEB_MAX_CONCURRENT_ASKS`，默认 2）；`WebService.ask` 计数并发、超限抛 `AskBusy` 并由 SSE error 返回友好提示；`deadline` 传入 `answer_question`，检索后/模型返回后/校验后检查并抛 `QuestionDeadlineExceeded`，trace 记 `outcome=timeout`、不写历史；`desk.error_hint` 增加 busy/deadline 分类 |
+| 架构与知识库 P1 | `shared/config.py` 增加上述字段；`ingest.build_index` 先在 sibling staging 写入（复制旧索引以保留 `embeddings/`），成功后再原子目录切换、失败清理 staging 而旧索引不变；`index_meta.json` 增加 `manifest_sha256` 与逐文档 `outcome`（`indexed` / `empty_text`）；`agent_runtime.py` 头部明确标注 `EXPERIMENTAL OFFLINE BRANCH`；新增 `kb_check.py`（只读检查索引文件、行数、文档集合、`manifest_sha256`、`built_at`、源 PDF 存在性与 `--deep` PDF SHA-256）与 `tests/test_architecture.py` 依赖方向门禁；`docs/architecture.md` 增补 §10 依赖方向表；设置页表单分组为「模型连接 / 计费与超时」，运行环境卡片显示一致性检查结果与 `python real_datasheet_qa/kb_check.py --deep` 命令（不自动修复） |
+| P2 | 主题切换用 `document.startViewTransition` + 160ms crossfade（不支持或 `prefers-reduced-motion` 时瞬时切换）；`HistoryStore` 支持可选 `title`/`pinned`，`GET /api/history` 置顶优先，新增 `PATCH /api/history/{id}`（空 title 恢复原问题；404/422/跨源 403）；侧栏历史搜索（标题/问题本地过滤）、悬停置顶/重命名（Enter 保存 / Esc 取消 / blur 保存）/删除；`index_snapshot.py` 提供 `create` / `list` / `restore` CLI（快照在 `index/snapshots/`，恢复走 staging + 原子目录切换，网页不暴露） |
+| 新增测试 | `tests/test_web_app.py` +3（并发上限、总 deadline、历史 PATCH 重命名/置顶/排序与错误码）；新增 `tests/test_kb_check.py` 4 项、`tests/test_index_snapshot.py` 2 项、`tests/test_architecture.py` 3 项、`tests/test_ingest_atomic.py` 1 项 |
+| 测试与门禁 | 当轮 `.venv/Scripts/python.exe -m pytest -q` → **593 条通过**；系统 Python 3.14 → 557 条通过、36 条跳过（skip：week11 3 + web 33）；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；`node --check` 通过；`kb_check.py` 对真实索引输出 8 checks / 2 warnings（旧索引无 `manifest_sha256`、未配置 `DATASHEET_PDF_DIR`）/ 0 failures，退出码 0（验收后新增 documents_count、manifest_filenames 检查，当前 10 checks；补充测试后当前 601 条通过，见 §33） |
+| 浏览器验收（Kettu） | 设置页显示「模型连接 / 计费与超时」分组与知识库一致性检查；历史置顶/重命名/搜索过滤实测（测试后恢复原标题与置顶状态）；历史答案卡「过程」折叠展开高度 254px、`raw_answer` 折叠展开高度 108px、`aria-expanded` 同步；主题切换 light→dark→light 正常；关闭 rail 后焦点回到触发按钮且无 console 警告/报错 |
+| 提交 | 改动随本次提交入库；真实索引未执行 `index_snapshot.py create`（只在临时目录测试），网页不暴露快照恢复 |
+
+## 33. P1/P2 完整验收与独立复核修复（2026-12-28）
+
+> 触发：P1/P2 实施完成后用户要求「对 P1 和 P2 的改动进行一次完整的验收」。方式：自动化全量测试与门禁 + 后端/CLI 实测脚本 + Kettu 浏览器交互回归 + 两个只读独立子代理（代码审查、安全审查）；审查发现的问题在验收内修复并复测。
+
+### 33.1 验收结果（修复后终态）
+
+| 维度 | 结果 |
+|---|---|
+| 自动化测试 | `.venv` 全量 **601 条通过**；系统 Python 3.14 为 **562 条通过、39 条跳过**（skip：week11 3 + web 36）；`pytest --collect-only` 601 条；`node --check real_datasheet_qa/web/app.js` 通过；`git diff --check` 通过；`scripts/verify_docs_consistency.py` **14/14 PASS** |
+| P1 后端实测 | TestClient 脚本：慢速 runner 在 `WEB_ASK_DEADLINE_SECONDS=0.05` 下 `/api/ask` 依次返回 `phase(retrieve)` 与友好 `error`（含「总时限」）；`turn_id`/`seq` 齐全；历史不增；trace 记 `outcome=timeout`。`desk.error_hint` 对 busy/deadline 返回中文指引。`/api/meta` 返回 `knowledge_base.check`（真实索引 10 checks / 2 warnings / 0 failures，退出码 0）且不含临时目录路径或测试 Key |
+| P1/P2 历史实测 | `PATCH /api/history/{id}`：超 80 字标题 422；标题首尾空白收敛；置顶条目排在 `GET /api/history` 首位且 `result.history_id`/`saved_at` 与顶层一致；清空 title + 取消置顶后从 `history.json` 移除 `title`/`pinned` 字段；跨源 Origin 403；不存在 404；空更新 422；置顶项在达到 12 条上限时不被优先淘汰（单测） |
+| CLI 实测 | `index_snapshot.py create/list/restore` 在临时索引完成往返（保留 `embeddings/`、不把 `snapshot_meta.json` 带入索引、无临时目录残留）；`restore ../escape` 返回 1；`kb_check.py` 与 `--deep` 对真实索引 PASS；仓库 `index/` 无 `.staging/.old/.restore` 残留 |
+| 浏览器验收（Kettu） | 历史答案卡过程折叠展开 254px、`raw_answer` 折叠展开 108px、`aria-expanded` 同步；内联 `[S1]` 打开 `role=dialog` 侧栏（主区 `inert`、遮罩、异步加载后焦点仍在 rail），关闭后焦点还原、无 aria-hidden 焦点警告；诊断显示「历史编号 h…」；设置页分组为「模型连接 / 计费与超时」，知识库一致性显示「通过（10 项，2 项提示）」；未保存提示/还原正常；主题 light→dark→light 正常（`startViewTransition` 可用）；真实提问并在加载中上滚后，MutationObserver 捕获 `.msg-user.is-flash` 定位闪烁；草稿写入、刷新恢复、新对话清除；当前文档 console 为空 |
+| 局部状态清理 | 验收产生的临时历史已删除，`index/recent_qa/history.json` 恢复为原有 1 条且无 `title`/`pinned`；草稿 localStorage 已清除；无临时 staging 残留 |
+
+### 33.2 独立审查发现与修复
+
+| 来源 | 问题 | 处理 |
+|---|---|---|
+| 代码审查 M1 | `_history_public` 未把 `history_id`/`saved_at` 传给 `public_result`，历史视图诊断编号为 `—`、导出文件名退化、同问题多记录引用 key 冲突 | 已修复：传入 `history_id` 与 `saved_at`；测试断言 `item["result"]["history_id"] == id` |
+| 代码审查 M2 | 置顶记录达到 `MAX_HISTORY` 后仍按最旧淘汰 | 已修复：`HistoryStore._trim_items` 优先淘汰最旧非置顶项；新增测试 |
+| 代码审查 M3 | `/api/meta` 的 KB 检查缓存键未覆盖 pages/chunks/bm25/PDF，损坏或缺失后返回陈旧结果 | 已修复：移除进程缓存，每次实时只读检查（真实索引约 24ms）；文档同步 |
+| 代码审查 M4 | `ask.py` 的 `emit()` 吞掉 `guarded_phase` 抛出的 `QuestionCancelled`/`QuestionDeadlineExceeded`，可能让取消/deadline 仍发起模型调用 | 已修复：`emit` 仅吞普通回调异常，控制异常重新抛出；新增测试验证阶段回调取消在检索前生效 |
+| 代码/安全 M5/L4 | `kb_check` 遇到非 UTF-8 `pages/chunks` 抛 `UnicodeDecodeError`，CLI 崩溃且 `/api/meta` 可能 500；深层嵌套 JSON 未兜底 | 已修复：捕获 `UnicodeError`/`RecursionError`；`WebService._kb_check` 任何异常降级为 fail 检查项；新增损坏索引测试 |
+| 安全 L1/L2/L5 | `restore_snapshot("C:")` 可成为 Windows 驱动器相对路径；快照只校验 2 个文件；符号链接跟随；list/create/restore 必需文件不一致 | 已修复：快照名解析后必须位于 snapshot 根目录并拒绝 `:`/尾点尾空格；统一要求 4 个索引文件；拒绝符号链接与损坏元数据；`create` 拒绝不完整索引；测试覆盖 |
+| 安全 L4/L5 | manifest 可被篡改拼接 `../` 文件名；整文件 `read_bytes` 计算 PDF SHA | 已修复：`common.is_safe_pdf_filename` 在 ingest 与 kb_check 中强制单级文件名；PDF SHA 改为 1MB 分块流式读取；测试覆盖非法文件名 |
+| 安全 L7 / 代码 L2 | `WEB_ASK_DEADLINE_SECONDS=nan/inf` 可绕过校验；`check_origin` 对畸形 Origin 抛 500；turn 注册表在生成器未启动时可能残留 | 已修复：`_read_float` 拒绝非有限数、`_ask_limits` 再兜底；`check_origin` 捕获 `ValueError` 返回 403；`/api/ask` 改为 worker 启动时 `register_turn` |
+| 代码 L4（前端） | 宽屏 rail 异步重绘后焦点丢失；重命名历史时 `Ctrl+K` 残留输入框 | 已修复：`renderRail` 用 `restoreRailFocus` 不限于 overlay；`newChat` 清空 `historyEditing` |
+| 安全 L1（快照/ingest 回滚） | 发布失败清理不完整、回滚失败掩盖原异常 | 已修复：restore/`_publish_staging` 统一 try/finally 清理 staging，回滚失败不再掩盖原始异常 |
+
+### 33.3 仍保留的既有风险 / 后续建议（未在本次改动）
+
+- **DNS Rebinding / Host 白名单（安全 M1，既有 `check_origin`）**：已在 §34 修复（Host 白名单 + 跨 origin 重填 API Key）；服务仍应保持默认 `127.0.0.1` 且不监听公网。
+- **崩溃窗口残留**：进程在目录重命名之间被强杀时仍可能留下隐藏 `.staging-*/.old-*/.pre-restore-*` 备份（正常异常路径已回滚）；可后续增加启动时残留检测/提示。
+- **历史持久化失败**：`HistoryStore._persist_unlocked` 仍吞 `OSError`（既有行为），磁盘只读时 PATCH 返回成功但刷新丢失；可后续改为上抛 5xx。
+- **前端自动化**：折叠、历史操作、主题过渡与焦点行为目前只有 Kettu 浏览器人工脚本回归，无 DOM 级自动化测试；消息整树重绘时已展开的过程折叠会回到折叠态（低优先级体验细节）。
+- **`--deep` 真实 PDF 校验**：本机未配置 `DATASHEET_PDF_DIR`，`--deep` 对真实索引只给出「跳过源文件校验」提示；SHA 匹配/不匹配路径由 `tests/test_kb_check.py` 合成 PDF 覆盖。
+
+## 34. 全项目深度测评、验收与安全加固（2026-12-28）
+
+> 触发：P1/P2 验收后用户要求「对整个项目做一次深度的测评和验收，确认没有问题，然后维护一遍整个项目的 MD 文档，然后提交」。方式：全量自动化测试与门禁 + 真实 CLI/HTTP 冒烟 + 三个只读独立子代理（代码审查、安全审查、文档一致性审计）；审查发现的代码与文档问题在本轮修复并复测后再提交。未引入新依赖，未改动问答/检索/引用校验/评测口径与 `.env` 值。
+
+### 34.1 验收结果（加固后终态）
+
+| 维度 | 结果 |
+|---|---|
+| 自动化测试 | `.venv/Scripts/python.exe -m pytest -q` → **612 passed**；系统 Python 3.14 `python -m pytest -q` → **567 passed, 45 skipped**（skip：`test_week11_service.py` 3 + `test_web_app.py` 42）；`pytest --collect-only` 612 条；`node --check real_datasheet_qa/web/app.js` 通过；`git diff --check` 通过 |
+| 文档门禁 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；全仓 Markdown 相对链接/图片检查通过（仅 `docs/REPORT.md` 引文省略号被正则误判，非真实链接） |
+| 真实知识库与 CLI | `kb_check.py` 对真实索引输出 **10 checks / 2 warnings（旧索引无 `manifest_sha256`、未配置 `DATASHEET_PDF_DIR`）/ 0 failures**，退出码 0；`pip check` 无损坏依赖；`requirements.lock` 60 包与 `requirements-all.txt`（已移除 `requirements-ui.txt`）一致 |
+| 卫生与隐私 | `git ls-files` 无 `.env`/PDF/密钥；`.gitignore` 覆盖 `.env`、`index/*`、`qa_trace.jsonl`；`.env.example` 仅占位符；文档无本机绝对路径（§31 的参考仓库路径已脱敏）；旧 Tern 资产（`tern_app.py`、`requirements-ui.txt`、`docs/showcase/tern/`）已从工作区删除，活跃文档/展示页无残留引用 |
+| 服务冒烟 | 重启本地服务后用 HTTP 验证 `/`、`/static/app.js`、`/static/styles.css`、`/api/meta`（KB check 10/2）、`/api/history` 正常；响应带 `X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Content-Security-Policy: frame-ancestors 'none'`；非本机 Host 返回 403；Kettu 浏览器打开首页与 `#settings` 正常，知识库检查显示「通过（10 项，2 项提示）」，console 无消息 |
+| 局部状态 | 验收临时历史/草稿未写入正式数据；`index/recent_qa/history.json` 保持 1 条；`index/` 无 staging/restore 残留 |
+
+### 34.2 独立审查发现与修复
+
+| 来源 | 问题 | 处理 |
+|---|---|---|
+| 代码审查 HIGH | 设置页保存 `.env` 后，后续 `_load_settings()` 默认 `override=False`，进程环境变量优先导致页面/下次问答读回旧模型或旧 Key（`load_settings` 去副作用引入的回归） | 已修复：`WebService` 记录 `_prefer_file`，保存成功后所有后续读取统一走文件优先的 loader；新增模拟环境变量的回归测试 |
+| 代码审查 MEDIUM | `base_url` 为 `http://[` 等畸形地址时 `urlparse` 抛 `ValueError`，保存/测试接口 500 | 已修复：`desk.validate_settings_fields` 捕获 `ValueError` 并校验端口/主机名/空白，统一返回字段错误；新增测试 |
+| 代码审查 MEDIUM | `kb_check` 对空 `{}` 或缺少 `docs` 的 `index_meta.json` 输出 `ok: true` 假绿 | 已修复：空/非对象元数据判 `index_meta` fail；缺少 `docs` 列表判 `documents_count` fail；新增测试 |
+| 代码审查 MEDIUM | 历史重命名为默认标题时，超过 80 字的问题会触发 `PATCH` 422 | 已修复：前端输入值与提交标题均截断到 80 字，后端 422 校验保留；`node --check` 通过 |
+| 代码审查 MEDIUM | 索引原子切换窗口内 `index_meta.json` 暂时缺失，热刷新会丢弃可用检索器并报错 | 已修复：指纹为 `None` 且已有检索器时继续使用旧检索器；新增测试 |
+| 代码审查 LOW | `ingest.main` 未捕获 `OSError`；`--deep` 遇到不可读 PDF 抛异常；依赖方向测试漏检相对/动态导入；设置未保存保护仅覆盖刷新；`desk.PHASES` 隐式重导出触发 lint | 已修复：`ingest.main` 捕获 `OSError`；`kb_check` 深校验逐文件捕获 `OSError` 记 fail；架构测试解析相对导入与 `import_module`/`__import__` 字面量；`setView` 离开设置页时确认；`desk.PHASES` 显式导出；均已复测 |
+| 安全审查 HIGH | `check_origin` 仅比较 `Origin.netloc == Host`，可被 DNS rebinding 绕过；配合设置接口留空 Key 复用已存 Key，可泄漏 Key 到攻击者地址 | 已修复：所有请求校验 Host 白名单（`127.0.0.1` / `localhost` / `::1`，显式 `--host` 可追加该主机，非回环/通配不追加）；更换网关 scheme+netloc（origin）时禁止复用已存 Key，需重新填写 |
+| 安全审查 MEDIUM | `/api/meta` 每次请求同步扫描全量 `pages.jsonl`/`chunks.jsonl`（约 9 MB）且无缓存，可被放大消耗磁盘/CPU；请求体无上限、设置字段无长度上限 | 已修复：`_kb_check` 按 index/pages/chunks/bm25/manifest/PDF 目录的 mtime+size 指纹缓存，文件变化自动重算（同时解决旧缓存陈旧问题）；中间件对 `Content-Length > 64 KB` 返回 413，设置字段加 `max_length`；新增测试 |
+| 安全审查 LOW | `kb_check` / `load_kb_snapshot` 对非法 manifest 文件名仅告警仍拼接路径探测；缺少点击劫持与基础安全响应头；`.dockerignore` 未排除 `index/`/`.env.*`/`data/private/`；文档含本机路径 | 已修复：kb_check 与快照跳过 `is_safe_pdf_filename` 不通过的文件名，深校验不哈希越界路径；响应补安全头（含 `frame-ancestors 'none'`）；`.dockerignore` 补排除项；§31 本机路径改为「仓库外本地只读克隆」 |
+| 文档审计 | README 测试数/包数矛盾、环境变量表缺 `WEB_*`、目录树过时、模块 README 测试数过期、`docs/architecture.md`/`TODO.md` 仍写 desk 9 项、检查清单跳过数过期、`LOG.md` 579/580 矛盾、历史状态“未提交”将过期 | 已全部修正：README/模块 README/architecture/TODO/LOG/checklist/VERIFICATION/agent-pitfalls-research 同步为当前 612 条（系统 567 + 45 跳过）与 60 包；新增本 §34 |
+
+### 34.3 仍保留的既有风险 / 后续建议
+
+- **非问答接口的并发/时限**：`/api/enhance` 与 `/api/settings/test` 未纳入 `_ask_lock` 并发上限与总 deadline（既有边界，本地私用可接受）；可后续复用同一信号量与超时。
+- **错误详情**：SSE error 的 `detail` 与 `/api/page` 503 仍可能包含上游错误片段或异常文本（最多 400 字；本地私用边界）；可后续改为分类文案 + 本地脱敏日志。
+- **崩溃窗口残留**：进程在目录重命名之间被强杀时仍可能留下隐藏 `.staging-*/.old-*/.pre-restore-*` 备份（正常异常路径已回滚）。
+- **历史持久化失败**：`HistoryStore._persist_unlocked` 仍吞 `OSError`（既有行为），磁盘写失败时 PATCH 返回成功但刷新丢失。
+- **前端自动化**：折叠、历史操作、主题过渡、焦点与未保存确认仍依赖 Kettu 浏览器人工脚本回归，无 DOM 级自动化测试；消息整树重绘时已展开的过程折叠会回到折叠态。
+- **`--deep` 真实 PDF 校验**：本机未配置 `DATASHEET_PDF_DIR`，`--deep` 对真实索引只给出「跳过源文件校验」提示；SHA 匹配/不匹配/不可读路径由 `tests/test_kb_check.py` 合成 PDF 覆盖。
+- **历史实验日志路径**：`week08/eval_runs/` 等历史运行日志含早期本机工程路径（无用户名/密钥）；如需全仓脱敏可另行清理冻结日志。

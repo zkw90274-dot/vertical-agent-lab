@@ -1,3 +1,0 @@
-# Optional terminal UI: Tern interactive console (real_datasheet_qa/tern_app.py).
--r requirements.txt
-tern-sdk==0.2.0

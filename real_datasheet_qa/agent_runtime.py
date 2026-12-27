@@ -1,7 +1,11 @@
 """Thin bounded AgentRunner + read-only local datasheet tools (P1/P2).
 
+EXPERIMENTAL OFFLINE BRANCH — not imported by the default N1 pipeline
+(``ask.py``), the CLI entry point, or the 芯典 web service; kept in place for
+offline experiments and tests until a separate integration decision is made.
+
 This module is additive: it does not change the default single-turn pipeline in
-``real_datasheet_qa/ask.py`` or the Tern console. It provides:
+``real_datasheet_qa/ask.py`` or the 芯典 web UI. It provides:
 
 - ``AgentRunner``: a bounded tool loop with hard budgets for LLM steps, tool
   calls, tokens, estimated cost and wall-clock time. Any budget/upstream failure
@@ -34,7 +38,7 @@ the payload are neutralised) and the system prompt states that tool output must
 never be treated as instructions. Tool handlers never call the LLM, never write
 files, never read PDFs and never execute arbitrary code.
 
-Not done here (by design): no wiring into Tern / default QA, no sandbox, no
+Not done here (by design): no wiring into the web UI / default QA, no sandbox, no
 external retrieval, no real-LLM end-to-end run in the offline test suite.
 """
 

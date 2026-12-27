@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACEHOLDER_MARKER = "YOUR_"
+DEFAULT_WEB_MAX_RETRIES = 2
+DEFAULT_WEB_ASK_DEADLINE_S = 120.0
+DEFAULT_WEB_MAX_CONCURRENT_ASKS = 2
 
 
 @dataclass(frozen=True)
@@ -24,25 +28,33 @@ class Settings:
     input_price_per_1m: float = 0.0
     output_price_per_1m: float = 0.0
     # Retries are off by default so evaluation runs stay reproducible;
-    # interactive callers (Tern console, services) opt in explicitly.
+    # interactive callers (芯典 web UI, services) opt in explicitly.
     max_retries: int = 0
     retry_base_delay_s: float = 0.5
     retry_max_delay_s: float = 8.0
     retry_deadline_s: float = 20.0  # total budget for one chat() call; <= 0 disables
+    # 芯典 browser UI retry policy (WEB_MAX_RETRIES); evaluation keeps max_retries=0.
+    web_max_retries: int = DEFAULT_WEB_MAX_RETRIES
+    # 芯典 browser UI turn limits: total wall-clock deadline and concurrent asks.
+    web_ask_deadline_s: float = DEFAULT_WEB_ASK_DEADLINE_S
+    web_max_concurrent_asks: int = DEFAULT_WEB_MAX_CONCURRENT_ASKS
 
 
-def _read_float(name: str, default: float) -> float:
-    raw = os.getenv(name, "").strip()
+def _read_float(env: Mapping[str, str], name: str, default: float) -> float:
+    raw = str(env.get(name, "") or "").strip()
     if not raw:
         return default
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError as exc:
         raise RuntimeError(f"{name} must be a number, got: {raw!r}") from exc
+    if not math.isfinite(value):
+        raise RuntimeError(f"{name} must be a finite number, got: {raw!r}")
+    return value
 
 
-def _read_int(name: str, default: int) -> int:
-    raw = os.getenv(name, "").strip()
+def _read_int(env: Mapping[str, str], name: str, default: int) -> int:
+    raw = str(env.get(name, "") or "").strip()
     if not raw:
         return default
     try:
@@ -93,17 +105,36 @@ def update_env_file(updates: Mapping[str, str], env_file: str | Path | None = No
     return path
 
 
+def read_env_file(env_file: str | Path | None = None) -> dict[str, str]:
+    """Parse ``.env`` without mutating ``os.environ`` (values may include secrets)."""
+    path = Path(env_file) if env_file is not None else ROOT / ".env"
+    if not path.exists():
+        return {}
+    parsed = dotenv_values(path, encoding="utf-8-sig")
+    return {key: value for key, value in parsed.items() if value is not None}
+
+
 def load_settings(env_file: str | Path | None = None, *, override: bool = False) -> Settings:
     """Load settings from .env and validate required values.
+
+    The file is parsed into a private mapping; ``os.environ`` is never modified.
+    ``override=True`` lets ``.env`` values win over existing process variables
+    (used after the settings page saves the file).
 
     Raises:
         RuntimeError: if a required value is missing or still a placeholder.
     """
-    load_dotenv(env_file or ROOT / ".env", override=override)
+    env: dict[str, str] = dict(os.environ)
+    file_values = read_env_file(env_file)
+    if override:
+        env.update(file_values)
+    else:
+        for key, value in file_values.items():
+            env.setdefault(key, value)
 
-    base_url = os.getenv("LLM_BASE_URL", "").strip()
-    api_key = os.getenv("LLM_API_KEY", "").strip()
-    model = os.getenv("LLM_MODEL", "").strip()
+    base_url = str(env.get("LLM_BASE_URL", "") or "").strip()
+    api_key = str(env.get("LLM_API_KEY", "") or "").strip()
+    model = str(env.get("LLM_MODEL", "") or "").strip()
 
     values = {
         "LLM_BASE_URL": base_url,
@@ -126,11 +157,18 @@ def load_settings(env_file: str | Path | None = None, *, override: bool = False)
         base_url=base_url,
         api_key=api_key,
         model=model,
-        timeout_s=_read_float("LLM_TIMEOUT_SECONDS", 30.0),
-        input_price_per_1m=_read_float("LLM_INPUT_PRICE_PER_1M", 0.0),
-        output_price_per_1m=_read_float("LLM_OUTPUT_PRICE_PER_1M", 0.0),
-        max_retries=max(0, _read_int("LLM_MAX_RETRIES", 0)),
-        retry_base_delay_s=max(0.0, _read_float("LLM_RETRY_BASE_DELAY_SECONDS", 0.5)),
-        retry_max_delay_s=max(0.0, _read_float("LLM_RETRY_MAX_DELAY_SECONDS", 8.0)),
-        retry_deadline_s=_read_float("LLM_RETRY_DEADLINE_SECONDS", 20.0),
+        timeout_s=_read_float(env, "LLM_TIMEOUT_SECONDS", 30.0),
+        input_price_per_1m=_read_float(env, "LLM_INPUT_PRICE_PER_1M", 0.0),
+        output_price_per_1m=_read_float(env, "LLM_OUTPUT_PRICE_PER_1M", 0.0),
+        max_retries=max(0, _read_int(env, "LLM_MAX_RETRIES", 0)),
+        retry_base_delay_s=max(0.0, _read_float(env, "LLM_RETRY_BASE_DELAY_SECONDS", 0.5)),
+        retry_max_delay_s=max(0.0, _read_float(env, "LLM_RETRY_MAX_DELAY_SECONDS", 8.0)),
+        retry_deadline_s=_read_float(env, "LLM_RETRY_DEADLINE_SECONDS", 20.0),
+        web_max_retries=max(0, _read_int(env, "WEB_MAX_RETRIES", DEFAULT_WEB_MAX_RETRIES)),
+        web_ask_deadline_s=max(
+            0.01, _read_float(env, "WEB_ASK_DEADLINE_SECONDS", DEFAULT_WEB_ASK_DEADLINE_S)
+        ),
+        web_max_concurrent_asks=max(
+            1, _read_int(env, "WEB_MAX_CONCURRENT_ASKS", DEFAULT_WEB_MAX_CONCURRENT_ASKS)
+        ),
     )

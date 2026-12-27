@@ -23,6 +23,10 @@
     settings: { title: '设置', sub: '本地模型连接与运行环境' },
   };
 
+  const DRAFT_KEY = 'xindian-draft';
+  const FOLLOW_THRESHOLD_PX = 80;
+  const RAIL_OVERLAY_QUERY = '(max-width: 1360px)';
+
   const state = {
     meta: null,
     history: [],
@@ -31,13 +35,20 @@
     turns: [],
     loading: false,
     abortController: null,
+    activeTurnId: null,
+    stickToBottom: true,
+    historyQuery: '',
+    historyEditing: null,
     enhance: { open: false, loading: false, original: '', enhanced: '', notes: [], model: '', latency_ms: null },
     enhanceAbort: null,
     enhanceUndo: null,
     rail: { open: false, mode: null, result: null, citation: null, citationKey: null, pageData: null, pageLoading: false, pageError: null, kicker: '引文核对' },
+    railReturnFocus: null,
+    railClearTimer: null,
     evalData: null,
     settings: null,
     settingsDraft: null,
+    settingsSnapshot: null,
     settingsErrors: {},
     settingsStatus: null,
     timer: null,
@@ -180,20 +191,35 @@
   // ------------------------------------------------------------------ theme
 
   function initTheme() {
-    const saved = localStorage.getItem('tern-theme');
+    const saved = localStorage.getItem('xindian-theme');
     const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = saved || (systemDark ? 'dark' : 'light');
   }
 
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('tern-theme', next);
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('xindian-theme', next);
+    };
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof document.startViewTransition === 'function' && !reduceMotion) {
+      try {
+        document.startViewTransition(apply);
+        return;
+      } catch { /* fall through to the instant switch */ }
+    }
+    apply();
   }
 
   // ------------------------------------------------------------- shell / nav
 
   function setView(view) {
+    if (state.view === 'settings' && view !== 'settings' && settingsDirty()) {
+      if (!window.confirm('设置有未保存的修改，确定离开并放弃修改吗？')) return;
+    }
     state.view = view;
     $$('.nav-item').forEach((btn) => btn.classList.toggle('is-active', btn.dataset.view === view));
     $$('.mobile-nav-btn').forEach((btn) => btn.classList.toggle('is-active', btn.dataset.view === view));
@@ -304,23 +330,107 @@
     renderHistory();
   }
 
+  function applyHistoryItem(updated) {
+    const idx = state.history.findIndex((entry) => entry.id === updated.id);
+    if (idx >= 0) state.history[idx] = { ...state.history[idx], ...updated };
+  }
+
+  async function patchHistory(itemId, payload) {
+    try {
+      const res = await api(`/api/history/${encodeURIComponent(itemId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      return res.item || null;
+    } catch (err) {
+      toast(err.message || '更新失败');
+      return null;
+    }
+  }
+
+  async function togglePinHistory(item) {
+    const updated = await patchHistory(item.id, { pinned: !item.pinned });
+    if (!updated) return;
+    applyHistoryItem(updated);
+    renderHistory();
+    toast(updated.pinned ? '已置顶' : '已取消置顶');
+  }
+
+  async function saveHistoryTitle(item, rawTitle) {
+    if (state.historyEditing !== item.id) return;
+    state.historyEditing = null;
+    const updated = await patchHistory(item.id, {
+      title: String(rawTitle || '').trim().slice(0, 80),
+    });
+    if (updated) applyHistoryItem(updated);
+    renderHistory();
+  }
+
+  function startRenameHistory(item) {
+    state.historyEditing = item.id;
+    renderHistory();
+    const input = $('#history-list .history-rename-input');
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  }
+
   function renderHistory() {
     const list = $('#history-list');
     list.replaceChildren();
     const empty = $('#history-empty');
     const clearBtn = $('#clear-history');
-    empty.hidden = state.history.length > 0;
+    const query = String(state.historyQuery || '').trim().toLowerCase();
+    const visible = state.history
+      .filter((item) => {
+        if (!query) return true;
+        return `${item.title || ''}\n${item.question || ''}`.toLowerCase().includes(query);
+      })
+      .slice()
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    empty.hidden = visible.length > 0;
+    empty.textContent = query ? '没有匹配的记录' : '还没有提问记录';
     clearBtn.hidden = state.history.length === 0;
-    for (const item of state.history) {
+    for (const item of visible) {
       const result = item.result || {};
+      const label = item.title || item.question;
+      if (state.historyEditing === item.id) {
+        const input = h('input', {
+          class: 'history-rename-input',
+          type: 'text',
+          value: String(item.title || item.question || '').slice(0, 80),
+          placeholder: '输入标题…',
+          maxlength: '80',
+          'aria-label': '重命名这条记录',
+        });
+        input.addEventListener('click', (ev) => ev.stopPropagation());
+        input.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            saveHistoryTitle(item, input.value);
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            state.historyEditing = null;
+            renderHistory();
+          }
+        });
+        input.addEventListener('blur', () => {
+          if (state.historyEditing === item.id) saveHistoryTitle(item, input.value);
+        });
+        list.append(h('div', { class: 'history-wrap' }, input));
+        continue;
+      }
       const openBtn = h(
         'button',
         {
-          class: `history-item${item.id === state.activeHistoryId ? ' is-active' : ''}`,
+          class: `history-item${item.id === state.activeHistoryId ? ' is-active' : ''}${item.pinned ? ' is-pinned' : ''}`,
           type: 'button',
+          title: item.question,
           onClick: () => openHistory(item),
         },
-        h('span', { class: 'history-q', text: item.question }),
+        h('span', { class: 'history-q', text: label }),
         h(
           'span',
           { class: 'history-meta' },
@@ -330,10 +440,39 @@
           h('span', { text: timeAgo(item.saved_at) }),
         ),
       );
+      const pinBtn = h(
+        'button',
+        {
+          class: `history-tool${item.pinned ? ' is-pinned' : ''}`,
+          type: 'button',
+          title: item.pinned ? '取消置顶' : '置顶这条记录',
+          'aria-label': item.pinned ? '取消置顶' : '置顶这条记录',
+          'aria-pressed': item.pinned ? 'true' : 'false',
+          onClick: (ev) => {
+            ev.stopPropagation();
+            togglePinHistory(item);
+          },
+        },
+        icon('pin'),
+      );
+      const renameBtn = h(
+        'button',
+        {
+          class: 'history-tool',
+          type: 'button',
+          title: '重命名这条记录',
+          'aria-label': '重命名这条记录',
+          onClick: (ev) => {
+            ev.stopPropagation();
+            startRenameHistory(item);
+          },
+        },
+        icon('edit'),
+      );
       const delBtn = h(
         'button',
         {
-          class: 'history-delete',
+          class: 'history-tool is-delete',
           type: 'button',
           title: '删除这条记录',
           'aria-label': '删除这条记录',
@@ -344,7 +483,14 @@
         },
         icon('trash'),
       );
-      list.append(h('div', { class: 'history-wrap' }, openBtn, delBtn));
+      list.append(
+        h(
+          'div',
+          { class: `history-wrap${item.pinned ? ' is-pinned' : ''}` },
+          openBtn,
+          h('span', { class: 'history-tools' }, pinBtn, renameBtn, delBtn),
+        ),
+      );
     }
   }
 
@@ -371,6 +517,7 @@
     setView('ask');
     try { window.history.replaceState(null, '', `#history=${encodeURIComponent(item.id)}`); } catch { /* ignore */ }
     const thread = $('#thread');
+    state.stickToBottom = false;
     requestAnimationFrame(() => { thread.scrollTop = 0; });
   }
 
@@ -415,6 +562,7 @@
       return;
     }
     state.activeHistoryId = null;
+    state.historyEditing = null;
     state.turns = [];
     state.enhanceUndo = null;
     try {
@@ -427,6 +575,7 @@
     renderThread();
     setView('ask');
     $('#question-input').value = '';
+    saveDraft('');
     autosize();
     updateComposer();
     $('#question-input').focus();
@@ -434,36 +583,68 @@
 
   // ------------------------------------------------------------------ thread
 
-  function scrollThread(force = true) {
-    const thread = $('#thread');
-    if (force) {
-      requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
-    }
+  function threadNearBottom(thread) {
+    return thread.scrollHeight - thread.scrollTop - thread.clientHeight <= FOLLOW_THRESHOLD_PX;
   }
 
-  function renderThread() {
+  function scrollThread(force = false) {
+    const thread = $('#thread');
+    if (force === true) {
+      state.stickToBottom = true;
+      requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+      return;
+    }
+    if (!state.stickToBottom) return;
+    requestAnimationFrame(() => {
+      if (state.stickToBottom) thread.scrollTop = thread.scrollHeight;
+    });
+  }
+
+  function flashLatestUserMessage() {
+    const target = $('#messages .turn:last-child .msg-user');
+    if (!target) return;
+    target.classList.add('is-flash');
+    target.addEventListener('animationend', () => target.classList.remove('is-flash'), { once: true });
+  }
+
+  function renderThread(options = {}) {
     const hero = $('#hero');
     const messages = $('#messages');
+    const animateLast = Boolean(options && options.animateLast);
     messages.replaceChildren();
     hero.hidden = state.turns.length > 0;
-    for (const turn of state.turns) messages.append(renderTurn(turn));
+    state.turns.forEach((turn, index) => {
+      messages.append(renderTurn(turn, { animate: animateLast && index === state.turns.length - 1 }));
+    });
     updateCitationActive();
   }
 
-  function renderTurn(turn) {
-    const wrap = h('div', { class: 'turn' });
+  function renderTurn(turn, options = {}) {
+    turn._loadingHost = null;
+    const wrap = h('div', { class: `turn${options.animate ? ' is-entering' : ''}` });
     wrap.append(h('div', { class: 'msg-user', text: turn.question }));
     const assistant = h('div', { class: 'msg-assistant' });
     assistant.append(h('div', { class: 'assistant-mark' }, icon('burst')));
     const content = h('div', { class: 'assistant-content' });
-    if (turn.loading) content.append(renderLoading(turn));
-    else if (turn.error) content.append(renderError(turn));
+    if (turn.loading) {
+      const host = h('div', { class: 'loading-host' });
+      host.append(renderLoading(turn));
+      turn._loadingHost = host;
+      content.append(host);
+    } else if (turn.error) content.append(renderError(turn));
     else if (turn.cancelled) content.append(renderCancelled(turn));
     else if (turn.result) content.append(renderAnswer(turn.question, turn.result));
     else content.append(renderCancelled(turn));
     assistant.append(content);
     wrap.append(assistant);
     return wrap;
+  }
+
+  function updateLoadingTurn(turn) {
+    const host = turn._loadingHost;
+    if (!turn.loading || !host || !host.isConnected) return false;
+    host.replaceChildren(renderLoading(turn));
+    return true;
   }
 
   function phaseLabel(key) {
@@ -572,7 +753,7 @@
         ),
       ),
     );
-    card.append(h('div', { class: 'answer-note', text: '模型可能仍在后台完成，稍后可在「最近问答」中查看。' }));
+    card.append(h('div', { class: 'answer-note', text: '本次回答已取消，不会保存到「最近问答」。' }));
     frag.append(card);
     return frag;
   }
@@ -580,6 +761,139 @@
   function citationKey(result, citation, idx) {
     const base = result.history_id || result.saved_at || result.question || 'r';
     return `${base}|${citation.source_id || ''}|${citation.page ?? ''}|${idx}`;
+  }
+
+  function makeCiteAnchor(result, cit, idx, label) {
+    const key = citationKey(result, cit, idx);
+    const page = cit.page !== undefined && cit.page !== null ? `第 ${cit.page} 页` : '页码未知';
+    return h(
+      'button',
+      {
+        class: 'cite-anchor',
+        type: 'button',
+        'data-cite-key': key,
+        'data-cite-source': cit.source_id || label,
+        'aria-label': `查看引用 ${cit.source_id || label}：${cit.doc || '未知文档'} ${page}`,
+        title: `查看原文：${cit.doc || '未知文档'} · ${page}`,
+        onClick: (ev) => openCitation(result, cit, idx, { trigger: ev.currentTarget }),
+      },
+      label,
+    );
+  }
+
+  function renderAnswerText(text, result) {
+    const citations = Array.isArray(result.citations) ? result.citations : [];
+    const indexed = [];
+    const bySource = new Map();
+    citations.forEach((cit, idx) => {
+      if (!cit || !cit.source_id) return;
+      indexed.push({ cit, idx });
+      if (!bySource.has(cit.source_id)) bySource.set(cit.source_id, { citation: cit, index: idx });
+    });
+    if (!indexed.length) return h('div', { class: 'answer-text', text });
+    const nodes = [];
+    const anchored = new Set();
+    const re = /\[(S\d+)\]/g;
+    let last = 0;
+    let match;
+    while ((match = re.exec(text))) {
+      const found = bySource.get(match[1]);
+      if (!found) continue;
+      if (match.index > last) nodes.push(document.createTextNode(text.slice(last, match.index)));
+      nodes.push(makeCiteAnchor(result, found.citation, found.index, match[0]));
+      anchored.add(match[1]);
+      last = match.index + match[0].length;
+    }
+    if (anchored.size) {
+      if (last < text.length) nodes.push(document.createTextNode(text.slice(last)));
+      return h('div', { class: 'answer-text' }, nodes);
+    }
+    // The model's JSON keeps citations separate from the prose, so attach the
+    // verified source chips at the end of the answer text (never invent a
+    // per-sentence mapping that the data does not support).
+    const trailing = [document.createTextNode(text)];
+    indexed.forEach(({ cit, idx }) => {
+      trailing.push(document.createTextNode(' '));
+      trailing.push(makeCiteAnchor(result, cit, idx, `[${cit.source_id}]`));
+    });
+    return h('div', { class: 'answer-text' }, trailing);
+  }
+
+  function collapseBlock(options) {
+    const { label, content, className = '', iconName = null } = options || {};
+    const wrap = h('div', { class: `collapse ${className}`.trim() });
+    const toggle = h(
+      'button',
+      { class: 'collapse-toggle', type: 'button', 'aria-expanded': 'false' },
+      iconName ? icon(iconName) : null,
+      h('span', { text: label || '' }),
+      h('span', { class: 'collapse-caret' }, icon('chevron-right')),
+    );
+    const inner = h('div', { class: 'collapse-inner' });
+    if (content) inner.append(content);
+    const body = h('div', { class: 'collapse-body' }, inner);
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      wrap.classList.toggle('is-open', open);
+    });
+    wrap.append(toggle, body);
+    return wrap;
+  }
+
+  function renderTraceFold(result) {
+    const hits = Array.isArray(result.hits) ? result.hits : [];
+    const citations = Array.isArray(result.citations) ? result.citations : [];
+    const rejected = Array.isArray(result.rejected_citations) ? result.rejected_citations : [];
+    const summaryParts = [
+      `检索命中 ${hits.length}`,
+      `校验 ${citations.length} 通过${rejected.length ? ` / ${rejected.length} 被拒` : ''}`,
+    ];
+    if (typeof result.latency_ms === 'number') {
+      summaryParts.push(`耗时 ${(result.latency_ms / 1000).toFixed(1)} s`);
+    }
+    const content = h('div', { class: 'trace-content' });
+    const row = h('div', { class: 'trace-row' });
+    const addMetric = (label, value) => row.append(h('span', null, `${label} `, h('b', { text: value })));
+    addMetric('总耗时', typeof result.latency_ms === 'number' ? `${(result.latency_ms / 1000).toFixed(1)} s` : '—');
+    addMetric('检索', typeof result.retrieval_ms === 'number' ? `${result.retrieval_ms.toFixed(1)} ms` : '—');
+    addMetric('生成', typeof result.llm_ms === 'number' ? `${(result.llm_ms / 1000).toFixed(1)} s` : '—');
+    addMetric('Tokens', `${Number(result.prompt_tokens || 0)} / ${Number(result.completion_tokens || 0)}`);
+    addMetric('成本', `$${Number(result.cost_usd || 0).toFixed(4)}`);
+    content.append(row);
+    if (hits.length) {
+      content.append(h('div', { class: 'trace-empty', text: '检索命中' }));
+      const list = h('ol', { class: 'trace-list' });
+      hits.forEach((hit) => {
+        const score = typeof hit.score === 'number' ? hit.score.toFixed(2) : '—';
+        list.append(
+          h('li', { text: `${hit.doc || '未知文档'} · 第 ${hit.page ?? '?'} 页 · score ${score}` }),
+        );
+      });
+      content.append(list);
+    }
+    if (rejected.length) {
+      content.append(h('div', { class: 'trace-empty', text: '被拒引用' }));
+      const list = h('ul', { class: 'trace-list' });
+      rejected.forEach((rej) => {
+        list.append(
+          h(
+            'li',
+            { text: `${rej.source_id || '引用'} · ${rej.doc || '未知文档'} 第 ${rej.page ?? '?'} 页 · ${rej.reason || '未通过校验'}` },
+          ),
+        );
+      });
+      content.append(list);
+    }
+    if (result.raw_answer) {
+      content.append(h('pre', { class: 'trace-pre', text: String(result.raw_answer) }));
+    }
+    return collapseBlock({
+      label: `过程 · ${summaryParts.join(' · ')}`,
+      content,
+      className: 'trace-fold',
+      iconName: 'clock',
+    });
   }
 
   function renderAnswer(question, result) {
@@ -606,7 +920,7 @@
 
     const answerText = result.display_answer || '';
     if (stateKey === 'answered') {
-      frag.append(h('div', { class: 'answer-text', text: answerText }));
+      frag.append(renderAnswerText(answerText, result));
     } else {
       const card = h('div', { class: `answer-card tone-${tone}` });
       card.append(
@@ -648,7 +962,7 @@
             type: 'button',
             'data-key': key,
             title: '查看原文与页内上下文',
-            onClick: () => openCitation(result, cit, idx),
+            onClick: (ev) => openCitation(result, cit, idx, { trigger: ev.currentTarget }),
           },
           h('span', { class: 'citation-badge', text: cit.source_id || `S${idx + 1}` }),
           h(
@@ -678,7 +992,7 @@
         verify.append(
           h(
             'button',
-            { class: 'btn-quiet', type: 'button', onClick: () => openDiagnostics(result) },
+            { class: 'btn-quiet', type: 'button', onClick: (ev) => openDiagnostics(result, ev.currentTarget) },
             icon('shield-alert'),
             h('span', { text: `查看被拒引用（${rejected.length}）` }),
           ),
@@ -688,13 +1002,15 @@
       verify.append(
         h(
           'button',
-          { class: 'btn-quiet', type: 'button', title: '查看检索、耗时与原始输出', onClick: () => openDiagnostics(result) },
+          { class: 'btn-quiet', type: 'button', title: '查看检索、耗时与原始输出', onClick: (ev) => openDiagnostics(result, ev.currentTarget) },
           icon('panel'),
           h('span', { text: '运行诊断' }),
         ),
       );
       frag.append(verify);
     }
+
+    frag.append(renderTraceFold(result));
 
     const actions = h('div', { class: 'answer-actions' });
     actions.append(
@@ -712,7 +1028,7 @@
       ),
       h(
         'button',
-        { class: 'btn-quiet', type: 'button', onClick: () => openDiagnostics(result) },
+        { class: 'btn-quiet', type: 'button', onClick: (ev) => openDiagnostics(result, ev.currentTarget) },
         icon('panel'),
         '诊断',
       ),
@@ -749,21 +1065,94 @@
 
   // -------------------------------------------------------------------- rail
 
-  function openRail() {
+  function isRailOverlay() {
+    return typeof window.matchMedia === 'function' && window.matchMedia(RAIL_OVERLAY_QUERY).matches;
+  }
+
+  function railFocusables() {
+    const rail = $('#rail');
+    return $$('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])', rail).filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.offsetParent !== null,
+    );
+  }
+
+  function syncRailModal() {
+    const rail = $('#rail');
+    const overlay = state.rail.open && isRailOverlay();
+    const main = $('.main');
+    const sidebar = $('.sidebar');
+    const backdrop = $('#rail-backdrop');
+    if (overlay) {
+      rail.setAttribute('role', 'dialog');
+      rail.setAttribute('aria-modal', 'true');
+      rail.setAttribute('aria-label', state.rail.mode === 'diagnostics' ? '运行诊断' : '证据与诊断');
+      backdrop.hidden = false;
+      if (main) main.inert = true;
+      if (sidebar) sidebar.inert = true;
+    } else {
+      rail.removeAttribute('role');
+      rail.removeAttribute('aria-modal');
+      rail.setAttribute('aria-label', '证据与诊断');
+      backdrop.hidden = true;
+      if (main) main.inert = false;
+      if (sidebar) sidebar.inert = false;
+    }
+  }
+
+  function restoreRailFocus() {
+    const rail = $('#rail');
+    const focusable = railFocusables();
+    (focusable[0] || rail).focus({ preventScroll: true });
+  }
+
+  function focusRail() {
+    if (!state.rail.open || !isRailOverlay()) return;
+    restoreRailFocus();
+  }
+
+  function openRail(trigger) {
+    if (state.railClearTimer) {
+      clearTimeout(state.railClearTimer);
+      state.railClearTimer = null;
+    }
+    if (trigger) state.railReturnFocus = trigger;
     state.rail.open = true;
     $('#app').classList.add('rail-open');
     $('#rail').setAttribute('aria-hidden', 'false');
+    syncRailModal();
   }
 
   function closeRail() {
+    if (!state.rail.open) return;
     state.rail.open = false;
     state.rail.mode = null;
     state.rail.result = null;
     state.rail.citation = null;
     state.rail.citationKey = null;
+    state.rail.pageData = null;
+    state.rail.pageLoading = false;
+    state.rail.pageError = null;
     $('#app').classList.remove('rail-open');
-    $('#rail').setAttribute('aria-hidden', 'true');
-    $('#rail').replaceChildren();
+    syncRailModal();
+    const rail = $('#rail');
+    const target = state.railReturnFocus;
+    state.railReturnFocus = null;
+    if (target && typeof target.focus === 'function' && target.isConnected) {
+      target.focus({ preventScroll: true });
+    }
+    if (rail.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    rail.setAttribute('aria-hidden', 'true');
+    if (state.railClearTimer) clearTimeout(state.railClearTimer);
+    if (isRailOverlay()) {
+      state.railClearTimer = setTimeout(() => {
+        if (!state.rail.open) rail.replaceChildren();
+        state.railClearTimer = null;
+      }, 320);
+    } else {
+      rail.replaceChildren();
+    }
     updateCitationActive();
   }
 
@@ -781,9 +1170,10 @@
       pageLoading: true,
       pageError: null,
     };
-    openRail();
+    openRail(options.trigger);
     renderRail();
     updateCitationActive();
+    focusRail();
     const params = new URLSearchParams({
       doc: citation.doc || '',
       page: String(citation.page ?? 0),
@@ -804,16 +1194,28 @@
       });
   }
 
-  function openDiagnostics(result) {
-    state.rail = { ...state.rail, open: true, mode: 'diagnostics', result, citationKey: null, citation: null };
-    openRail();
+  function openDiagnostics(result, trigger) {
+    state.rail = {
+      ...state.rail,
+      open: true,
+      mode: 'diagnostics',
+      result,
+      citationKey: null,
+      citation: null,
+      pageData: null,
+      pageLoading: false,
+      pageError: null,
+    };
+    openRail(trigger);
     renderRail();
     updateCitationActive();
+    focusRail();
   }
 
   function updateCitationActive() {
-    $$('.citation').forEach((btn) => {
-      const active = state.rail.open && state.rail.mode === 'citation' && btn.dataset.key === state.rail.citationKey;
+    $$('.citation, .cite-anchor').forEach((btn) => {
+      const key = btn.dataset.key || btn.dataset.citeKey;
+      const active = state.rail.open && state.rail.mode === 'citation' && key === state.rail.citationKey;
       btn.classList.toggle('is-active', active);
     });
   }
@@ -824,6 +1226,7 @@
       rail.replaceChildren();
       return;
     }
+    const hadFocus = rail.contains(document.activeElement);
     rail.replaceChildren();
     const isDiag = state.rail.mode === 'diagnostics';
     const head = h(
@@ -846,6 +1249,7 @@
     if (state.rail.mode === 'citation') renderRailCitation(body);
     else renderRailDiagnostics(body);
     rail.append(body);
+    if (hadFocus) restoreRailFocus();
   }
 
   function renderRailCitation(body) {
@@ -1064,10 +1468,13 @@
 
     const rawSec = h('div', { class: 'rail-section' });
     rawSec.append(h('div', { class: 'rail-section-title' }, icon('chat'), h('span', { text: '模型原始输出' })));
-    const details = h('details', { class: 'raw-details' });
-    details.append(h('summary', { text: '展开 raw_answer' }));
-    details.append(h('pre', { text: result.raw_answer || '（无）' }));
-    rawSec.append(details);
+    rawSec.append(
+      collapseBlock({
+        label: '展开 raw_answer',
+        content: h('pre', { text: result.raw_answer || '（无）' }),
+        className: 'raw-details',
+      }),
+    );
     if (result.validation_scope) {
       rawSec.append(h('div', { class: 'context-note', text: result.validation_scope }));
     }
@@ -1197,6 +1604,7 @@
     const input = $('#question-input');
     state.enhanceUndo = { previous: input.value, applied: value };
     input.value = value;
+    saveDraft(value);
     autosize();
     updateCharCount();
     state.enhance = { open: false, loading: false, original: '', enhanced: '', notes: [], model: '', latency_ms: null };
@@ -1208,7 +1616,9 @@
 
   function undoEnhance() {
     if (!state.enhanceUndo) return;
-    $('#question-input').value = state.enhanceUndo.previous || '';
+    const restored = state.enhanceUndo.previous || '';
+    $('#question-input').value = restored;
+    saveDraft(restored);
     state.enhanceUndo = null;
     autosize();
     updateCharCount();
@@ -1260,7 +1670,33 @@
     }, 100);
   }
 
+  function saveDraft(value) {
+    try {
+      const text = String(value === undefined || value === null ? '' : value);
+      if (text) localStorage.setItem(DRAFT_KEY, text);
+      else localStorage.removeItem(DRAFT_KEY);
+    } catch { /* storage may be unavailable */ }
+  }
+
+  function restoreDraft() {
+    try {
+      const text = localStorage.getItem(DRAFT_KEY);
+      if (!text) return;
+      const input = $('#question-input');
+      const max = (state.meta && state.meta.max_question_chars) || 4000;
+      input.value = text.slice(0, max);
+    } catch { /* ignore */ }
+  }
+
   function stopRequest() {
+    const turnId = state.activeTurnId;
+    if (turnId) {
+      fetch(`/api/ask/${encodeURIComponent(turnId)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+      }).catch(() => {});
+    }
     if (state.abortController) state.abortController.abort();
   }
 
@@ -1317,13 +1753,15 @@
     state.turns.push(turn);
     const input = $('#question-input');
     input.value = '';
+    saveDraft('');
     autosize();
     state.enhanceUndo = null;
     closeEnhance(true);
     state.loading = true;
+    state.activeTurnId = null;
     state.abortController = new AbortController();
     renderSuggestions();
-    renderThread();
+    renderThread({ animateLast: true });
     startTimer();
     updateComposer();
     scrollThread(true);
@@ -1344,15 +1782,18 @@
         throw new Error(detail);
       }
       await consumeSSE(response, (event) => {
+        if (event.turn_id) state.activeTurnId = event.turn_id;
         if (event.type === 'phase') {
           turn.phase = event.phase;
           turn.detail = event.detail || '';
-          renderThread();
-          updateCitationActive();
-          scrollThread(true);
+          if (!updateLoadingTurn(turn)) renderThread();
+          scrollThread();
         } else if (event.type === 'result') {
           turn.loading = false;
           turn.result = event.result;
+        } else if (event.type === 'cancelled') {
+          turn.loading = false;
+          turn.cancelled = true;
         } else if (event.type === 'error') {
           turn.loading = false;
           turn.error = { message: event.message || '请求失败', detail: event.detail || '' };
@@ -1371,12 +1812,15 @@
         turn.error = { message: (err && err.message) || '请求失败，请重试。', detail: '' };
       }
     } finally {
+      const wasAway = !state.stickToBottom && Boolean(turn.result);
       state.loading = false;
       state.abortController = null;
-      renderThread();
+      state.activeTurnId = null;
+      renderThread({ animateLast: Boolean(turn.result) });
+      if (wasAway) flashLatestUserMessage();
       updateCitationActive();
       updateComposer();
-      scrollThread(true);
+      scrollThread();
       if (turn.result) loadHistory();
       input.focus();
     }
@@ -1600,6 +2044,31 @@
     };
   }
 
+  function settingsDirty() {
+    if (!state.settings) return false;
+    const base = state.settingsSnapshot || settingsDraftFrom(state.settings);
+    const draft = state.settingsDraft || base;
+    return ['base_url', 'model', 'api_key', 'input_price', 'output_price', 'timeout_s'].some(
+      (key) => String(draft[key] ?? '') !== String(base[key] ?? ''),
+    );
+  }
+
+  function updateSettingsDirtyUI() {
+    const root = $('#settings-root');
+    if (!root) return;
+    const dirty = settingsDirty();
+    const hint = root.querySelector('#settings-dirty');
+    if (hint) hint.hidden = !dirty;
+    const reset = root.querySelector('#settings-reset');
+    if (reset) reset.disabled = !dirty;
+  }
+
+  function formatBuiltAt(value) {
+    if (!value) return '—';
+    const text = String(value).replace('T', ' ').replace(/(\.\d+)?(\+00:00|Z)$/, '');
+    return `${text.slice(0, 16)} UTC`;
+  }
+
   async function loadSettings() {
     const root = $('#settings-root');
     root.replaceChildren(renderLoadingBlock('正在读取配置…'));
@@ -1612,6 +2081,7 @@
       return;
     }
     state.settingsDraft = settingsDraftFrom(state.settings);
+    state.settingsSnapshot = settingsDraftFrom(state.settings);
     state.settingsErrors = {};
     state.settingsStatus = null;
     renderSettings();
@@ -1639,6 +2109,24 @@
     );
 
     const form = h('div', { class: 'form-card' });
+    const connectionSection = h('div', { class: 'form-section' });
+    connectionSection.append(
+      h(
+        'div',
+        { class: 'form-section-head' },
+        h('h2', { text: '模型连接' }),
+        h('p', { text: '与本地 OpenAI 兼容网关的连接参数；保存后立即生效，API Key 不会回显。' }),
+      ),
+    );
+    const billingSection = h('div', { class: 'form-section' });
+    billingSection.append(
+      h(
+        'div',
+        { class: 'form-section-head' },
+        h('h2', { text: '计费与超时' }),
+        h('p', { text: '可选：用于成本估算与单次请求超时，不影响检索与引用校验口径。' }),
+      ),
+    );
 
     const makeField = (name, label, opt, inputEl, hint, errorKey) => {
       const ctl = h('div', { class: 'field-ctl' });
@@ -1669,6 +2157,7 @@
           const statusNode = root.querySelector('#settings-status');
           if (statusNode) statusNode.replaceChildren();
         }
+        updateSettingsDirtyUI();
         if (key === 'base_url' || key === 'model') updateComposerModelFromDraft();
       });
     };
@@ -1684,7 +2173,7 @@
       autocomplete: 'off',
     });
     bind(baseUrl, 'base_url');
-    form.append(
+    connectionSection.append(
       makeField('base_url', '本地路由地址', 'LLM_BASE_URL', baseUrl, 'OpenAI 兼容接口的基础地址，末尾带 /v1。'),
     );
 
@@ -1697,7 +2186,9 @@
       autocomplete: 'off',
     });
     bind(model, 'model');
-    form.append(makeField('model', '模型 / 路由组', 'LLM_MODEL', model, '用于问答与提示词增强的模型名称或路由组。'));
+    connectionSection.append(
+      makeField('model', '模型 / 路由组', 'LLM_MODEL', model, '用于问答与提示词增强的模型名称或路由组。'),
+    );
 
     const keyInput = h('input', {
       class: `field-input mono${errors.api_key ? ' is-invalid' : ''}`,
@@ -1708,7 +2199,7 @@
       spellcheck: 'false',
     });
     bind(keyInput, 'api_key');
-    form.append(
+    connectionSection.append(
       makeField(
         'api_key',
         'API Key',
@@ -1717,9 +2208,10 @@
         '只保存在本机 .env，不会通过接口返回；留空表示保持现有 Key 不变。',
       ),
     );
+    form.append(connectionSection);
 
     const numbers = h('div', { class: 'field' });
-    numbers.append(h('div', { class: 'field-label' }, h('span', { text: '计费与超时' }), h('span', { class: 'opt', text: '可选' })));
+    numbers.append(h('div', { class: 'field-label' }, h('span', { text: '单价与超时' }), h('span', { class: 'opt', text: '可选' })));
     const grid = h('div', { class: 'field-grid' });
     const makeMini = (key, label, placeholder, errorKey) => {
       const ctl = h('div');
@@ -1743,13 +2235,21 @@
       makeMini('timeout_s', '请求超时（秒）', '30', 'timeout_s'),
     );
     numbers.append(grid);
-    form.append(numbers);
+    billingSection.append(numbers);
+    form.append(billingSection);
 
     if (errors._form) form.append(h('div', { class: 'form-banner', text: errors._form }));
 
     const saveBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('check'), '保存配置');
     const testBtn = h('button', { class: 'btn', type: 'button' }, icon('refresh'), '测试连接');
-    const resetBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, icon('undo'), '重置表单');
+    const dirty = settingsDirty();
+    const resetBtn = h(
+      'button',
+      { class: 'btn btn-ghost', type: 'button', id: 'settings-reset', disabled: !dirty },
+      icon('undo'),
+      '还原为已保存',
+    );
+    const dirtyHint = h('span', { class: 'dirty-hint', id: 'settings-dirty', hidden: !dirty }, '有未保存修改');
     const statusNode = h('span', { class: 'form-status', id: 'settings-status' });
     if (state.settingsStatus) {
       statusNode.classList.add(state.settingsStatus.ok ? 'is-ok' : 'is-bad');
@@ -1757,8 +2257,14 @@
     }
     saveBtn.addEventListener('click', () => saveSettings(saveBtn, testBtn));
     testBtn.addEventListener('click', () => testSettings(testBtn, saveBtn));
-    resetBtn.addEventListener('click', () => loadSettings());
-    form.append(h('div', { class: 'form-actions' }, saveBtn, testBtn, resetBtn, statusNode));
+    resetBtn.addEventListener('click', () => {
+      if (!settingsDirty()) return;
+      state.settingsDraft = settingsDraftFrom(state.settingsSnapshot || state.settings || {});
+      state.settingsErrors = {};
+      state.settingsStatus = null;
+      renderSettings();
+    });
+    form.append(h('div', { class: 'form-actions' }, saveBtn, testBtn, resetBtn, dirtyHint, statusNode));
     root.append(form);
 
     root.append(h('div', { class: 'sec-title', text: '运行环境' }));
@@ -1776,13 +2282,65 @@
     addInfo('最近问答', `${state.history.length} 条`);
     addInfo('浏览器 UI', '127.0.0.1 本机服务');
     info.append(kv);
+    const kb = meta.knowledge_base || {};
+    const kbBox = h('div', { class: 'kb-block' });
+    kbBox.append(h('b', { text: '知识库快照' }));
+    if (kb.available) {
+      const kbGrid = h('div', { class: 'kb-grid' });
+      const cell = (label, value) => kbGrid.append(h('div', { class: 'kb-cell' }, label, h('b', { text: value })));
+      cell('文档', `${kb.documents}`);
+      cell('页数', `${kb.pages}`);
+      cell('分块', `${kb.chunks}`);
+      cell('构建时间', formatBuiltAt(kb.built_at));
+      if (kb.pdf_dir_configured && typeof kb.missing_pdfs === 'number') {
+        cell('缺失源 PDF', `${kb.missing_pdfs} / ${kb.manifest_documents ?? kb.documents}`);
+      }
+      kbBox.append(kbGrid);
+      let kbNote = '只读快照：网页不提供上传、删除、重建索引或修改检索参数；重建请运行 ingest.py 命令。';
+      if (kb.missing_pdfs > 0) {
+        kbNote = `有 ${kb.missing_pdfs} 份源 PDF 未在配置目录找到（不影响已构建索引的使用）。${kbNote}`;
+      }
+      kbBox.append(h('div', { class: 'kb-note', text: kbNote }));
+    } else {
+      kbBox.append(h('div', { class: 'kb-note', text: `不可用：${kb.reason || '索引尚未构建'}` }));
+    }
+    const check = kb.check;
+    if (check && Array.isArray(check.checks)) {
+      const fails = check.checks.filter((item) => item.status === 'fail');
+      const warns = check.checks.filter((item) => item.status === 'warn');
+      const checkBox = h('div', { class: `kb-check ${check.ok ? 'is-ok' : 'is-bad'}` });
+      checkBox.append(
+        h(
+          'div',
+          { class: 'kb-check-head' },
+          icon(check.ok ? 'shield-check' : 'shield-alert'),
+          h('span', { text: `一致性检查：${check.ok ? '通过' : '未通过'}` }),
+          h('span', { class: 'kb-check-detail', text: `（${check.checks.length} 项，${warns.length} 项提示${fails.length ? `，${fails.length} 项失败` : ''}）` }),
+        ),
+      );
+      fails.concat(warns).slice(0, 3).forEach((item) => {
+        checkBox.append(
+          h('div', { class: 'kb-check-detail', text: `${item.status === 'fail' ? '失败' : '提示'} · ${item.name}：${item.detail}` }),
+        );
+      });
+      checkBox.append(
+        h(
+          'div',
+          { class: 'kb-check-detail' },
+          '只读检查，不自动修复；深入校验（PDF SHA-256）：',
+          h('code', { class: 'kb-code', text: meta.kb_check_command || 'python real_datasheet_qa/kb_check.py --deep' }),
+        ),
+      );
+      kbBox.append(checkBox);
+    }
+    info.append(kbBox);
     root.append(info);
 
     const info2 = h('div', { class: 'info-card' });
     info2.append(
       h('b', { text: '界面说明' }),
       h('br'),
-      '浏览器界面与 Tern 控制台共用同一份最近问答记录（index/recent_qa/history.json）。Tern 控制台仍可从终端启动：python real_datasheet_qa/tern_app.py。',
+      '最近问答保存在本地 index/recent_qa/history.json（最多 12 条，可重命名、置顶、搜索），每问另写结构化 trace 到 index/recent_qa/qa_trace.jsonl；均已被 .gitignore 忽略，不会上传到外部服务。',
     );
     root.append(info2);
   }
@@ -1828,6 +2386,7 @@
       }
       state.settings = res.settings;
       state.settingsDraft = settingsDraftFrom(res.settings);
+      state.settingsSnapshot = settingsDraftFrom(res.settings);
       state.settingsStatus = { ok: true, text: '已保存并生效' };
       await refreshMeta();
       renderSettings();
@@ -1858,19 +2417,62 @@
   function bindEvents() {
     $('#new-chat').addEventListener('click', newChat);
     $('#clear-history').addEventListener('click', clearHistory);
+    const historySearch = $('#history-search');
+    if (historySearch) {
+      historySearch.addEventListener('input', () => {
+        state.historyQuery = historySearch.value;
+        renderHistory();
+      });
+    }
     $('#theme-toggle').addEventListener('click', toggleTheme);
     $$('.nav-item, .mobile-nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => setView(btn.dataset.view));
     });
 
     const input = $('#question-input');
-    input.addEventListener('input', () => { autosize(); updateComposer(); });
+    input.addEventListener('input', () => { autosize(); updateComposer(); saveDraft(input.value); });
     input.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Enter') return;
       if (ev.shiftKey) return;
       if (ev.isComposing || ev.keyCode === 229) return;
       ev.preventDefault();
       if (!state.loading) submitQuestion(input.value);
+    });
+
+    const thread = $('#thread');
+    thread.addEventListener(
+      'scroll',
+      () => { state.stickToBottom = threadNearBottom(thread); },
+      { passive: true },
+    );
+
+    $('#rail-backdrop').addEventListener('click', closeRail);
+    $('#rail').addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Tab' || !state.rail.open || !isRailOverlay()) return;
+      const items = railFocusables();
+      if (!items.length) {
+        ev.preventDefault();
+        $('#rail').focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (ev.shiftKey && (active === first || active === $('#rail'))) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && active === last) {
+        ev.preventDefault();
+        first.focus();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (state.rail.open) syncRailModal();
+    });
+    window.addEventListener('beforeunload', (ev) => {
+      if (!settingsDirty()) return;
+      ev.preventDefault();
+      ev.returnValue = '';
     });
 
     $('#send-btn').addEventListener('click', () => {
@@ -1939,6 +2541,8 @@
     renderSuggestions();
     renderSetupBanner();
     renderHistory();
+    restoreDraft();
+    autosize();
     updateComposer();
     applyHash();
     window.addEventListener('hashchange', applyHash);

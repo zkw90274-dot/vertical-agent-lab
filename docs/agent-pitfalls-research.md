@@ -98,7 +98,7 @@
 | E3 | 检索方法单一：只有 BM25 或只有哈希向量，没有重排与查询理解 | 混合检索（BM25 + 语义向量）+ 重排；查询改写/分解/多跳（Agentic RAG）；按需引入而非堆料 | S44、S45、S46、S48 | 部分：`week05` 有"哈希向量 + BM25 + 轻量 rerank"演示（非语义）；N1 用 BM25 + 实体路由；无真实 embedding/reranker；H4 子查询门禁未过 |
 | E4 | 指标误导：只报单一 recall 或只看页级命中，把"命中错 chunk"算成成功 | 分层指标（hit@k / full_hit@k / chunk recall@k / doc recall@k / answer accuracy / over-refusal / citation validity）；按题型分层；逐题可回查 | S45、S46、S30、S59 | 已覆盖：N1 指标丰富且可回查 JSONL；已披露页级 `full_hit@5` 高估 chunk 覆盖 |
 | E5 | 编造引用/无依据回答：模型给"看起来像原文"的引文 | 引用必须可回查（空白不敏感子串/Unicode 归一后定位原文切片）；无有效引用则拒答；忠实性/覆盖度评测；生成与核验分离 | S46、S43、S8 | 已覆盖：N1 子串硬校验 + H2 Unicode 归一 + 无有效引用拒答；`week06` 有引用校验 |
-| E6 | 数据治理事故：版权 PDF、个人路径、密钥进仓库或日志 | 只提交清单哈希与短引用；源数据只读；不记录本机路径；许可核对；日志/告警脱敏 | S17（LLM02/03）、S18（ASI04） | 已覆盖：`manifest.json` sha256、PDF 不入库、短引用、无个人路径；Tern 截图已复核 |
+| E6 | 数据治理事故：版权 PDF、个人路径、密钥进仓库或日志 | 只提交清单哈希与短引用；源数据只读；不记录本机路径；许可核对；日志/告警脱敏 | S17（LLM02/03）、S18（ASI04） | 已覆盖：`manifest.json` sha256、PDF 不入库、短引用、无个人路径；展示截图已复核 |
 
 ### 2.6 评测、统计与迭代
 
@@ -116,7 +116,7 @@
 
 | # | 常见坑 / 症状 | 常用优化手法 | 来源 | 本项目现状 |
 |---|---|---|---|---|
-| G1 | 重试风暴/抖动缺失：429 或超时后立刻重试，压垮下游；不遵守 Retry-After | 指数退避 + full/equal/decorrelated jitter；遵守 Retry-After；只重试幂等/瞬时错误（429/5xx/超时/连接）；每次请求重试预算（SRE 建议最多 3 次） | S22、S20、S23 | 已覆盖（R13）：`shared/llm.py` 支持 `max_retries` 有界重试，指数退避 + full jitter、遵守 `Retry-After`（受上限约束）、总 `retry_deadline_s`、只重试 429/5xx/超时/连接错误；`tests/test_llm_resilience.py` 10 项离线测试；评测默认 0，Tern 默认 2，服务默认 2 |
+| G1 | 重试风暴/抖动缺失：429 或超时后立刻重试，压垮下游；不遵守 Retry-After | 指数退避 + full/equal/decorrelated jitter；遵守 Retry-After；只重试幂等/瞬时错误（429/5xx/超时/连接）；每次请求重试预算（SRE 建议最多 3 次） | S22、S20、S23 | 已覆盖（R13）：`shared/llm.py` 支持 `max_retries` 有界重试，指数退避 + full jitter、遵守 `Retry-After`（受上限约束）、总 `retry_deadline_s`、只重试 429/5xx/超时/连接错误；`tests/test_llm_resilience.py` 10 项离线测试；评测默认 0，芯典浏览器版默认 2，服务默认 2 |
 | G2 | 没有熔断/降级/隔离：下游持续失败时还不断打满；单点错误放大成级联失败 | Circuit Breaker（closed/open/half-open）；bulkhead/并发上限；fallback 模型或降级回答；健康检查与快速失败 | S24、S18（ASI08）、S20 | 缺口：无熔断、无 fallback/降级模型、无 bulkhead；`week11` 只做错误记录与 trace，模型超时返回错误 |
 | G3 | 成本失控：长上下文、工具输出、重试与循环叠加；不做成本预算 | 预算上限与早停；`max_tokens`/输出限制；上下文裁剪；路由/级联（FrugalGPT、RouteLLM）；批处理（-50%）；prompt caching（读 0.1×） | S49、S50、S10、S13、S14、S17（LLM10） | 部分：`week10` 预算/路由/裁剪/缓存消融；N1 H6 `max_tokens` 实验；未用 prompt caching、批处理或级联 |
 | G4 | 缓存误用：语义缓存错误命中、缓存过期、键漏模型/top_k/版本/租户、无容量与指标 | 键里包含模型/参数/版本/租户；TTL/LRU；记录命中率与节省；需要时旁路缓存；保持提示前缀稳定 | S10、S13、S25 | 部分：`week10` 缓存键是 question，进程内字典无 TTL/容量；无命中率指标；未使用 provider 缓存 |
@@ -135,7 +135,7 @@
 | SEC4 | 记忆/上下文投毒与多租户串号：污染记忆、共享缓存串用户 | 缓存键绑定租户/用户；不可信来源标注；记忆写入审核；隔离与清理 | S18（ASI06）、S17（LLM04）、S28 | 部分：无多租户/长期记忆；`week10` 缓存无租户键；REPORT §7.2 已列 ASI03/06 风险排序 |
 | SEC5 | 护栏自身是坑：正则误报/漏报、误拒正常请求、只在入口检查、fail-open、拖慢延迟 | 分层护栏（规则 + 模型分类器 + 输出校验）；副作用前再校验；高风险 fail-closed；良性对照集量化误拒；按风险分级 | S42、S38、S15、S37 | 部分：规则护栏 + 19 项安全测试（新增间接注入、幂等、审计脱敏）；无良性对照集/误拒率、无模型分类器；高风险写 fail-closed |
 | SEC6 | 人在回路缺失或失效：没有升级触发、审批疲劳、无审计 | 明确触发（失败阈值/高风险动作/低置信）；可控审批与回滚；审计日志；演练 | S11、S20、S18（ASI09） | 已覆盖：`week07` `confirm_fn`；`week09` 确认令牌；`week11` runbook；`week12` 演练；缺"按失败次数/低置信自动升级"的规则 |
-| SEC7 | 供应链：MCP 服务器/插件/工具投毒、rug pull、依赖漏洞 | 固定版本/哈希；工具描述完整性校验；最小权限；来源白名单；依赖锁定与扫描 | S28、S16、S17（LLM03）、S18（ASI04） | 部分：`requirements.lock` 哈希、本地 MCP、Tern 安装签名校验；R13 新增 `week09/mcp_server/tool_snapshot.py` + `tools_snapshot.json`（工具描述/参数 sha256 快照测试）；无依赖审计 CI/服务器来源白名单 |
+| SEC7 | 供应链：MCP 服务器/插件/工具投毒、rug pull、依赖漏洞 | 固定版本/哈希；工具描述完整性校验；最小权限；来源白名单；依赖锁定与扫描 | S28、S16、S17（LLM03）、S18（ASI04） | 部分：`requirements.lock` 哈希、本地 MCP；R13 新增 `week09/mcp_server/tool_snapshot.py` + `tools_snapshot.json`（工具描述/参数 sha256 快照测试）；无依赖审计 CI/服务器来源白名单 |
 
 ### 2.9 工程化、部署与可观测性
 
@@ -144,7 +144,7 @@
 | I1 | 服务裸奔：无认证、无限流、无 TLS/请求上限，公网即可被打爆或越权 | API key/鉴权；按客户端限流；请求体上限；TLS/反向代理；最小暴露面；超时 | S17（LLM10）、S18（ASI03）、S11 | 部分（R13）：`WEEK11_API_KEY` 可选鉴权（`X-API-Key`/Bearer）、每客户端限流、请求体上限、`/run` 软超时、`X-Request-ID`；TLS 需反向代理、多租户未做 |
 | I2 | 可观测性不足：只有零散日志，无 trace/指标/成本，无法按请求回查；trace 泄露 PII | 结构化 trace（trace_id、span、tokens、cost、latency、retrieval、工具调用）；指标与 SLO；GenAI 语义约定；脱敏与抽样 | S19、S21、S11 | 部分：`week11` TraceStore + metrics（错误率、拒答率、p95、成本）+ trace_id 回查；R13 trace 默认脱敏与 200 条保留；无 OTel 字段、无跨 MCP span |
 | I3 | 配置/密钥/版本管理混乱：`.env` 被提交或打印；模型/提示词变更无记录 | secrets 管理；配置自检且不打印值；提示词/模型版本化；变更评审 | S17（LLM02）、S59 | 部分：`.env` 忽略、`scripts/check_env.py` 只校验不打印；模型写入 eval meta；R13 新增重试/服务加固 env 说明（`.env.example`、README、runbook）；仍无显式提示词版本号/变更日志 |
-| I4 | 部署不可复现：依赖漂移、环境差异、镜像无健康检查 | lockfile 哈希；固定 Python；Docker（非 root/健康检查）；CI 从锁文件安装 | S30、S59 | 已覆盖：`requirements.lock` 61 包哈希、`Dockerfile`/`docker-compose.yml`、CI、preflight（§8 实测） |
+| I4 | 部署不可复现：依赖漂移、环境差异、镜像无健康检查 | lockfile 哈希；固定 Python；Docker（非 root/健康检查）；CI 从锁文件安装 | S30、S59 | 已覆盖：`requirements.lock` 60 包哈希、`Dockerfile`/`docker-compose.yml`、CI、preflight（§8 实测） |
 | I5 | 无发布安全网：无预检、无回滚、无演练 | preflight；回滚脚本；最坏情况演练；runbook；逐轮验收记录 | S20、S5 | 已覆盖：`week11` runbook/preflight；`week12/worst_case_drill.py` 5 场景；`docs/VERIFICATION.md` 逐轮复核 |
 | I6 | 长任务状态丢失：中断后从头开始；进度不可见 | 外部进度文件、git/状态快照、幂等重入、子 Agent 隔离 | S5、S2、S25 | 暂缓：当前是单请求服务；`week07` 状态机无持久化恢复（如需长任务再补） |
 
@@ -173,7 +173,7 @@
 - **引用与拒答**：子串硬校验 + Unicode 兼容归一（H2）+ 无有效引用拒绝 + 负结果如实记录。
 - **统计意识**：pass^k、Fisher 精确检验、bootstrap CI、统计分析脚本 `tools/stats_audit.py`、对伪重复/多重比较的自查（`docs/articles/statistics-audit.md`）。
 - **安全底线**：工具白名单、只读默认、写确认令牌、路径遍历/非法参数/输入上限/限流、审计脱敏、13 项安全测试、最坏情况演练（`week12/worst_case_drill.py`）。
-- **工程化**：`requirements.lock` 哈希锁定、CI、Docker、preflight、runbook、`scripts/verify_docs_consistency.py`（14 项一致性检查）、Tern 交互控制台与静态展示页。
+- **工程化**：`requirements.lock` 哈希锁定、CI、Docker、preflight、runbook、`scripts/verify_docs_consistency.py`（14 项一致性检查）、芯典浏览器阅读台与静态展示页。
 - **诚实的局限声明**：`week12/final_report.md` §7、`real_datasheet_qa/README.md` 的"诚实局限"、`docs/VERIFICATION.md` 的 blockers。
 
 ---
@@ -181,7 +181,8 @@
 ## 4. 建议补强路线（R12 候选，按投入产出排序）
 
 > 进展（2026-12-22）：以下 P0 三项与 P1 五项已在 R13 全部落地（代码 + 离线测试 + 文档，见 `docs/VERIFICATION.md` §16）。
-> 进展（2026-12-24）：P0 信任闭环（Tern 五类状态/引用原文抽屉/最近问答/配置页）已落地；P2 部分启动，状态见下方 P2 状态与 `docs/VERIFICATION.md` §21–§24。
+> 进展（2026-12-24）：P0 信任闭环（五类状态/引用原文抽屉/最近问答/配置页）已落地；P2 部分启动，状态见下方 P2 状态与 `docs/VERIFICATION.md` §21–§24。
+> 进展（2026-12-28）：主界面迁到浏览器「芯典」并加入提示词增强；旧 Tern 前端已移除（`desk.py` 承接共享展示逻辑）。
 
 ### P0 · 文档收口（小时级，零风险）
 
@@ -191,7 +192,7 @@
 
 ### P1 · 可执行补强（每项 0.5–1 天，离线测试，不改 N1 默认流程）
 
-1. **`shared/llm.py` 运行时韧性**：可配置 `max_retries`、指数退避 + full jitter、解析并遵守 `Retry-After`、只对 429/5xx/超时/连接错误重试、总 deadline 预算、重试耗尽后明确错误；用 `httpx.MockTransport` 写离线测试（429→成功、5xx→成功、400 不重试、耗尽失败、deadline 停止）；README/接口文档注明默认行为。**风险**：不要让既有 `eval.py` 重试失败请求而悄悄改变历史实验语义——默认关闭或仅在 Tern/服务层启用，保持评测可复现。
+1. **`shared/llm.py` 运行时韧性**：可配置 `max_retries`、指数退避 + full jitter、解析并遵守 `Retry-After`、只对 429/5xx/超时/连接错误重试、总 deadline 预算、重试耗尽后明确错误；用 `httpx.MockTransport` 写离线测试（429→成功、5xx→成功、400 不重试、耗尽失败、deadline 停止）；README/接口文档注明默认行为。**风险**：不要让既有 `eval.py` 重试失败请求而悄悄改变历史实验语义——默认关闭或仅在芯典/服务层启用，保持评测可复现。
 2. **安全补强（week09 + week12）**：① "不可信数据"边界：检索片段/日志/工具输出在进入提示前加固定定界与规则（只作数据，不作指令），新增间接注入用例（恶意文本藏在日志/KB/工具返回中，不得触发越权或写操作）；② 工具写操作幂等键（重复确认令牌/重复调用不重复执行）与测试；③ 审计日志脱敏回归测试；④ 把"正则护栏的局限与分层路线"写进 `week09/README.md` 与安全测试报告。验收：安全测试从 13 项扩到 ≥18 项，全部离线通过；`worst_case_drill` 5→6 场景（加间接注入/重复写）。
 3. **week11 服务最小加固**：可选 API key（未配置时显式告警/文档说明，避免"看起来安全"）、按客户端简单限流、请求体上限、请求级超时、trace 可配置脱敏与保留期、`X-Request-ID`、健康检查；补接口测试与 runbook。TLS 建议在 runbook 里给反向代理方案而不是自签证书演示。
 4. **评测卫生（零额外 LLM 成本）**：① 用现有 `real_datasheet_qa/eval_results.jsonl` 与原始基线 JSONL 复算 Wilson 区间、配对 McNemar、按题型区间，写入 N1 报告（不改分数、不重跑）；② 写 `docs/literature/n1-holdout-v0.2-protocol.md`（只写协议与验收门，不造题）：如何抽新题、至少多少人复核、预注册模板、与现有 120 题的可比性边界；③ `week07/semantic_judge.py` 偏差探针：交换候选顺序、加长措辞、空答案/无关答案，离线记录表现并注明未做人工校准。
@@ -227,7 +228,7 @@
 | GraphRAG / 向量数据库 | 暂缓 | 现语料 30 份/5940 chunks，BM25 + 实体路由已有可测指标；先做基于失败证据的检索实验（P2-1），不先加基础设施 |
 | 框架迁移（LangChain/LlamaIndex） | 不做 | 项目价值在薄封装与可控性；引入框架增加抽象层与升级负担，且当前手写链路可测 |
 | 微调 / RL | 不做 | 评测显示瓶颈主要在检索证据覆盖与引用表达，提示/检索层的单变量实验更便宜可证伪 |
-| 流式/手机端等 UI 增强 | 暂缓 | 服务端同步返回已满足当前演示；Tern 控制台是本地展示，不改变评测指标 |
+| 流式/手机端等 UI 增强 | 暂缓 | 服务端同步返回已满足当前演示；芯典阅读台为本地浏览器交互，不改变评测指标（已实现阶段级 SSE、证据侧栏与提示词增强） |
 
 ---
 

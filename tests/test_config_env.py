@@ -77,3 +77,57 @@ def test_load_settings_override_reloads_changed_env_file(tmp_path, monkeypatch):
     assert fresh.base_url == "http://127.0.0.1:3424/v1"
     assert fresh.api_key == "new-key"
     assert fresh.model == "group/claude-chain"
+
+
+def test_load_settings_does_not_mutate_process_env_and_reads_web_retries(tmp_path, monkeypatch):
+    import os
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "LLM_BASE_URL=http://127.0.0.1:3424/v1\nLLM_API_KEY=new-key\nLLM_MODEL=new-model\n"
+        "WEB_MAX_RETRIES=4\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("LLM_BASE_URL", "http://old.test/v1")
+    monkeypatch.setenv("LLM_API_KEY", "old")
+    monkeypatch.setenv("LLM_MODEL", "old-model")
+    monkeypatch.delenv("WEB_MAX_RETRIES", raising=False)
+    fresh = load_settings(env_file, override=True)
+    assert fresh.model == "new-model"
+    assert fresh.web_max_retries == 4
+    assert os.getenv("LLM_MODEL") == "old-model"
+    assert os.getenv("LLM_API_KEY") == "old"
+    assert "WEB_MAX_RETRIES" not in os.environ
+    default = load_settings(tmp_path / "missing.env")
+    assert default.web_max_retries == 2
+
+
+def test_web_turn_limit_settings_are_parsed_and_reject_non_finite(tmp_path, monkeypatch):
+    import os
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "LLM_BASE_URL=http://127.0.0.1:3424/v1\nLLM_API_KEY=k\nLLM_MODEL=m\n"
+        "WEB_ASK_DEADLINE_SECONDS=45\nWEB_MAX_CONCURRENT_ASKS=3\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.delenv("WEB_ASK_DEADLINE_SECONDS", raising=False)
+    monkeypatch.delenv("WEB_MAX_CONCURRENT_ASKS", raising=False)
+    loaded = load_settings(env_file)
+    assert loaded.web_ask_deadline_s == 45.0 and loaded.web_max_concurrent_asks == 3
+    for bad in ("nan", "inf"):
+        env_file.write_text(
+            "LLM_BASE_URL=http://127.0.0.1:3424/v1\nLLM_API_KEY=k\nLLM_MODEL=m\n"
+            f"WEB_ASK_DEADLINE_SECONDS={bad}\n",
+            encoding="utf-8",
+        )
+        try:
+            load_settings(env_file)
+        except RuntimeError as exc:
+            assert "finite" in str(exc)
+        else:
+            raise AssertionError(f"{bad} must be rejected")
+    assert os.getenv("WEB_ASK_DEADLINE_SECONDS") is None

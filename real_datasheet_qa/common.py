@@ -18,8 +18,28 @@ DEFAULT_INDEX_DIR = ROOT / "index" / "real_datasheet"
 DEFAULT_MANIFEST = PKG_DIR / "manifest.json"
 DEFAULT_QUESTIONS = PKG_DIR / "questions.jsonl"
 
+# Single source of truth for QA progress phases (shared by ask.py and desk.py).
+PHASE_RETRIEVE = "retrieve"
+PHASE_GENERATE = "generate"
+PHASE_VERIFY = "verify"
+PHASE_DONE = "done"
+PHASES: tuple[tuple[str, str], ...] = (
+    (PHASE_RETRIEVE, "检索"),
+    (PHASE_GENERATE, "生成"),
+    (PHASE_VERIFY, "校验"),
+    (PHASE_DONE, "完成"),
+)
+
 _WS_RE = re.compile(r"\s+")
 _BLANK_LINES_RE = re.compile(r"\n{3,}")
+
+
+def is_safe_pdf_filename(name: str) -> bool:
+    """True for a single-level PDF filename with no separators or drive prefix."""
+    text = str(name or "").strip()
+    if not text or text != str(name) or text in (".", ".."):
+        return False
+    return not any(ch in text for ch in ("/", "\\", ":")) and Path(text).name == text
 
 
 def normalize_page_text(text: str) -> str:

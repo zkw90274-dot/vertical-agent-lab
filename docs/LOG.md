@@ -669,7 +669,7 @@
 - 实机反馈修复：Tern 输入框 `focus` 使用派生节点 id（`node_id_for_key` / `key_for_node_id` 解析 `reconcile.View.build`），修复聚焦环与闪烁光标不显示；主循环改为每轮按 `focus_node_id()` 更新。
 - 失焦交互：问答/配置输入与引用/历史浮层接入 `actions.outside`，点击空白或外部控件失焦并隐藏光标；失焦时文本键不改草稿/配置字段；示例点击保持焦点（处理 activate 先于 outside 的到达顺序）、点击配置字段切换焦点、失焦 `Tab` 重聚焦、`继续编辑`/关闭浮层/重选历史恢复问答焦点；引用与最近问答浮层支持点击外部关闭。
 - 验证：`.venv` 600 条通过；系统 Python 3.14 为 535 条通过、65 条跳过；`tests/test_tern_app.py` 58→62；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；真实 Tern headless 复核聚焦/失焦/输入门控/配置字段切换/示例保持焦点（下一轮运行需重启 `datasheet-qa`）。
-- 未改 `ask.py`/检索/题库/评测口径/依赖/`.env`；改动未提交。
+- 未改 `ask.py`/检索/题库/评测口径/依赖/`.env`；改动后已随提交 `c0f004f` 入库。
 
 
 ## 追加记录：待办文档化与全量项目维护（2026-12-24，AI 协作）
@@ -700,4 +700,46 @@
 - Agent 输入输出口：`POST /api/ask`（SSE：phase → result/error）、`POST /api/enhance`、`GET/DELETE /api/history[/{id}]`、`GET /api/meta`、`GET /api/eval`、`GET/PUT /api/settings`、`POST /api/settings/test`、`GET /api/page`；写接口校验同源 `Origin`；API Key 只写不读；默认仅监听 `127.0.0.1:8765`。
 - 提示词增强：输入框按钮或 `Ctrl/⌘+E` 调同一本地网关（JSON `{enhanced, notes}`、`temperature=0.2`、`max_tokens=512`），只改写不回答、不编造器件事实；预览可编辑，支持采用/重新增强/放弃与一键撤销。
 - 修复：`shared/llm.py` 新增 `is_loopback_url`，本机网关调用 `trust_env=False`；`tern_app.probe_gateway` 同步处理，解决系统 `NO_PROXY` 含 `[::1]` 时 httpx 报 `Invalid port: ':1]'` 的问题。
-- 验证：`tests/test_web_app.py` 22 项；`.venv` 全量 624 passed。系统 Python 3.14 为 535 条通过、89 条跳过；Kettu 浏览器真实交互验收（提问、引用侧栏、增强采用/撤销、评测、设置测试连接、深色主题）；Chrome headless 截取 `docs/showcase/web/` 5 张 2880×1800 截图；文档一致性 14/14 PASS。
+- 验证：`tests/test_web_app.py` 22 项；`.venv` 全量 624 条通过。系统 Python 3.14 为 535 条通过、89 条跳过；Kettu 浏览器真实交互验收（提问、引用侧栏、增强采用/撤销、评测、设置测试连接、深色主题）；Chrome headless 截取 `docs/showcase/web/` 5 张 2880×1800 截图；文档一致性 14/14 PASS。
+
+## 2026-12-28 · 移除 Tern 前端适配
+
+- 用户决定不再使用 Tern：删除 `real_datasheet_qa/tern_app.py`、`tests/test_tern_app.py`（64 项）、`docs/showcase/tern/`（32 张截图）与 `requirements-ui.txt`；`requirements-all.txt` 与 `requirements.lock` 移除 `tern-sdk`（60 个包）。
+- 共享展示纯函数迁到 `real_datasheet_qa/desk.py`（五态文案、导出 Markdown、错误提示、评测摘要、示例题、设置校验、网关探测），`web_app.py` 改用它；新增 `tests/test_desk.py` 9 项。
+- README/模块 README/architecture/TODO/agent-pitfalls/检查清单/final_report 清理 Tern 段落与命令；`web/app.js` 去掉 Tern 说明，主题键改为 `xindian-theme`；历史 LOG/VERIFICATION 旧节保留。
+- 验证：`.venv` 全量 569 条通过（当轮快照；P0 批次后 580 条，最终验收与加固后当前 612 条）。系统 Python 3.14 为 544 条通过、25 条跳过；文档一致性 14/14 PASS；重启服务后浏览器/API 复核正常。
+
+## 2026-12-28 · 借鉴 DeepTutor 实施 P0 批次（AI 协作）
+
+- 调研：浅克隆 HKUDS/DeepTutor 到仓库外 `ref/DeepTutor`，并行启动 4 个只读 Claude 会话分别分析「动效与布局」「整体架构」「设置与知识库」「交互与功能流」；汇总为 P0/P1/P2 借鉴清单并明确不照搬 Next.js / WebSocket / 多用户 / 插件体系。
+- 布局动效：`renderThread()` 只在新建/切历史/结果落定时整树渲染，阶段事件局部更新加载卡（不再重播旧轮 `rise`）；`.thread` 改 `scroll-behavior: auto` + `overflow-anchor: none`，底部跟随阈值 80px；入场动画仅 `.turn.is-entering`；`prefers-reduced-motion` 补 `animation-iteration-count: 1`、滚动 `auto` 与 spinner `animation: none`；窄屏 rail 改带遮罩的固定抽屉，主区/侧栏 `inert`、`role=dialog`/`aria-modal`、Tab 陷阱、Esc 关闭、焦点还原与重绘焦点保持；全局 `:focus-visible` ring。
+- 后端生命周期：`common.PHASES` 单一来源；SSE 事件带 `turn_id`/`seq`，新增 `cancelled`；turn 注册表 + `POST /api/ask/{turn_id}/cancel`，`answer_question` 在阶段边界检查 `cancel_event`，取消不写历史；每问 JSONL trace 写到 `index/recent_qa/qa_trace.jsonl`；`WEB_MAX_RETRIES` 进 `shared/config.py`（默认 2）；`load_settings` 改纯解析合并、不修改 `os.environ`；检索器按 `index_meta.json` 指纹热刷新。
+- 设置/知识库/交互：设置页未保存提示、`beforeunload` 保护、「还原为已保存」与保存快照；`/api/meta` 返回 `knowledge_base` 只读快照（`desk.load_kb_snapshot`），设置页「运行环境」展示文档/页数/分块/构建时间/缺失源 PDF；回答正文末尾或 `[S1]` 处内联引用锚点；草稿存 localStorage；取消卡提示改为不保存到最近问答。
+- 测试与验收：`tests/test_web_app.py` 22→30、`tests/test_desk.py` 9→11、`tests/test_config_env.py` +1；`.venv` 全量 580 条通过；系统 Python 3.14 为 547 条通过、33 条跳过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check`、`node --check` 通过；Kettu 浏览器复核设置未保存/还原、知识库快照、草稿刷新保留、内联 `[S1]` 打开对话框 rail 与焦点还原、程序化停止后 trace `cancelled` 且历史不增、无 console 报错。
+- 文档：README 徽章/测试状态/交互要点、模块 README 接口表与功能段、`docs/architecture.md`、`docs/TODO.md`、`docs/VERIFICATION.md` §31 同步；改动随本次提交入库。
+
+## 2026-12-28 · 借鉴 DeepTutor 实施 P1/P2 批次（AI 协作）
+
+- 动效/交互：新增通用折叠组件 `collapseBlock`（`aria-expanded` + grid `0fr→1fr` 220ms），回答卡内「过程」折叠与侧栏 `raw_answer` 折叠共用；加载提示呼吸 1.8s；用户上滚后结果落定仅描边闪烁 1.3s；主题切换接入 `document.startViewTransition`（减弱动效时瞬时）；rail 关闭顺序修正为先还原焦点再设 `aria-hidden`。
+- 后端 P1：`WEB_ASK_DEADLINE_SECONDS`（默认 120）与 `WEB_MAX_CONCURRENT_ASKS`（默认 2）进 `shared/config.py`；`WebService.ask` 并发计数超限抛 `AskBusy`、总 deadline 在阶段边界抛 `QuestionDeadlineExceeded`，trace 记 `timeout` 且不写历史；`ingest.build_index` staging + 原子目录切换（保留 `embeddings/`、失败旧索引不变），`index_meta.json` 增加 `manifest_sha256` 与逐文档 `outcome`；`agent_runtime.py` 标注实验性离线分支；新增 `kb_check.py` 只读一致性检查与 `tests/test_architecture.py` 依赖方向门禁，`docs/architecture.md` 增加 §10；设置页分「模型连接 / 计费与超时」并展示一致性检查结果与命令。
+- P2：`HistoryStore` 支持可选 `title`/`pinned`，`GET /api/history` 置顶优先，新增 `PATCH /api/history/{id}`；侧栏历史搜索、悬停置顶/重命名（Enter 保存 / Esc 取消）/删除；新增 `index_snapshot.py` CLI（`create`/`list`/`restore`，写到 `index/snapshots/`，网页不暴露）。
+- 测试与验收：`tests/test_web_app.py` 30→33；新增 `test_kb_check.py` 4、`test_index_snapshot.py` 2、`test_architecture.py` 3、`test_ingest_atomic.py` 1；`.venv` 全量 593 条通过；系统 Python 3.14 为 557 条通过、36 条跳过；`verify_docs_consistency.py` 14/14 PASS；`node --check`、`git diff --check` 通过；`kb_check.py` 对真实索引 8 checks / 2 warnings / 0 failures；Kettu 浏览器复核设置分组/知识库检查、历史置顶/重命名/搜索、过程折叠与 raw 折叠、主题切换、无 console 报错。
+- 文档：README、模块 README、`docs/architecture.md`、`docs/TODO.md`、`docs/VERIFICATION.md` §32 同步；改动随本次提交入库。
+
+## 2026-12-28 · P1/P2 完整验收与独立复核修复（AI 协作）
+
+- 验收方式：`.venv` 与系统 Python 3.14 全量 pytest、`verify_docs_consistency.py`、`node --check`、`git diff --check`；TestClient 端到端脚本（deadline SSE/历史 PATCH/meta 脱敏）；临时目录 CLI 实测（`index_snapshot.py` 往返与非法名称、`kb_check.py` 真实索引）；Kettu 浏览器回归（过程折叠、raw 折叠、rail 焦点、设置分组与知识库检查、主题切换、上滚后新消息闪烁、草稿）；并启动只读代码审查与安全审查子代理。
+- 审查修复：历史结果补 `history_id/saved_at`；置顶项不再被条数上限优先淘汰；移除 KB 检查陈旧缓存并让 `/api/meta` 对损坏索引降级；`ask.emit()` 不再吞取消/deadline 控制异常；`kb_check` 处理非 UTF-8/嵌套 JSON 并拒绝非法 manifest 文件名；快照名路径限制、要求 4 个索引文件、拒绝符号链接与损坏元数据、统一失败清理；PDF SHA 分块读取；`_read_float` 拒绝 nan/inf；`check_origin` 捕获畸形 Origin；`/api/ask` 改为 worker 启动时注册 turn；宽屏 rail 重绘焦点与 `newChat` 重命名状态修复。
+- 测试：新增/扩展 8 项回归测试（`test_web_app.py` 3、`test_kb_check.py` 2、`test_index_snapshot.py` 1、`test_ingest_atomic.py` 1、`test_config_env.py` 1）；`.venv` 当前 601 条通过；系统 Python 3.14 为 562 条通过、39 条跳过；文档门禁 14/14 PASS；Kettu 浏览器当前文档 console 为空。
+- 残留风险已记入 `docs/VERIFICATION.md` §33.3（既有 DNS Rebinding/Host 白名单、崩溃窗口隐藏备份、历史持久化失败吞错、前端无 DOM 自动化、`--deep` 真实 PDF 未配置）。
+- 文档：README、模块 README、`docs/TODO.md`、`docs/VERIFICATION.md` §33、交付检查清单同步；改动随本次提交入库。
+
+## 2026-12-28 · 全项目深度测评、安全加固与文档同步（AI 协作）
+
+- 验收方式：`.venv` 与系统 Python 3.14 全量 pytest、`verify_docs_consistency.py`、`node --check`、`git diff --check`、真实 `kb_check.py`、`pip check`、本地服务 HTTP 冒烟；另启动三个只读独立子代理（代码审查、安全审查、文档一致性审计）。
+- 代码修复：设置保存后 `_prefer_file` 让后续读取以 `.env` 为准（修复进程环境变量覆盖保存值的回归）；`validate_settings_fields` 拒绝 `http://[`、非法端口与含空白 URL；`kb_check` 空/缺 `docs` 元数据判失败、非法 manifest 文件名不参与路径探测/哈希、深校验捕获不可读 PDF；前端重命名标题截断 80 字；`_get_retriever` 在原子切换瞬时缺失时保留旧检索器；`ingest.main` 捕获 `OSError`；架构测试覆盖相对/动态导入；离开设置页确认未保存修改。
+- 安全加固：Host 白名单（`127.0.0.1` / `localhost` / `::1`，显式 `--host` 追加），防 DNS rebinding；更换网关 origin 需重填 API Key；64 KB 请求体上限与 `X-Frame-Options`/`X-Content-Type-Options`/`Referrer-Policy`/`Content-Security-Policy: frame-ancestors 'none'`；`/api/meta` KB 检查按文件指纹缓存（同时保持变更后自动重算）；设置字段长度上限；`.dockerignore` 排除 `index/`、`.env.*`、`data/private/`。
+- 测试与门禁：新增 11 项回归测试（`test_web_app.py` 6、`test_kb_check.py` 3、`test_desk.py` 2）；`.venv` 612 passed；系统 Python 3.14 为 567 通过、45 跳过；文档门禁 14/14 PASS；真实 `kb_check.py` 10 checks / 2 warnings / 0 failures；`node --check` 与 `git diff --check` 通过。
+- 文档：README（徽章、测试状态、目录树、环境变量表、本地访问边界）、模块 README（测试数、安全边界、设置页/热刷新、H6 记录）、`docs/architecture.md`、`docs/TODO.md`、`docs/VERIFICATION.md`（§31 脱敏 + 新增 §34）、`docs/LOG.md`、`docs/agent-pitfalls-research.md`、`week12/交付检查清单.md` 同步；`.env.example` 补 `DATASHEET_PDF_DIR` 占位；全程无本机路径/密钥入库。
+- 残留风险：见 `docs/VERIFICATION.md` §34.3（非问答接口并发/时限、错误详情、崩溃窗口、历史持久化吞错、前端无 DOM 自动化、`--deep` 真实 PDF 未配置、历史冻结日志路径）。
+- 提交：全部改动随本次提交入库，未推送。

@@ -19,14 +19,16 @@
 | 文件 | 作用 |
 |---|---|
 | `manifest.json` | 30 份入选文档元数据 + 21 条 excluded（含原因） |
-| `ingest.py` | PyMuPDF 逐页抽文本、分块、BM25 建索引到 `index/real_datasheet/` |
+| `ingest.py` | PyMuPDF 逐页抽文本、分块、BM25 建索引到 `index/real_datasheet/`；先写 staging（从旧索引复制以保留 `embeddings/` 等无关产物）再原子切换，失败保留旧索引；`index_meta.json` 记录 `manifest_sha256` 与逐文档 `outcome` |
 | `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation）；含 manifest 型号实体路由（H3）；多文档分支接入 P1 round-2 检索（`retrieval_v3.py`，2026-12-24） |
 | `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
-| `web_app.py` | **浏览器版阅读台（主界面）**：FastAPI 应用 + 服务层（`WebService` / `HistoryStore` / 提示词增强 / 掩码设置 / 页上下文 / SSE）；`python real_datasheet_qa/web_app.py` 在 `127.0.0.1:8765` 启动 |
-| `web/` | 浏览器版原生前端：`index.html`（SVG 图标与骨架）、`styles.css`（Claude 风格暖纸明暗主题，无外部资源）、`app.js`（状态机、SSE、引用侧栏、提示词增强预览、评测/设置渲染、hash 深链） |
-| `tern_app.py` | 可选 Tern 控制台回退（TSP 屏幕应用：问答 / 评测 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本；与 Web UI 共用 `index/recent_qa/history.json`） |
-| `agent_runtime.py` | P1 薄 AgentRunner + 只读本地工具（预算、工具校验、熔断/隔舱、trace 脱敏；未接入默认问答路径） |
+| `web_app.py` | **浏览器版阅读台（主界面）**：FastAPI 应用 + 服务层（`WebService` / `HistoryStore` / 提示词增强 / 掩码设置 / 页上下文 / SSE 含 `turn_id`/`seq` / turn 注册表与取消 / 并发上限与总 deadline / 每问 trace / 历史重命名与置顶 / 知识库只读快照与一致性检查）；`python real_datasheet_qa/web_app.py` 在 `127.0.0.1:8765` 启动 |
+| `web/` | 浏览器版原生前端：`index.html`（SVG 图标与骨架）、`styles.css`（Claude 风格暖纸明暗主题，无外部资源）、`app.js`（状态机、SSE、引用侧栏、提示词增强预览、评测/设置渲染、历史搜索/重命名/置顶、过程折叠、View Transition 主题、hash 深链） |
+| `desk.py` | 共享展示层纯函数（无 UI 框架依赖）：五态分类与文案、`display_answer`、`build_export_markdown`、`error_hint`（含 busy/deadline）、评测摘要读取、示例题读取、设置字段校验、`probe_gateway`、`load_kb_snapshot`；供 `web_app.py` 与测试复用 |
+| `kb_check.py` | 知识库一致性只读检查（CLI 与 `WebService` 复用）：索引文件、行数、文档集合、`manifest_sha256`、`built_at`，可选 `--deep` 校验源 PDF SHA-256；不写索引、不打印文件内容 |
+| `index_snapshot.py` | CLI 索引快照/回滚（`create` / `list` / `restore`）：时间戳副本写到 `index/snapshots/`，恢复走 staging + 原子目录切换；网页不暴露 |
+| `agent_runtime.py` | P1 薄 AgentRunner + 只读本地工具（预算、工具校验、熔断/隔舱、trace 脱敏；**实验性离线分支，未接入默认问答路径与网页服务**） |
 | `support_check.py` | P1 claim 级支持校验（确定性 checker v2；H6 与 2026-12-24 新快照离线复核与拒答策略模拟；未接入默认问答路径） |
 | `retrieval_hybrid.py` | P2 混合检索消融（BM25 + dense RRF、页扩展、embedding 余弦重排；门禁未通过，未接入默认检索） |
 | `retrieval_v2.py` | P1 确定性多跳检索 round 1（实体锚定、2 轮上限补证、页/表扩展；门禁未通过，未接入默认检索） |
@@ -46,8 +48,12 @@
 | `experiments/` | N1 预注册实验产物：`h1_quota/`（门禁失败，未调 LLM）、`h2_unicode/`（通过）、`h3_entity_routing/`（未通过（部分达成），保留）、`h4_subquery/`（门禁未过，代码已恢复）、`h5_grounded_format/`（未通过（部分通过），保留）、`h6_max_tokens/`（当前默认流程结果，未通过（部分通过），保留）；P1/P2 新增：`p1_runtime/`（AgentRunner 报告）、`p1_claim_support/`（claim 支持校验离线报告与 AI 辅助金标）、`p2_hybrid/`（混合检索消融，门禁未通过）、`p1_multihop/`（确定性多跳检索 round 1 门禁，未通过、未集成）、`p1_multihop_round2/`（round 2 门禁，通过）、`p1_multihop_round2_full/`（接入后全量 120 题端到端结果）、`p2_hybrid_round2/`（P2 round 2 门禁，通过）、`p1_claim_support_round2/`（claim checker v2 新快照策略复核） |
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
-| `tests/test_tern_app.py` | Tern 控制台离线测试（64 项：数据加载、草稿编辑、键盘与取消、工作线程、居中版心与示例数字键、内嵌提交/清空动作、受控披露与 `d`、评测当前行、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥/二次 Esc 确认、焦点节点派生 id、点击外部失焦与按键门控、示例点击保持焦点、配置字段焦点切换/失焦/Tab 恢复、抽屉关闭恢复焦点；P0 新增五类状态分类与文案、引用选中/原文抽屉/高亮/被拒原因、最近问答持久化与清空、Markdown 导出、防覆盖提示、错误提示分类、浮层 reconcile；P1/P2 新增加载阶段四阶段进度与慢等待提示、评测页 H5→H6 分段对照；未装 `tern-sdk` 时整体 skip） |
-| `tests/test_web_app.py` | 浏览器版后端离线测试（22 项：增强 JSON 解析与失败、公共结果五态、设置校验/掩码/不泄露 Key/保存与探测、历史持久化、页上下文定位、评测读取、HTTP 路由与静态资源、/api/ask SSE 阶段与错误、同源 Origin 拒绝、回环地址绕过代理识别；未装 fastapi/uvicorn 时整体 skip） |
+| `tests/test_desk.py` | 共享展示层离线测试（13 项：评测摘要读取/缺失容错、每题型示例读取、五态分类、错误提示分类、设置字段校验（含畸形 URL）、`probe_gateway` 模拟传输、导出 Markdown、阶段单一来源、知识库快照容错与不安全文件名跳过） |
+| `tests/test_web_app.py` | 浏览器版后端离线测试（42 项：增强 JSON 解析与失败、公共结果五态、设置校验/掩码/不泄露 Key/保存与探测/保存后文件优先/跨 origin 重填 Key/畸形 URL 字段错误、历史持久化与重命名/置顶、页上下文定位、评测读取、HTTP 路由与静态资源、/api/ask SSE `turn_id`/`seq` 与错误、服务端取消、并发上限、总 deadline、结构化 trace、配置重载、索引热刷新与切换瞬时缺失、知识库快照与检查缓存、重试策略、同源 Origin 拒绝、Host 白名单/请求体上限/安全响应头、回环地址绕过代理识别；未装 fastapi/uvicorn 时整体 skip） |
+| `tests/test_kb_check.py` | 知识库一致性只读检查测试（9 项：通过、缺失告警、计数/清单/PDF 不一致、CLI 退出码、非 UTF-8 损坏文件、非法 manifest 文件名、空/不完整元数据、非法文件名不参与哈希、不可读 PDF） |
+| `tests/test_index_snapshot.py` | 索引快照/回滚测试（3 项：往返含 embeddings、非法名称/缺失快照/CLI、完整索引与不安全名称校验） |
+| `tests/test_architecture.py` | 依赖方向测试（3 项：shared 不依赖业务/Web 框架、核心模块不依赖 Web/desk、desk 纯展示与 web_app 内部依赖白名单） |
+| `tests/test_ingest_atomic.py` | ingest 原子发布测试（2 项：staging 保留 embeddings、失败回滚旧索引、逐文档 outcome 与 `manifest_sha256` 实际比对、非法 manifest 文件名拒绝） |
 | `tests/test_agent_runtime.py` | P1 AgentRunner 离线测试（49 项：预算上限、工具契约与参数校验、只读约束、熔断/隔舱、trace 脱敏、降级；无 LLM 调用） |
 | `tests/test_support_check.py` | P1 claim 支持校验测试（19 项：claim 切分、锚点提取、支持判定、策略模拟、LLM 裁判解析；checker v2 斜杠成对标识符与通用大写词 2 项） |
 | `tests/test_retrieval_hybrid.py` | P2 混合检索消融测试（5 项：RRF 融合、字段解析与 embedding 客户端缓存/鉴权） |
@@ -123,7 +129,7 @@ python -u real_datasheet_qa/eval.py \
 
 ## 芯典 · 浏览器版阅读台（主界面，外部访问）
 
-主界面已从 Tern 迁到浏览器并更名为「芯典」：FastAPI 提供本机 HTTP API 与静态资源，前端是零构建的原生 HTML/CSS/JS（无 npm、无外部字体/CDN）；桌面快捷方式「芯典 阅读台」通过 `scripts/launch_web.py` 隐藏启动服务并打开浏览器。视觉语言参考 Claude 官网的暖纸排版（衬线标题 + 陶土色 accent + 安静的分隔线），交互结构参考 Alma / Kettu 的侧边栏 + 主会话 + 证据侧栏。实现不改变 `ask.py` 的检索、引用校验与评测口径。
+「芯典」是主界面：FastAPI 提供本机 HTTP API 与静态资源，前端是零构建的原生 HTML/CSS/JS（无 npm、无外部字体/CDN）；桌面快捷方式「芯典 阅读台」通过 `scripts/launch_web.py` 隐藏启动服务并打开浏览器。视觉语言参考 Claude 官网的暖纸排版（衬线标题 + 陶土色 accent + 安静的分隔线），交互结构参考 Alma / Kettu 的侧边栏 + 主会话 + 证据侧栏。实现不改变 `ask.py` 的检索、引用校验与评测口径。
 
 ```bash
 pip install -r requirements-web.txt          # fastapi / uvicorn（requirements-all.txt 亦包含）
@@ -132,23 +138,27 @@ python real_datasheet_qa/web_app.py --port 8765 --no-browser
 python real_datasheet_qa/web_app.py --k 5 --max-tokens 4096 --index index/real_datasheet
 ```
 
-- **外部访问与安全边界**：只依赖浏览器与本机 Python 服务，不需要 Tern；默认只监听 `127.0.0.1`、无鉴权，**请勿暴露公网**。写接口（`PUT/DELETE/POST` 中带 `Origin` 的请求）拒绝跨站来源；API Key 只写不读（`GET /api/settings` 只返回 `api_key_set` 布尔值）；设置页留空 Key 时保留原值。本机回环地址调用 `httpx` 时自动 `trust_env=False`，避免系统 `NO_PROXY` 含 `[::1]` 时的端口解析报错（`shared/llm.py` `is_loopback_url`）。
+- **外部访问与安全边界**：只依赖浏览器与本机 Python 服务；默认只监听 `127.0.0.1`、无鉴权，**请勿暴露公网**。所有请求校验 Host 白名单（`127.0.0.1` / `localhost` / `::1`，显式 `--host` 可追加该主机），防 DNS rebinding；写接口（`PUT/PATCH/DELETE/POST` 中带 `Origin` 的请求）拒绝跨站来源；请求体上限 64 KB；响应带 `X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` 与 `Content-Security-Policy: frame-ancestors 'none'`。API Key 只写不读（`GET /api/settings` 只返回 `api_key_set` 布尔值）；设置页留空 Key 时仅在网关 origin 未变时保留原值，更换地址需重新填写 Key。本机回环地址调用 `httpx` 时自动 `trust_env=False`，避免系统 `NO_PROXY` 含 `[::1]` 时的端口解析报错（`shared/llm.py` `is_loopback_url`）。
 - **三个视图**：问答 / 评测 / 设置（侧边栏切换，支持 `#eval`、`#settings`、`#history=<id>` 深链）。
-- **问答**：空闲页 4 条题库示例（单跳 / 多跳 / 表格时序 / 不可答，点击直接提问）；用户气泡右对齐、回答卡按五类状态着色（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败）；加载卡展示 SSE 推来的真实阶段（检索 / 生成 / 校验）与已用时，可停止等待；错误卡显示友好提示、原始细节与重试。
-- **引用与证据侧栏**：引用卡片带 S 徽章、文档 · 页码、折叠换行的引文（`flowText` 与 Tern `flow_text` 同语义）；点击打开右侧栏，展示引文与用 `locate_quote` 定位的页内上下文（`<mark>` 高亮）；「运行诊断」展示状态、模型、总/检索/生成耗时、Tokens、成本、检索命中（可看页首文本）、通过/被拒引用（中文原因）、缺失项与 `raw_answer`。
-- **最近问答**：与 Tern 共用 `index/recent_qa/history.json`（`{"version": 1, "items": [...]}`，最多 12 条，`index/*` 被忽略）；侧边栏可重开（不重调模型）、单条删除、清空；每条结果显示状态色点与相对时间；导出 Markdown 与复制答案在前端完成（导出文本由服务端 `build_export_markdown` 生成）。
+- **问答**：空闲页 4 条题库示例（单跳 / 多跳 / 表格时序 / 不可答，点击直接提问）；用户气泡右对齐、回答卡按五类状态着色（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败）；加载卡展示 SSE 推来的真实阶段（检索 / 生成 / 校验）与呼吸提示、已用时，流式阶段只局部更新加载卡；可停止等待——前端调用 `POST /api/ask/{turn_id}/cancel`，服务端在阶段边界（检索后 / 模型返回后 / 校验后）取消且不写最近问答；整条问答受 `WEB_ASK_DEADLINE_SECONDS` 总时限约束，跨标签页并发受 `WEB_MAX_CONCURRENT_ASKS` 限制（超出返回友好 busy 错误）；错误卡显示友好提示、原始细节与重试；输入框草稿保存在 localStorage，刷新不丢；用户上滚离开底部时结果落定仅以描边闪烁提示、不强行滚动。回答卡底部可展开「过程」（检索命中 / 通过与被拒引用 / 耗时 / Tokens / 成本 / raw_answer），与「运行诊断」侧栏共用数据。
+- **引用与证据侧栏**：引用卡片带 S 徽章、文档 · 页码、折叠换行的引文（`flowText`）；回答正文末尾（或 `[S1]` 标记处）有可点内联引用锚点；点击打开右侧栏，展示引文与用 `locate_quote` 定位的页内上下文（`<mark>` 高亮）；窄屏（≤1360px）以带遮罩、`inert` 主区、`role=dialog`、焦点陷阱与 Esc/焦点还原的抽屉呈现（关闭时先把焦点还给触发按钮再设 `aria-hidden`）；「运行诊断」展示状态、模型、总/检索/生成耗时、Tokens、成本、检索命中（可看页首文本）、通过/被拒引用（中文原因）、缺失项与 `raw_answer`；折叠块（`raw_answer` 与过程）使用 grid `0fr→1fr` 220ms 展开动画与 `aria-expanded`。
+- **最近问答与 trace**：最近问答保存在 `index/recent_qa/history.json`（`{"version": 1, "items": [...]}`，最多 12 条；条目可选 `title`、`pinned`）；每问另写结构化 JSONL trace 到 `index/recent_qa/qa_trace.jsonl`（`qa_start` / `qa_phase` / `qa_end`，含 request_id、outcome=result/cancelled/timeout/error、state、耗时、Tokens、成本、引用计数；不记录问题原文），`index/*` 被忽略；侧边栏可搜索（按标题/问题本地过滤）、重命名（`PATCH /api/history/{id}`，Enter 保存 / Esc 取消 / 空标题恢复原问题）、置顶（置顶条目排在前面）、重开（不重调模型）、单条删除、清空；每条结果显示状态色点与相对时间；导出 Markdown 与复制答案在前端完成（导出文本由服务端 `build_export_markdown` 生成）。
 - **评测页**：读取已提交的 `eval_summary.json` / `experiments/*/eval_summary.json`；4 个指标卡（答案准确率、过度拒答率、引用校验通过率、不可答拒答率，带较基线 pp 与方向着色）、H1–H6 对比表、当前摘要的分题型条形；页面明说数字来自已提交实验产物而非实时测量。
-- **设置页**：本地路由地址、模型 / 路由组、API Key（密码框，已配置时占位「留空保持不变」）、输入/输出单价与超时；就地校验（复用了 `tern_app.SettingsForm` 的规则），保存原子写回仓库根 `.env` 并 `load_settings(override=True)` 重建客户端；「测试连接」只请求 `GET /models`，不返回也不打印 Key。
+- **设置页**：按「模型连接」「计费与超时」分组并配说明；本地路由地址、模型 / 路由组、API Key（密码框，已配置时占位「留空保持不变」）、输入/输出单价与超时；就地校验（复用 `desk.validate_settings_fields` 的规则），保存原子写回仓库根 `.env` 并用纯解析的 `load_settings(override=True)` 重建客户端（不改写进程 `os.environ`；保存后后续读取也以 `.env` 为准）；有未保存修改提示、离开保护（`beforeunload` 与站内切换视图确认）与「还原为已保存」；「测试连接」只请求 `GET /models`，不返回也不打印 Key。运行环境卡片展示只读**知识库快照**（`desk.load_kb_snapshot`：文档 / 页数 / 分块 / 构建时间 / 缺失源 PDF 数，基于 `index_meta.json` 与 `manifest.json`，跳过非法文件名）与**一致性检查**（`kb_check.run_checks` 按索引文件 / manifest / PDF 目录的 mtime+size 指纹缓存，文件变化后自动重算；深入 PDF SHA 校验需运行 `python real_datasheet_qa/kb_check.py --deep`）；网页不提供上传、删除、重建、恢复快照或检索参数编辑。
+- **索引热刷新与运行时限制**：`WebService` 记录 `index_meta.json` 的 mtime/size，重建或恢复索引后下次提问自动重建检索器，无需重启；原子切换瞬间 `index_meta.json` 暂时缺失时继续使用内存中的旧检索器。浏览器版 LLM 重试次数来自 `WEB_MAX_RETRIES`（默认 2），单问总时限 `WEB_ASK_DEADLINE_SECONDS`（默认 120），并发上限 `WEB_MAX_CONCURRENT_ASKS`（默认 2），评测仍由 `LLM_MAX_RETRIES` 控制（默认 0）。
+- **本地运维 CLI**：`python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>` 写 staging 后原子切换（保留 `embeddings/`，失败旧索引不变）；`python real_datasheet_qa/kb_check.py [--deep]` 只读一致性检查；`python real_datasheet_qa/index_snapshot.py create|list|restore` 索引快照/回滚（默认写到 `index/snapshots/`，网页不暴露）。
 - **提示词增强**：输入框「增强提示词」或 `Ctrl/⌘+E`；`POST /api/enhance` 用同一本地网关调模型，要求只改写问题（保留型号/数值/单位/语言，补充使问题明确的限定，不回答、不编造事实），输出 JSON `{enhanced, notes}`（`temperature=0.2`、`max_tokens=512`、`response_format=json_object`）；解析容错（剥离非 JSON 包裹、纯文本回退）并在格式异常时返回 422/502 友好错误。前端显示原问题、增强结果（可编辑）、改动说明、采用/重新增强/放弃；采用后一键撤销恢复原草稿。
 - **HTTP 接口（Agent 输入输出口）**：
 
 | 方法与路径 | 输入 | 输出 |
 |---|---|---|
 | `GET /`、`GET /static/*` | — | 单页应用与静态资源（无外部依赖） |
-| `GET /api/meta` | — | 应用信息、模型名、配置/索引就绪、4 条示例、五态文案、阶段文案、校验口径、长度上限 |
-| `POST /api/ask` | `{"question": "..."}` | `text/event-stream`：`{"type":"phase","phase":"retrieve/generate/verify/done","detail"}` → `{"type":"result","result":{...含 state/display_answer/citations/hits/trace/export_markdown}}` 或 `{"type":"error","message","detail"}` |
+| `GET /api/meta` | — | 应用信息、模型名、配置/索引就绪、`knowledge_base` 只读快照与 `check`、`kb_check_command`、4 条示例、五态文案、阶段文案、校验口径、长度上限 |
+| `POST /api/ask` | `{"question": "..."}` | `text/event-stream`：每个事件带 `turn_id` 与单调 `seq`；`{"type":"phase","phase":"retrieve/generate/verify/done","detail"}` → `{"type":"result","result":{...含 state/display_answer/citations/hits/trace/export_markdown}}`、`{"type":"error","message","detail"}`（含 busy/deadline）或 `{"type":"cancelled"}` |
+| `POST /api/ask/{turn_id}/cancel` | 路径 turn_id | `{"ok": bool, "cancelled": bool}`；置位取消事件，服务端在下一个阶段边界停止且不写历史 |
 | `POST /api/enhance` | `{"draft": "..."}` | `{original, enhanced, notes[], model, latency_ms}`；空/超长 422，模型失败 502 |
-| `GET /api/history` | — | `{items:[{id, saved_at, question, result}]}`（最多 12 条） |
+| `GET /api/history` | — | `{items:[{id, saved_at, question, title, pinned, result}]}`（最多 12 条，置顶在前） |
+| `PATCH /api/history/{id}` | `{"title"?: str, "pinned"?: bool}` | `{ok: true, item}`；空 title 恢复显示原问题；不存在 404，空更新 422 |
 | `DELETE /api/history/{id}`、`DELETE /api/history` | 路径 id | `{ok: true}`；不存在 404 |
 | `GET /api/eval` | — | `{history:[{label, short, model, started_at, all, by_type}], current, types}` |
 | `GET /api/settings`、`PUT /api/settings` | 表单字段（`api_key` 留空保持） | 掩码后的设置 / `{ok, errors, settings}` |
@@ -156,34 +166,7 @@ python real_datasheet_qa/web_app.py --k 5 --max-tokens 4096 --index index/real_d
 | `GET /api/page?doc=&page=&quote=` | 文档名、页码、引文（可选） | `{doc, page, found, before, match, after, truncated_*}`（引文附近上下文） |
 
 - **图标与启动器**：`web/icon.svg`（页内书页 + 对勾线稿，favicon/品牌标记）、`web/icon.ico`（256/128/64/48/32/16 六尺寸）、`web/icon-256.png`（apple-touch-icon）；`scripts/launch_web.py` 检测本服务是否已运行，未运行则用项目 venv 的 Python 以 `CREATE_NO_WINDOW` 后台启动 `web_app.py --no-browser` 并等待 `/api/meta` 就绪，再打开浏览器；服务已在运行时直接打开浏览器，不重复拉起。
-- **截图与验证**：`docs/showcase/web/`（`web-hero.png`、`web-hero-dark.png`、`web-answer.png`、`web-eval.png`、`web-settings.png`，Chrome headless 1440×900 @2x 真实渲染）；2026-12-28 用 Kettu 浏览器完成真实交互验收（提问、引用侧栏、提示词增强采用/撤销、评测、设置测试连接、深色主题）与 22 项离线测试；记录见 `docs/VERIFICATION.md` §29。本轮还修复了网关 `GET /models` 探测（`probe_gateway`）与本机客户端对系统代理环境变量的依赖。
-
-## Tern 交互控制台（可选回退 UI）
-
-用 [Tern](https://github.com/stencil-hq/tern) 1.0.0 的 Tern Surface Protocol 把 N1 问答做成在 Tern 终端里运行的原生界面（`tern-sdk==0.2.0`，Python ≥3.11，仅标准库，MIT）。不改变 `ask.py` 默认流程、评测口径与静态展示页；不安装 Tern 时程序自动回退纯文本。
-
-```bash
-pip install -r requirements-ui.txt          # 安装 tern-sdk==0.2.0
-# 安装 Tern 1.0.0（Windows PowerShell：irm https://stencil.so/tern.ps1 | iex；macOS/Linux：curl -fsSL https://stencil.so/tern.sh | sh）
-python real_datasheet_qa/tern_app.py        # 在 Tern 终端窗格内运行：打开交互控制台
-python real_datasheet_qa/tern_app.py --eval # 任意终端：纯文本打印评测概览
-python real_datasheet_qa/tern_app.py --question "TP4056 充电电流上限是多少？"  # 任意终端：单问纯文本
-```
-
-- **问答页（阅读台，72ch 居中列）**：标题“问数据手册” + 一句说明 + 单环输入条（主按钮“提问”内嵌；空草稿禁用，原生 × 清空）→ 4 条题库示例以 2×2 卡片显示（单跳 / 多跳 / 表格时序 / 不可答；点击或按 1–4 填入不自动提交，填入后提示“已填入 · Enter 提问”）→ 提交后问题以右对齐气泡回显，引文展示把 PDF/模型换行折叠为一段（`flow_text`），加载卡用 skeleton + 计时 + “停止 Esc”（可取消）→ 结果卡按状态语义着色并带中文徽标，按五类状态分开呈现：已回答 / 检索无命中 / 证据不足 / 引用未通过校验（模型给了答案但引用全被拒，不展示编造答案）/ 模型输出无法解析（不再写成“证据不足”）；回答卡正文 66ch，并写明“引用校验（原文子串匹配）：N 通过 / M 被拒”与“通过校验只说明原文已定位，不代表结论一定正确”；调用失败错误卡用等宽 `code` 块保真错误原文，给分类下一步提示并提供“重试 / 打开配置”。
-- **引用原文抽屉（P0）**：通过原文校验的引用行可选中（`↑`/`↓` 或点击高亮，`Enter` 或点击打开右侧浮层 `overlay(side="right")`），抽屉显示通过/被拒状态、doc · p.N、引文原文、页面上下文（用 `locate_quote` 定位并以 `mark` 高亮；本地无 PDF 时用索引 `page_text`，无页上下文则明说）、被拒原因与解释；`Esc` 关闭；被拒引用需先按 `d` 展开（表中行可选中），选中后同样可开抽屉。
-- **最近问答与导出（P0）**：顶栏右侧“最近问答（N）”打开本地浮层（最多 12 条，`--history-dir` 可改，默认 `index/recent_qa/history.json` 已被 `.gitignore` 的 `index/*` 忽略；“清空全部”需二次确认）；`↑↓`/Enter 重开旧结果（不重新调模型，标注“本地记录”）；可导出 Markdown 到 `index/recent_qa/exports/`（含问题、状态、答案、精确引文与页码、被拒引用与原因；不含密钥/本机路径）；结果页再次提问前提示“新提问将替换当前结果；上一结果保存在「最近问答」”；`--history-dir ""` 可关闭本地历史。
-- **加载进度与评测对照（P1/P2）**：加载卡显示四阶段徽标（检索 / 生成 / 校验 / 完成，✓/●/○，不伪造百分比进度条），超过 10 秒显示慢等待提示（`role=loading-hint`）；评测页用分段控件切换「H6 分题型 / 对照 H5 → H6」（`c` 键切换），数据来自已提交的 `eval_summary.json`。
-- **受控披露**：被拒引用与“检索命中 + 处理流程”默认折叠（点击或 `d`，草稿为空时生效）。
-- **评测页（104ch 居中工作区）**：统计条（当前默认 H6：准确率 68.9%、过度拒答 21.1%、不可答拒答 100%、引用有效率 97.89%；仅过度拒答 warning）、当前分题型表、原始基线→H2→H3→H5→H6 历程表（当前 H6 行 `selected`，历程与说明保持可见；全部从已提交的 `eval_summary.json` 读取，不硬编码数字）；统计条只出现在本页。
-- **按键**：`Enter` 提问 / 保存（结果页且草稿为空时打开当前选中引用的原文抽屉）；`↑`/`↓` 在结果页切换引用（展开被拒引用后包含被拒行）、在历史浮层切换记录；`Tab` 在问答/评测页切换视图、在配置页切换字段；`1–4` 在空闲页填入示例、`d` 在结果页展开/收起明细（草稿非空时让位给文本输入）；`Esc` 依次关闭抽屉 / 取消进行中的请求 / 清空草稿 / 取消引用选中（不会退出），历史浮层中 `Esc` 关闭浮层，配置页有未保存修改时首次 `Esc` 显示“确认离开？”，再按才返回问答并保留草稿；`Ctrl+T` 测试连接；`Ctrl+C`/`Ctrl+D` 退出。
-- **焦点与失焦**：输入框按 Tern 派生节点 id 获得焦点（聚焦环 + 闪烁光标）；点击输入框外空白/其他控件后失焦（光标隐藏、聚焦环消失），失焦时字母/Backspace 等文本键不改草稿或配置字段；再次点击输入框恢复焦点；示例卡片点击填入后保持输入框焦点（按 `1–4` 填入同样聚焦）；配置字段点击/`Tab` 切换焦点；引用原文与最近问答浮层点击外部或 `Esc` 关闭后焦点回到问答输入框。
-- **配置页（84ch 居中，分组卡片 + row 字段，控件 380px）**：字段人话化并就地显示校验错误；界面内编辑本地路由地址（如本地 Magpie `http://127.0.0.1:3424/v1`）、模型/路由组（示例 `group/claude-chain`）、API Key（掩码显示 + 内置单一显隐控件）、请求超时与输入/输出单价；未保存修改显示「未保存的更改」且仅此时“保存并应用”为主按钮。Enter 或「保存并应用」原子写回仓库根 `.env`（保留注释与其他键）并立即重建 `LLMClient`，无需重启；「测试连接」在线程中请求 `GET {LLM_BASE_URL}/models`，只报告 HTTP 状态、模型数与是否包含当前模型，不返回也不打印 key；环境变量对照默认折叠（受控披露）。
-- **样式边界**：仅在 surface 作用域内通过 `Surface.stylesheet` 注入 Tern CSS 变量（列宽/居中/节奏/引用行/选中态/抽屉上下文），不写 hex、不改字体栈与宿主全局主题；只用 Tern 文档列出的变量（`--bg-4` / `--bg-5` / `--l1` / `--l2` / `--fill-2` / `--accent-tint` 等；此前误用的 `--card` / `--raise` / `--fill-1` 已移除）；回答/拒答/错误/加载卡用 `tone` 语义着色 + 中文徽标，去掉 Tern 内置英文状态胶囊；2026-12-25 UI/UX 重设计复核见 `docs/VERIFICATION.md` §27。浮层位于 Tern 1.0 的 `layer` 区（`main`/`dock`/`layer` 三区），一次只开一层。
-- **全局命令 `datasheet-qa`（可选，Windows）**：按根 README「全局命令 `datasheet-qa`」把包装脚本（含仓库绝对路径）放入 PATH 目录后，在 Tern 窗格内直接输入 `datasheet-qa` 即在当前窗格启动控制台，附加参数 `--eval` / `--question "..."` 原样透传；普通终端中回退纯文本。
-- **Windows 注意**：Tern 的伪终端按控制台输出代码页解码程序写出的 UTF-8 字节；中文 Windows 默认 cp936 会把含中文的帧 JSON 解坏（Tern 报 `malformed f body`）。`tern_app.py` 在连接前把控制台输入/输出代码页切到 65001 并在退出时恢复，无需手工 `chcp`。
-- **边界**：Tern 是本地桌面壳，GitHub Pages 访客看不到原生界面；Tern 项目 2026-12 才公开（v1.0.0），协议可能演进，故保留纯文本回退。每次提问走真实本地网关（H6 实测均值约 $0.00055/题、3.26 s），只在提交时调用；对 429/5xx/超时默认重试 2 次（`--max-retries` 可调，`shared/llm.py`）。配置页写入的 key 以明文存在本地 `.env`（已被 `.gitignore` 忽略），UI 默认掩码显示；共享机器请自行限制文件权限。
-- **实测**：Tern 1.0.0 离线 `tern shot` 场景截图保存在 `docs/showcase/tern/`（2026-12-25 已用 UI/UX 重设计后的界面重拍全部 32 张，含深色与各状态；[回答 `ask-answer.png`](../docs/showcase/tern/ask-answer.png)、[加载 `ask-loading.png`](../docs/showcase/tern/ask-loading.png)、[拒答 `ask-refused.png`](../docs/showcase/tern/ask-refused.png)、[调用失败 `ask-error.png`](../docs/showcase/tern/ask-error.png)、[评测 `eval.png`](../docs/showcase/tern/eval.png)、[空闲 `ask-idle.png`](../docs/showcase/tern/ask-idle.png)、[空闲（深色）`ask-idle-dark.png`](../docs/showcase/tern/ask-idle-dark.png)、[配置页 `settings.png`](../docs/showcase/tern/settings.png)）；P0 新增（均含 `-dark`）：[回答态 `ask-answered-p0.png`](../docs/showcase/tern/ask-answered-p0.png)、[引用原文抽屉 `ask-citation-drawer-p0.png`](../docs/showcase/tern/ask-citation-drawer-p0.png)、[最近问答 `ask-history-p0.png`](../docs/showcase/tern/ask-history-p0.png)、[展开明细 `ask-details-p0.png`](../docs/showcase/tern/ask-details-p0.png)、[检索无命中 `ask-state-no-hits-p0.png`](../docs/showcase/tern/ask-state-no-hits-p0.png)、[证据不足 `ask-state-insufficient-p0.png`](../docs/showcase/tern/ask-state-insufficient-p0.png)、[引用未通过校验 `ask-state-citations-rejected-p0.png`](../docs/showcase/tern/ask-state-citations-rejected-p0.png)/[展开 `ask-state-citations-rejected-open-p0.png`](../docs/showcase/tern/ask-state-citations-rejected-open-p0.png)、[解析失败 `ask-state-parse-error-p0.png`](../docs/showcase/tern/ask-state-parse-error-p0.png)；P1/P2 新增（均含 `-dark`）：[加载阶段进度 `ask-loading-p1.png`](../docs/showcase/tern/ask-loading-p1.png)、[评测 H5→H6 对照 `eval-compare-p2.png`](../docs/showcase/tern/eval-compare-p2.png)。复核记录见 `docs/VERIFICATION.md` §14、§17、§19、§20、§21、§22。
+- **截图与验证**：`docs/showcase/web/`（`web-hero.png`、`web-hero-dark.png`、`web-answer.png`、`web-eval.png`、`web-settings.png`，Chrome headless 1440×900 @2x 真实渲染）；2026-12-28 用 Kettu 浏览器完成真实交互验收（提问、引用侧栏、提示词增强采用/撤销、评测、设置测试连接、深色主题）；记录见 `docs/VERIFICATION.md` §29。DeepTutor 借鉴 P0 的验收见 `docs/VERIFICATION.md` §31，P1/P2（过程折叠、历史搜索/重命名/置顶、设置分组、知识库一致性、View Transition、并发/deadline、原子 ingest、快照 CLI）的验收见 §32/§33；当前 `tests/test_web_app.py` 42 项、`tests/test_desk.py` 13 项、`tests/test_kb_check.py` 9 项、`tests/test_index_snapshot.py` 3 项、`tests/test_architecture.py` 3 项、`tests/test_ingest_atomic.py` 2 项；全项目深度验收与安全加固见 `docs/VERIFICATION.md` §34。
 
 ## 题库 120 题：来源与校验
 
@@ -211,7 +194,7 @@ python real_datasheet_qa/tern_app.py --question "TP4056 充电电流上限是多
 
 ### 当前默认流程结果（2026-12-20，H2+H3+H5+H6 之后）
 
-> 来源：`experiments/h6_max_tokens/report.md`、`eval_summary.json`、`eval_results.jsonl`；预注册与判定见 `docs/literature/n1-preregistration-h6.md` §7。H6 评测时的默认流程 = 原始基线 + H2（`common.py` 引用校验 Unicode 兼容归一）+ H3（`retriever.py` 型号实体路由）+ H5（`ask.py` 提示词要求逐小问作答、保留原文英文术语/标签/数值单位写法）+ H6（`ask.py` 答案调用 `max_tokens` 默认 4096），代码改动保留在工作区（`ask.py` sha256 `0805a8d0…`）。
+> 来源：`experiments/h6_max_tokens/report.md`、`eval_summary.json`、`eval_results.jsonl`；预注册与判定见 `docs/literature/n1-preregistration-h6.md` §7。H6 评测时的默认流程 = 原始基线 + H2（`common.py` 引用校验 Unicode 兼容归一）+ H3（`retriever.py` 型号实体路由）+ H5（`ask.py` 提示词要求逐小问作答、保留原文英文术语/标签/数值单位写法）+ H6（`ask.py` 答案调用 `max_tokens` 默认 4096）；代码改动已随提交 `6c2d08c` 入库，本节数字为当时冻结评测快照（当时 `ask.py` sha256 `0805a8d0…`）。
 >
 > 统计区间与配对检验（R13，从 JSONL 复算）：见 `stats_intervals.md`。可答题准确率 68.9%（Wilson 95% CI 58.7%–77.5%）；过度拒答 21.1%（14.0%–30.6%）；multi_hop 4/20=20.0%（8.1%–41.6%）；原始基线→H6 配对精确 McNemar p≈1.1e-5（不一致 22 对：21 题转对、1 题转错 q090；未做多重比较校正，同一 120 题探索性）。
 

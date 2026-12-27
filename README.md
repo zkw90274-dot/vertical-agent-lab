@@ -4,10 +4,9 @@
 
 **本地数据手册问答，每条结论都能回看原文。**
 
-[![tests](https://img.shields.io/badge/tests-624%20passed-2ea043?style=flat-square)](#运行测试)
+[![tests](https://img.shields.io/badge/tests-612%20passed-2ea043?style=flat-square)](#运行测试)
 [![python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#快速开始)
 [![Web UI](https://img.shields.io/badge/UI-Web%20%C2%B7%20FastAPI-c4613f?style=flat-square)](#启动浏览器版阅读台)
-[![Tern](https://img.shields.io/badge/Tern-1.0-0ea5a4?style=flat-square)](https://github.com/stencil-hq/tern)
 [![license](https://img.shields.io/badge/License-MIT-6b7280?style=flat-square)](LICENSE)
 
 <img src="docs/showcase/web/web-answer.png" width="880" alt="芯典 阅读台（浏览器版）· 已回答">
@@ -22,7 +21,7 @@
 
 </div>
 
-> **主界面已迁到浏览器并更名「芯典」**：`real_datasheet_qa/web_app.py`（FastAPI + 原生前端，Claude 官网风格暖纸排版）在本机 `http://127.0.0.1:8765/` 提供问答 / 评测 / 设置与提示词增强；桌面快捷方式「芯典 阅读台」可一键隐藏启动本地服务并打开浏览器；Tern 控制台保留为可选回退，两者共用同一份最近问答记录。
+> **主界面已迁到浏览器并更名「芯典」**：`real_datasheet_qa/web_app.py`（FastAPI + 原生前端，Claude 官网风格暖纸排版）在本机 `http://127.0.0.1:8765/` 提供问答 / 评测 / 设置与提示词增强；桌面快捷方式「芯典 阅读台」可一键隐藏启动本地服务并打开浏览器。
 
 > 本仓库同时是 **12 周垂类智能体学习路线** 的项目脚手架：学习路线 [`docs/PLAN.md`](docs/PLAN.md) · 调研报告 [`docs/REPORT.md`](docs/REPORT.md)（v4）· Agent 工程坑 [`docs/agent-pitfalls-research.md`](docs/agent-pitfalls-research.md) · 每周记录 [`docs/LOG.md`](docs/LOG.md) · 待办 [`docs/TODO.md`](docs/TODO.md) · 交付检查 [`week12/交付检查清单.md`](week12/交付检查清单.md) · 最终报告 [`week12/final_report.md`](week12/final_report.md)。
 
@@ -40,39 +39,6 @@
 | **设置 · 掩码 Key + 测试连接** | **证据侧栏**（点击引用展开） |
 | [![设置](docs/showcase/web/web-settings.png)](docs/showcase/web/web-settings.png) | 右侧栏展示引文原文、`locate_quote` 页内高亮与运行诊断（见 `docs/VERIFICATION.md` §29） |
 
-<details>
-<summary><b>Tern 控制台（可选回退）· 32 张截图</b></summary>
-
-> Tern 截图由 Tern 1.0.0 headless `tern shot` 用当前代码真实渲染（1400×900 @2x）。
-
-| 已回答 · 引用校验 | 证据不足 · 安全拒答 |
-|---|---|
-| [![已回答](docs/showcase/tern/ask-answer.png)](docs/showcase/tern/ask-answer.png) | [![证据不足](docs/showcase/tern/ask-state-insufficient-p0.png)](docs/showcase/tern/ask-state-insufficient-p0.png) |
-| **引用原文抽屉** · 原文高亮 + 上一条/下一条 | **最近问答** · 状态色标 + 清空确认 |
-| [![引用原文](docs/showcase/tern/ask-citation-drawer-p0.png)](docs/showcase/tern/ask-citation-drawer-p0.png) | [![最近问答](docs/showcase/tern/ask-history-p0.png)](docs/showcase/tern/ask-history-p0.png) |
-| **加载中** · 四阶段进度 + 可取消 | **引用未通过校验** · 展开被拒原因 |
-| [![加载中](docs/showcase/tern/ask-loading-p1.png)](docs/showcase/tern/ask-loading-p1.png) | [![引用未通过校验](docs/showcase/tern/ask-state-citations-rejected-open-p0.png)](docs/showcase/tern/ask-state-citations-rejected-open-p0.png) |
-| **检索无命中** | **模型输出无法解析** |
-| [![检索无命中](docs/showcase/tern/ask-state-no-hits-p0.png)](docs/showcase/tern/ask-state-no-hits-p0.png) | [![解析失败](docs/showcase/tern/ask-state-parse-error-p0.png)](docs/showcase/tern/ask-state-parse-error-p0.png) |
-| **展开明细** · 检索命中与处理流程 | **评测** · 对照 H5 → H6（delta 方向着色） |
-| [![展开明细](docs/showcase/tern/ask-details-p0.png)](docs/showcase/tern/ask-details-p0.png) | [![评测对照](docs/showcase/tern/eval-compare-p2.png)](docs/showcase/tern/eval-compare-p2.png) |
-| **空闲页** · 示例按题型配图标 | **配置** · 380px 输入框 + 图标反馈 |
-| [![空闲页](docs/showcase/tern/ask-idle.png)](docs/showcase/tern/ask-idle.png) | [![配置](docs/showcase/tern/settings.png)](docs/showcase/tern/settings.png) |
-
-<details>
-<summary><b>深色主题截图（点击展开）</b></summary>
-
-| 深色 · 已回答 | 深色 · 引用原文 |
-|---|---|
-| [![深色已回答](docs/showcase/tern/ask-answered-p0-dark.png)](docs/showcase/tern/ask-answered-p0-dark.png) | [![深色引用原文](docs/showcase/tern/ask-citation-drawer-p0-dark.png)](docs/showcase/tern/ask-citation-drawer-p0-dark.png) |
-| **深色 · 空闲** | **深色 · 评测对照** |
-| [![深色空闲](docs/showcase/tern/ask-idle-dark.png)](docs/showcase/tern/ask-idle-dark.png) | [![深色评测](docs/showcase/tern/eval-compare-p2-dark.png)](docs/showcase/tern/eval-compare-p2-dark.png) |
-
-全部 32 张截图（含错误、拒答、历史、加载、状态图与深色版）见 [`docs/showcase/tern/`](docs/showcase/tern/)。
-</details>
-
-</details>
-
 ## 交互一览
 
 ### 浏览器版（主界面）
@@ -83,31 +49,17 @@
 | `Ctrl / ⌘ + E` | 提示词增强：调用本地网关改写问题，预览可编辑；采用 / 重新增强 / 放弃，采用后可一键撤销 |
 | `Ctrl / ⌘ + K` | 新对话（保留「最近问答」历史） |
 | `Esc` | 关闭增强预览 → 关闭证据侧栏 |
-| 点击引用卡片 | 右侧展开引文原文与页内上下文（高亮命中）；「运行诊断」查看命中、耗时、Tokens、被拒原因与 raw_answer |
-| 示例卡片 / 最近问答 | 点击示例直接提问；点击历史重开旧结果（不重新调模型）；支持单条删除与清空；`#eval` / `#settings` / `#history=<id>` 可深链 |
+| 点击引用卡片 / 正文 `[S1]` 锚点 | 右侧展开引文原文与页内上下文（高亮命中）；「运行诊断」查看命中、耗时、Tokens、被拒原因与 raw_answer |
+| 示例卡片 / 最近问答 | 点击示例直接提问；点击历史重开旧结果（不重新调模型）；历史搜索框可按标题/问题过滤；悬停条目可置顶、重命名（Enter 保存 / Esc 取消）、删除；清空全部；`#eval` / `#settings` / `#history=<id>` 可深链 |
 
 - **视觉语言**：暖纸底色 + 陶土 accent + 衬线标题（Claude 官网风格），零外部字体/CDN；明暗双主题，跟随系统并可手动切换。
-- **反馈诚实**：加载只显示真实 SSE 阶段（检索 / 生成 / 校验）与已用时间，不伪造百分比；五类结果状态独立呈现，校验口径随结果可查。
-- **引用与证据**：引文换行折叠为一段；侧栏用 `locate_quote` 在原文页定位并高亮，与 Tern 控制台语义一致。
+- **反馈诚实**：加载只显示真实 SSE 阶段（检索 / 生成 / 校验）与已用时间，不伪造百分比；五类结果状态独立呈现，校验口径随结果可查；停止等待会通知服务端在阶段边界取消，取消的问答不写入最近问答。
+- **引用与证据**：引文换行折叠为一段；正文末尾或 `[S1]` 标记处带可点内联引用锚点；侧栏用 `locate_quote` 在原文页定位并高亮，窄屏以带遮罩与焦点管理的对话框打开。
 - **提示词增强**：只改写用户问题（更明确、更易检索），不回答、不编造器件事实；返回 `enhanced + notes`，模型异常或限流给出友好提示。
-
-### Tern 控制台（可选回退）
-
-| 按键 | 动作 |
-|---|---|
-| `Enter` | 提问 / 打开当前选中引用的原文 |
-| `↑` `↓` | 切换引用（含展开的被拒引用）/ 切换历史记录 |
-| `Tab` | 问答 ↔ 评测 ↔ 配置；配置页切换字段 |
-| `1`–`4` | 填入示例问题（不自动提交） |
-| `d` | 展开 / 收起被拒引用、检索命中与处理流程 |
-| `c` | 评测页切换「H6 分题型 / 对照 H5 → H6」 |
-| `Esc` | 逐级关闭浮层 / 取消请求 / 清空草稿 / 二次确认离开 |
-| `Ctrl+T` | 配置页测试连接 |
-
-- **控制台版心**：问答 720px / 评测 1040px / 配置 840px；回答正文 66ch；问题右对齐气泡，回答卡按状态着色（已回答绿 / 证据不足与无命中琥珀 / 解析失败红 / 加载中 accent）。
-- **引用可回看**：通栏引用卡片带 S 徽章、悬停/选中态与 chevron；原文抽屉高亮引文，底部上一条/下一条与 `1 / N` 位置；引文换行折叠为一段（`flow_text`）。
-- **明暗双主题**：只用 Tern 语义 token（`--bg-*` / `--l1` / `--accent*` / `--t1..t4` 等），无 hex、不改字体栈。
-- **验证**：`tern shot` 逐状态截图 + 64 项离线测试覆盖键盘、焦点、引用、历史、配置与评测视图。
+- **输入与设置**：输入框草稿保存在 localStorage，刷新不丢；设置按「模型连接 / 计费与超时」分组，带未保存修改提示、离开保护（刷新/关闭与站内切换视图均提示）、「还原为已保存」、只读知识库快照（文档/页数/分块/构建时间）与只读一致性检查（`python real_datasheet_qa/kb_check.py --deep`，网页不自动修复）。
+- **本地访问边界**：Host 白名单（`127.0.0.1` / `localhost` / `::1`）、写请求同源 `Origin` 校验、64 KB 请求体上限、`X-Frame-Options: DENY` / `X-Content-Type-Options: nosniff` / `Referrer-Policy: no-referrer` / `Content-Security-Policy: frame-ancestors 'none'`；更换网关地址的 origin 时必须重新填写 API Key，避免旧 Key 被转发到新地址。
+- **过程与历史（P1/P2）**：回答卡内可展开「过程」（检索命中 / 通过与被拒引用 / 耗时 / Tokens / 成本 / raw_answer），侧栏 `raw_answer` 与折叠块使用 220ms 网格展开动画；加载提示呼吸、用户上滚后新结果落定以描边闪烁提示；历史支持搜索、重命名、置顶（`PATCH /api/history/{id}`）；窄屏 rail 关闭时焦点先还原再隐藏；主题切换使用 View Transition（减弱动效时瞬时切换）。
+- **本地运维（CLI）**：`python real_datasheet_qa/kb_check.py [--deep]` 只读校验索引文件、行数、文档集合、manifest SHA 与 PDF SHA；`python real_datasheet_qa/index_snapshot.py create|list|restore` 创建/恢复索引快照（网页不暴露）；`ingest.py` 先写 staging 再原子切换并记录 `manifest_sha256` 与逐文档 `outcome`，失败保留旧索引。
 
 ## 启动浏览器版阅读台（主界面）
 
@@ -117,23 +69,11 @@ python real_datasheet_qa/web_app.py           # 启动本机 Web UI，默认 htt
 python real_datasheet_qa/web_app.py --port 8765 --no-browser   # 不自动打开浏览器
 ```
 
-- **外部访问**：只需浏览器打开本机地址，不依赖 Tern 运行时；默认只监听 `127.0.0.1:8765`、没有鉴权，**请勿暴露到公网**（`--host` 可改监听地址，页面只放本机）。
+- **外部访问**：只需浏览器打开本机地址；默认只监听 `127.0.0.1:8765`、没有鉴权，**请勿暴露到公网**（`--host` 可改监听地址，页面只放本机）。
 - **三个视图**：问答（示例卡片、状态区分、引用卡片、加载阶段、证据侧栏）、评测（指标卡 + 实验对比表 + 分题型条形）、设置（掩码 API Key；保存原子写回 `.env` 并重建客户端；测试连接只请求 `GET /models`）。
 - **提示词增强**：输入框「增强提示词」或 `Ctrl/⌘+E`，由本地网关把草稿改写为更清晰的问题，预览可编辑后再采用；不会替你回答或编造参数。
-- **与 Tern 共用历史**：最近问答读写 `index/recent_qa/history.json`（最多 12 条，已被忽略），源文件说明见 `real_datasheet_qa/README.md`。
+- **最近问答**：读写 `index/recent_qa/history.json`（最多 12 条，已被忽略），源文件说明见 `real_datasheet_qa/README.md`。
 - **桌面快捷方式**：`scripts/launch_web.py` 先检测 `127.0.0.1:8765` 是否已有本服务，没有则以无控制台窗口方式启动 `web_app.py`、等待就绪后再打开浏览器；桌面快捷方式「芯典 阅读台」指向 `pythonw.exe scripts/launch_web.py`，图标为 `real_datasheet_qa/web/icon.ico`（书页 + 校验对勾）。
-
-<details>
-<summary><b>可选回退：Tern 控制台</b></summary>
-
-```bash
-pip install -r requirements-ui.txt
-datasheet-qa                                  # 在 Tern 窗格内启动（Windows，见下节）
-python real_datasheet_qa/tern_app.py          # 在 Tern 终端内打开交互控制台
-python real_datasheet_qa/tern_app.py --eval   # 任意终端：纯文本评测概览
-```
-
-</details>
 
 ---
 
@@ -153,7 +93,7 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 ## 真实数据手册问答（EE-Datasheet-QA v0.1）
 
-基于本地 30 份真实电子元器件数据手册（MCU / 传感器 / 电源 / 音频 / 接口显示 / 电机驱动）的检索 + 引用校验问答评测。PDF 不进入仓库，只提交 `manifest.json`（文件名/sha256/页数）与带页码的短引用；派生索引写到被忽略的 `index/real_datasheet/`。详见 [`real_datasheet_qa/README.md`](real_datasheet_qa/README.md)。
+基于本地 30 份真实电子元器件数据手册（MCU / 传感器 / 模拟信号链 / 电源 / 音频 / 接口显示 / 电机驱动）的检索 + 引用校验问答评测。PDF 不进入仓库，只提交 `manifest.json`（文件名/sha256/页数）与带页码的短引用；派生索引写到被忽略的 `index/real_datasheet/`。详见 [`real_datasheet_qa/README.md`](real_datasheet_qa/README.md)。
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。2026-12-24：多跳检索 round 2（`retrieval_v3.py`，基线锚定 + 聚焦页补位）通过预注册门禁（检索-only：multi_hop full_hit@5 8→15/20、gold-quote 2/2 7→12/20、非 multi 100/100 一致、基线退化 0/20）并接入 `retriever.py` 的多文档分支；上列 H6 答案/引用数字是接入前用原检索得到的历史冻结结果，见 `docs/VERIFICATION.md` §23。2026-12-24 另：P2 混合检索 round 2（`retrieval_hybrid_v2.py`，指令化查询 embedding + 重复页槽位 dense 页补位）通过预注册五门禁（78/90、multi_hop 15/20、相对当前默认 +1 且 0 退化，未接入默认检索）；claim checker v2 在新快照上使 `strict_any_unsupported` 与 `all_claims_unsupported` 满足历史门禁阈值（对基线有退化，未启用自动拒答）；见 §24。
 
@@ -166,15 +106,7 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 - **评测与设置**：评测页读取已提交 `eval_summary.json`（4 指标卡 + 较基线 pp + H1–H6 对比表 + 分题型条形）；设置页掩码显示 API Key（留空保持原 Key）、就地字段校验、保存后 `load_settings(override=True)` 重建客户端、`POST /api/settings/test` 探测网关。
 - **Agent 输入输出接口（HTTP）**：输入为问题文本、增强草稿、设置表单、历史条目 id、页上下文查询；输出为 SSE 事件（`phase` / `result` / `error`）与 JSON（`GET /api/meta`、`GET/DELETE /api/history[/{id}]`、`GET /api/eval`、`GET/PUT /api/settings`、`POST /api/settings/test`、`POST /api/enhance`、`POST /api/ask`、`GET /api/page`）。
 - **边界与安全**：默认仅本机监听；写接口拒绝跨站 `Origin`；API Key 只写不读；前端不加载外部资源；本机地址调用自动绕过系统代理（修复 `NO_PROXY` 含 `[::1]` 时 httpx 解析端口报错）。
-- **实现与验证**：`real_datasheet_qa/web_app.py` + `web/{index.html,styles.css,app.js}`（无 npm / 无构建步骤）；`tests/test_web_app.py` 22 项离线测试（服务层 + HTTP API + SSE + 同源检查）；浏览器实机验收见 `docs/VERIFICATION.md` §29。
-
-### Tern 控制台（可选回退）能力
-
-- **问答页**：72ch 居中阅读列（标题 + 单环输入条内嵌主按钮 + 2×2 示例卡片，点击或 1–4 填入不自动提交，空输入禁用提问）；加载可停止/取消，显示四阶段进度（检索 / 生成 / 校验 / 完成，10 秒后提示慢等待）；五类结果状态分开呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 模型输出无法解析）。
-- **引用与原文**：通过校验的引用可选中并打开右侧原文抽屉（↑↓ / Enter / 点击，原文 `mark` 高亮）；被拒引用与检索命中/处理流程用受控披露（点击或 `d`）；回答卡写明“通过校验只说明原文已定位，不代表结论一定正确”。
-- **历史与导出**：最近问答上限 12 条本地保存（`index/recent_qa/`，可重开/清空），可导出 Markdown。
-- **评测与配置**：评测页分段切换「H6 分题型 / 对照 H5 → H6」；配置页 84ch 分组卡片 + 380px row 控件（未保存提示、二次 Esc 确认、就地校验；本地路由地址 `LLM_BASE_URL`、模型/路由组 `LLM_MODEL`（本地 Magpie 示例 `group/claude-chain`）、API Key 掩码显示 + 单一显隐控件、单价与超时；保存原子写回仓库根 `.env` 并立即重建客户端，「测试连接」只请求 `GET /models`）。
-- **非 Tern 回退**：纯文本 `--eval` / `--question "..."`；Tern 是本地桌面壳（Windows/macOS/Linux），不改变静态展示页与 `ask.py` 默认流程。详见 [`real_datasheet_qa/README.md`](real_datasheet_qa/README.md) 与 [`docs/VERIFICATION.md`](docs/VERIFICATION.md) §27。
+- **实现与验证**：`real_datasheet_qa/web_app.py` + `web/{index.html,styles.css,app.js}`（无 npm / 无构建步骤）；`tests/test_web_app.py` 42 项离线测试（服务层 + HTTP API + SSE + 同源检查 + Host 白名单/请求体上限/安全响应头 + 设置与 KB 缓存）；浏览器与安全加固验收见 `docs/VERIFICATION.md` §29、§33、§34。
 
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
@@ -183,32 +115,7 @@ python real_datasheet_qa/eval.py --dry-run                   # 离线预检，�
 python real_datasheet_qa/baseline.py                         # 退化基线（不调用 LLM，top-1 < 30%）
 python real_datasheet_qa/eval.py                             # 真实全量评测（调用本地网关 Ant 模型）
 python real_datasheet_qa/web_app.py                          # 浏览器版阅读台（主界面，默认 127.0.0.1:8765）
-python real_datasheet_qa/tern_app.py --eval                  # Tern 控制台纯文本回退：评测概览
-python real_datasheet_qa/tern_app.py                         # 在 Tern 终端内打开交互控制台
 ```
-
-### 全局命令 `datasheet-qa`（可选，Windows）
-
-在 Tern 窗格中也可以像 `claude` 一样直接输入 `datasheet-qa` 启动控制台（在当前窗格运行）。这个命令不是仓库自带的安装项：把下面的包装脚本保存为 `datasheet-qa.cmd`，放进 PATH 中的任意目录（例如 npm 全局 bin `%APPDATA%\npm`，或自建目录并加入 PATH），并把 `<REPO>` 换成仓库绝对路径：
-
-```bat
-@echo off
-setlocal
-set "REPO=<REPO>"
-set "PY=%REPO%\.venv\Scripts\python.exe"
-if not exist "%PY%" (
-  echo [datasheet-qa] Missing "%PY%"
-  exit /b 1
-)
-cd /d "%REPO%"
-"%PY%" "%REPO%\real_datasheet_qa\tern_app.py" %*
-endlocal
-```
-
-- 在 Tern 窗格中：`datasheet-qa` 打开交互控制台（问答 / 评测概览 / 配置）；`datasheet-qa --question "..."`、`datasheet-qa --eval` 走纯文本。
-- 想把全局命令改为启动浏览器版：把包装脚本最后一行改为 `"%PY%" "%REPO%\real_datasheet_qa\web_app.py" %*`，输入 `datasheet-qa` 即启动 Web UI 并自动打开浏览器。
-- 在普通终端运行：自动回退为纯文本评测概览。
-- `%*` 原样透传参数；`cd /d` 只作用于子进程，不改变当前窗格所在目录。
 
 ---
 
@@ -254,9 +161,9 @@ pytest
 
 ### 依赖锁定（可复现安装）
 
-- `requirements-all.txt`：核心 + 五组可选依赖（dev / rag / mcp / web / ui）的合并入口；
-- `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（61 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-28，浏览器版主界面与提示词增强已落地）：共 624 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **535 passed, 89 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 64 条 + `tests/test_web_app.py` 缺 web 依赖的 22 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi、uvicorn 与 tern-sdk）→ **624 passed**；本轮新增 `tests/test_web_app.py` 22 项（提示词增强解析、设置校验/掩码、五类状态、历史持久化、SSE、同源检查、静态资源、评测读取等）；`agent_runtime` 49、`support_check` 19（checker v2）、`retrieval_hybrid` 5、`retrieval_v3` 5、`retrieval_hybrid_v2` 5 项单测保持；`retrieval_v3`（多文档分支）已接入 `retriever.py`，其余未接入默认问答路径；本轮未改依赖与 `requirements.lock`。
+- `requirements-all.txt`：核心 + 四组可选依赖（dev / rag / mcp / web）的合并入口；
+- `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（60 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
+- 测试状态（2026-12-28，深度验收与安全加固后）：共 612 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / uvicorn）→ **567 passed, 45 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_web_app.py` 缺 web 依赖的 42 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi、uvicorn）→ **612 passed**；`tests/test_web_app.py` 42 项（提示词增强解析、设置校验/掩码/保存后文件优先/跨 origin 重填 Key、五类状态、历史持久化与重命名/置顶、SSE `turn_id/seq`、服务端取消、并发上限、总 deadline、结构化 trace、配置重载、索引热刷新与瞬时缺失保留、知识库快照与检查缓存、重试策略、同源 Origin/Host 白名单/请求体上限/安全头、静态资源、评测读取等）、`tests/test_desk.py` 13 项、`tests/test_kb_check.py` 9 项（知识库一致性只读检查，含空元数据/非法文件名/不可读 PDF）、`tests/test_index_snapshot.py` 3 项（索引快照/回滚与名称校验）、`tests/test_architecture.py` 3 项（依赖方向，含相对/动态导入）、`tests/test_ingest_atomic.py` 2 项（原子发布/失败保留旧索引/非法文件名拒绝）；`requirements-ui.txt` 与 `tern-sdk` 已移除，`requirements.lock` 重新编译（60 个包，含哈希），本轮无新增依赖。
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---
@@ -272,18 +179,20 @@ vertical-agent-lab/
 ├── requirements-dev.txt
 ├── requirements-rag.txt        # 第 5 周起按需安装
 ├── requirements-mcp.txt        # MCP SDK（2026-07-28 协议，>=2.4）
-├── requirements-web.txt        # FastAPI / uvicorn
-├── requirements-ui.txt         # Tern 交互控制台（tern-sdk==0.2.0）
-├── requirements-all.txt        # 五组依赖合并入口（lock 来源）
+├── requirements-web.txt        # FastAPI / uvicorn（芯典浏览器版）
+├── requirements-all.txt        # 核心 + 四组可选依赖合并入口（lock 来源）
 ├── requirements.lock           # uv 生成的通用锁定文件（含哈希；CI 使用）
 ├── pyproject.toml
 ├── docs/
 │   ├── PLAN.md                 # 12 周检查清单
 │   ├── REPORT.md               # 调研报告 v4（2026-12-12 重新取证版）
 │   ├── LOG.md                  # 每周复盘
+│   ├── TODO.md                 # 当前待办与成熟度结论
+│   ├── VERIFICATION.md         # 逐轮实测验证记录（§1–§34）
 │   ├── agent-pitfalls-research.md  # Agent 常见坑与优化手法深度调研（2026-12-22）
 │   ├── architecture.md         # 架构图与设计说明
 │   ├── final_report.md         # 最终报告模板
+│   ├── showcase/               # 静态展示页与浏览器版截图（docs/showcase/web/）
 │   └── literature/             # N1 文献笔记、缺口检索与预注册（H1–H6）
 ├── real_datasheet_qa/          # 真实数据手册问答（web_app.py + web/ 为浏览器版主界面；experiments/ 为 N1 实验产物）
 ├── shared/
@@ -295,8 +204,13 @@ vertical-agent-lab/
 │   └── minimal_chat.py         # 最小可运行示例
 ├── scripts/
 │   ├── check_env.py            # 环境自检
+│   ├── launch_web.py           # 隐藏启动本地阅读台并打开浏览器
+│   ├── record_showcase.py      # 静态展示页录制
+│   ├── verify_docs_consistency.py  # 文档一致性门禁
 │   └── setup.ps1               # Windows 一键安装
 ├── tests/
+│   ├── test_web_app.py         # 浏览器版后端测试
+│   ├── test_desk.py / test_kb_check.py / test_index_snapshot.py / test_ingest_atomic.py / test_architecture.py
 │   ├── test_eval.py
 │   └── test_trace.py
 ├── data/raw/                   # 原始数据（默认不提交）
@@ -319,7 +233,11 @@ vertical-agent-lab/
 | `LLM_TIMEOUT_SECONDS` | 否 | 请求超时，默认 30 |
 | `LLM_INPUT_PRICE_PER_1M` | 否 | 输入价格（USD / 1M tokens），用于成本统计 |
 | `LLM_OUTPUT_PRICE_PER_1M` | 否 | 输出价格（USD / 1M tokens），用于成本统计 |
-| `LLM_MAX_RETRIES` | 否 | 瞬时失败（429/5xx/超时/连接）重试次数，默认 0（评测保持单次可复现）；Tern 控制台默认 2、Week 11 服务默认 2 |
+| `LLM_MAX_RETRIES` | 否 | 评测与默认客户端的瞬时失败重试次数，默认 0（保持单次可复现）；芯典浏览器版用 `WEB_MAX_RETRIES`（默认 2），Week 11 服务用 `WEEK11_LLM_MAX_RETRIES`（默认 2） |
+| `WEB_MAX_RETRIES` | 否 | 芯典浏览器版 LLM 瞬时失败（429/5xx/超时/连接）重试次数，默认 2 |
+| `WEB_ASK_DEADLINE_SECONDS` | 否 | 芯典浏览器版单问总墙钟时限（秒），默认 120；非有限数会被拒绝 |
+| `WEB_MAX_CONCURRENT_ASKS` | 否 | 芯典浏览器版跨标签页并发提问上限，默认 2；超出返回友好 busy 提示 |
+| `DATASHEET_PDF_DIR` | 否 | 源 PDF 目录（`ingest.py` / `kb_check.py --deep` 使用，不写入日志）；未配置时跳过源 PDF 校验 |
 | `LLM_RETRY_BASE_DELAY_SECONDS` / `LLM_RETRY_MAX_DELAY_SECONDS` | 否 | 指数退避 + full jitter 的基数/上限，默认 0.5 / 8 |
 | `LLM_RETRY_DEADLINE_SECONDS` | 否 | 单次 chat 的总重试时间预算，默认 20；≤0 关闭 |
 | `WEEK11_API_KEY` | 否 | Week 11 服务鉴权密钥（设置后 `/run`、`/trace`、`/metrics` 需 `X-API-Key` 或 Bearer） |

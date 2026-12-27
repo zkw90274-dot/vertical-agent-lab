@@ -13,7 +13,6 @@ Run:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import json
 import re
 import sys
@@ -26,7 +25,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from real_datasheet_qa.common import DEFAULT_INDEX_DIR, locate_quote, squash  # noqa: E402
+from real_datasheet_qa.common import (  # noqa: E402
+    DEFAULT_INDEX_DIR,
+    PHASE_DONE,
+    PHASE_GENERATE,
+    PHASE_RETRIEVE,
+    PHASE_VERIFY,
+    locate_quote,
+    squash,
+)
 from real_datasheet_qa.retriever import DatasheetRetriever  # noqa: E402
 from shared.config import load_settings  # noqa: E402
 from shared.llm import LLMClient, LLMError  # noqa: E402
@@ -36,6 +43,14 @@ MAX_QUOTE_CHARS = 400
 REFUSAL_NO_CITATION = "证据不足：未能给出可核验的原文引用，无法确认答案。"
 REFUSAL_NO_HITS = "证据不足：检索未找到相关数据手册片段。"
 REFUSAL_PARSE_ERROR = "证据不足：模型输出无法解析，已按拒答处理。"
+
+
+class QuestionCancelled(Exception):
+    """Raised when a caller cancels a question at a phase boundary."""
+
+
+class QuestionDeadlineExceeded(Exception):
+    """Raised when the whole question exceeds its wall-clock budget."""
 
 SYSTEM_PROMPT = (
     "你是电子元器件数据手册问答助手。你只能依据用户提供的检索片段回答，"
@@ -187,22 +202,40 @@ def answer_question(
     max_tokens: int = 4096,
     *,
     on_phase: Callable[[str, str], None] | None = None,
+    cancel_event: Any | None = None,
+    deadline: float | None = None,
 ) -> dict[str, Any]:
     """Retrieve, ask the LLM, verify citations and return a structured result.
 
     ``on_phase(phase, detail)`` is an optional progress callback for UIs; phases
     are reported as ``retrieve`` / ``generate`` / ``verify`` / ``done``. Callback
     errors are ignored so progress reporting never affects the answer.
+    ``cancel_event`` (a ``threading.Event``) is checked at phase boundaries; a
+    set event raises :class:`QuestionCancelled` before further work starts.
+    ``deadline`` is an optional ``time.monotonic()`` timestamp; exceeding it
+    raises :class:`QuestionDeadlineExceeded` at the same boundaries.
     """
+
+    def check_guards() -> None:
+        if cancel_event is not None and cancel_event.is_set():
+            raise QuestionCancelled("question cancelled")
+        if deadline is not None and time.monotonic() > deadline:
+            raise QuestionDeadlineExceeded("ask deadline exceeded")
 
     def emit(phase: str, detail: str = "") -> None:
         if on_phase is not None:
-            with contextlib.suppress(Exception):  # progress must not break QA
+            try:
                 on_phase(phase, detail)
+            except (QuestionCancelled, QuestionDeadlineExceeded):
+                raise  # control signals raised by the caller's guard must not be swallowed
+            except Exception:  # progress callbacks must not break QA
+                pass
 
     started = time.perf_counter()
-    emit("retrieve", f"检索 top-{k} 片段")
+    check_guards()
+    emit(PHASE_RETRIEVE, f"检索 top-{k} 片段")
     hits = retriever.retrieve(question, k=k)
+    check_guards()
     retrieval_ms = (time.perf_counter() - started) * 1000
 
     def _page_lookup(doc: str, page: int) -> str:
@@ -231,7 +264,7 @@ def answer_question(
     }
 
     if not hits:
-        emit("done", "未检索到相关片段")
+        emit(PHASE_DONE, "未检索到相关片段")
         return {
             **base,
             "answer": REFUSAL_NO_HITS,
@@ -250,7 +283,7 @@ def answer_question(
             "raw_answer": "",
         }
 
-    emit("generate", f"检索命中 {len(hits)} 个片段，等待模型返回")
+    emit(PHASE_GENERATE, f"检索命中 {len(hits)} 个片段，等待模型返回")
     messages, sources = build_messages(question, hits)
     try:
         llm_result = client.chat(
@@ -261,9 +294,10 @@ def answer_question(
             model=model,
         )
     except Exception:
-        emit("done", "模型调用失败")
+        emit(PHASE_DONE, "模型调用失败")
         raise
-    emit("verify", "模型已返回，校验引用原文")
+    check_guards()
+    emit(PHASE_VERIFY, "模型已返回，校验引用原文")
     total_ms = retrieval_ms + llm_result.latency_ms
     errors: list[str] = []
     raw_answer = llm_result.content or ""
@@ -286,7 +320,8 @@ def answer_question(
     valid_cits, rejected_cits = verify_citations(
         payload.get("citations", []), sources, _page_lookup
     )
-    emit("verify", f"校验完成：{len(valid_cits)} 通过 / {len(rejected_cits)} 被拒")
+    check_guards()
+    emit(PHASE_VERIFY, f"校验完成：{len(valid_cits)} 通过 / {len(rejected_cits)} 被拒")
     for rej in rejected_cits:
         errors.append(f"rejected citation ({rej.get('source_id')}): {rej.get('reason')}")
 

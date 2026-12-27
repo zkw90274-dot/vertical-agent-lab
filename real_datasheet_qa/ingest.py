@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from datetime import datetime, timezone
@@ -31,6 +32,7 @@ if str(ROOT) not in sys.path:
 from real_datasheet_qa.common import (  # noqa: E402
     DEFAULT_INDEX_DIR,
     DEFAULT_MANIFEST,
+    is_safe_pdf_filename,
     normalize_page_text,
     write_json,
     write_jsonl,
@@ -174,6 +176,34 @@ def chunk_page(
     ]
 
 
+def _sha256_path(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _publish_staging(staging: Path, out_dir: Path) -> None:
+    """Swap a fully built staging directory into place; roll back on failure."""
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    backup: Path | None = None
+    try:
+        if out_dir.exists():
+            backup = out_dir.with_name(f".{out_dir.name}.old-{time.time_ns()}")
+            os.replace(out_dir, backup)
+        os.replace(staging, out_dir)
+    except Exception:
+        if backup is not None and backup.exists() and not out_dir.exists():
+            try:
+                os.replace(backup, out_dir)
+            except OSError:
+                pass
+        raise
+    if backup is not None:
+        shutil.rmtree(backup, ignore_errors=True)
+
+
 def build_index(
     pdf_dir: str | Path,
     manifest_path: str | Path = DEFAULT_MANIFEST,
@@ -183,13 +213,23 @@ def build_index(
     verify_sha256: bool = True,
     only_manifest: bool = True,
 ) -> dict[str, Any]:
-    """Extract, chunk and index the manifest's selected documents."""
+    """Extract, chunk and index the manifest's selected documents.
+
+    Everything is written to a sibling staging directory first (seeded from the
+    existing index so unrelated artifacts such as ``embeddings/`` survive) and
+    swapped into ``out_dir`` only after all files are complete. A failure while
+    building leaves the previous index untouched.
+    """
     if not only_manifest:
         raise NotImplementedError("v0.1 indexes the manifest's 30 selected documents only")
     pdf_dir = Path(pdf_dir)
     out_dir = Path(out_dir)
-    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    manifest_file = Path(manifest_path)
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
     selected: list[dict[str, Any]] = manifest["selected"]
+    unsafe = [str(e.get("filename") or "") for e in selected if not is_safe_pdf_filename(str(e.get("filename") or ""))]
+    if unsafe:
+        raise ValueError("manifest contains unsafe PDF filenames: " + ", ".join(unsafe[:5]))
 
     missing = [e["filename"] for e in selected if not (pdf_dir / e["filename"]).is_file()]
     if missing:
@@ -198,72 +238,86 @@ def build_index(
         )
 
     started = time.perf_counter()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    pages_rows: list[dict[str, Any]] = []
-    chunks: list[dict[str, Any]] = []
-    doc_stats: list[dict[str, Any]] = []
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging = out_dir.with_name(f".{out_dir.name}.staging-{os.getpid()}-{time.time_ns()}")
+    try:
+        if out_dir.exists():
+            shutil.copytree(out_dir, staging)
+        else:
+            staging.mkdir(parents=True, exist_ok=True)
+        pages_rows: list[dict[str, Any]] = []
+        chunks: list[dict[str, Any]] = []
+        doc_stats: list[dict[str, Any]] = []
 
-    for entry in selected:
-        pdf_path = pdf_dir / entry["filename"]
-        if verify_sha256:
-            actual = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
-            if actual != entry["sha256"]:
-                raise ValueError(f"sha256 mismatch for {entry['filename']}: manifest does not match file")
-        page_texts = extract_pdf_pages(pdf_path)
-        doc_chars = 0
-        doc_chunks = 0
-        for page_no, text in enumerate(page_texts, start=1):
-            doc_chars += len(text)
-            pages_rows.append(
+        for entry in selected:
+            pdf_path = pdf_dir / entry["filename"]
+            if verify_sha256:
+                actual = _sha256_path(pdf_path)
+                if actual != entry["sha256"]:
+                    raise ValueError(
+                        f"sha256 mismatch for {entry['filename']}: manifest does not match file"
+                    )
+            page_texts = extract_pdf_pages(pdf_path)
+            doc_chars = 0
+            doc_chunks = 0
+            for page_no, text in enumerate(page_texts, start=1):
+                doc_chars += len(text)
+                pages_rows.append(
+                    {
+                        "doc": entry["filename"],
+                        "doc_id": entry["id"],
+                        "page": page_no,
+                        "text": text,
+                        "char_count": len(text),
+                    }
+                )
+                page_chunks = chunk_page(
+                    entry["filename"], entry["id"], page_no, text, min_chars=min_chars, max_chars=max_chars
+                )
+                chunks.extend(page_chunks)
+                doc_chunks += len(page_chunks)
+            doc_stats.append(
                 {
-                    "doc": entry["filename"],
-                    "doc_id": entry["id"],
-                    "page": page_no,
-                    "text": text,
-                    "char_count": len(text),
+                    "id": entry["id"],
+                    "filename": entry["filename"],
+                    "pages": len(page_texts),
+                    "text_chars": doc_chars,
+                    "chunks": doc_chunks,
+                    "outcome": "indexed" if doc_chunks > 0 else "empty_text",
                 }
             )
-            page_chunks = chunk_page(
-                entry["filename"], entry["id"], page_no, text, min_chars=min_chars, max_chars=max_chars
-            )
-            chunks.extend(page_chunks)
-            doc_chunks += len(page_chunks)
-        doc_stats.append(
-            {
-                "id": entry["id"],
-                "filename": entry["filename"],
-                "pages": len(page_texts),
-                "text_chars": doc_chars,
-                "chunks": doc_chunks,
-            }
-        )
 
-    write_jsonl(out_dir / "pages.jsonl", pages_rows)
-    write_jsonl(out_dir / "chunks.jsonl", chunks)
-    bm25 = BM25Index.from_chunks(chunks)
-    write_json(out_dir / "bm25.json", bm25.to_dict())
+        write_jsonl(staging / "pages.jsonl", pages_rows)
+        write_jsonl(staging / "chunks.jsonl", chunks)
+        bm25 = BM25Index.from_chunks(chunks)
+        write_json(staging / "bm25.json", bm25.to_dict())
 
-    elapsed = time.perf_counter() - started
-    chunk_lens = [c["char_count"] for c in chunks]
-    summary = {
-        "schema_version": "0.1",
-        "built_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "documents": len(doc_stats),
-        "pages": len(pages_rows),
-        "pages_with_text": sum(1 for p in pages_rows if p["char_count"] > 0),
-        "chunks": len(chunks),
-        "chunk_chars_min": min(chunk_lens) if chunk_lens else 0,
-        "chunk_chars_mean": round(sum(chunk_lens) / len(chunk_lens), 1) if chunk_lens else 0.0,
-        "chunk_chars_max": max(chunk_lens) if chunk_lens else 0,
-        "vocab_size": len(bm25.postings),
-        "tokenizer": "lowercase ASCII alnum runs (decimals kept) + CJK character bigrams",
-        "bm25": {"k1": bm25.k1, "b": bm25.b, "avgdl": round(bm25.avgdl, 2)},
-        "chunking": {"min_chars": min_chars, "max_chars": max_chars},
-        "build_seconds": round(elapsed, 2),
-        "docs": doc_stats,
-    }
-    write_json(out_dir / "index_meta.json", summary)
-    return summary
+        elapsed = time.perf_counter() - started
+        chunk_lens = [c["char_count"] for c in chunks]
+        summary = {
+            "schema_version": "0.1",
+            "built_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "documents": len(doc_stats),
+            "pages": len(pages_rows),
+            "pages_with_text": sum(1 for p in pages_rows if p["char_count"] > 0),
+            "chunks": len(chunks),
+            "chunk_chars_min": min(chunk_lens) if chunk_lens else 0,
+            "chunk_chars_mean": round(sum(chunk_lens) / len(chunk_lens), 1) if chunk_lens else 0.0,
+            "chunk_chars_max": max(chunk_lens) if chunk_lens else 0,
+            "vocab_size": len(bm25.postings),
+            "tokenizer": "lowercase ASCII alnum runs (decimals kept) + CJK character bigrams",
+            "bm25": {"k1": bm25.k1, "b": bm25.b, "avgdl": round(bm25.avgdl, 2)},
+            "chunking": {"min_chars": min_chars, "max_chars": max_chars},
+            "manifest_sha256": hashlib.sha256(manifest_file.read_bytes()).hexdigest(),
+            "build_seconds": round(elapsed, 2),
+            "docs": doc_stats,
+        }
+        write_json(staging / "index_meta.json", summary)
+        _publish_staging(staging, out_dir)
+        return summary
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -303,7 +357,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             verify_sha256=not args.no_verify_sha256,
             only_manifest=True,
         )
-    except (ValueError, FileNotFoundError, NotImplementedError, RuntimeError) as exc:
+    except (ValueError, OSError, FileNotFoundError, NotImplementedError, RuntimeError) as exc:
         print(f"ERROR: {exc}")
         return 1
     print(f"Indexed {summary['documents']} documents, {summary['pages']} pages, {summary['chunks']} chunks")
