@@ -42,7 +42,7 @@ from real_datasheet_qa.ask import answer_question  # noqa: E402
 from real_datasheet_qa.common import DEFAULT_INDEX_DIR, locate_quote  # noqa: E402
 from real_datasheet_qa.retriever import DatasheetRetriever  # noqa: E402
 from shared.config import load_settings, update_env_file  # noqa: E402
-from shared.llm import LLMClient  # noqa: E402
+from shared.llm import LLMClient, is_loopback_url  # noqa: E402
 
 try:  # optional UI extra (requirements-ui.txt)
     import tern_sdk
@@ -2946,7 +2946,9 @@ def probe_gateway(
     model = str(updates.get("LLM_MODEL", "")).strip()
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:
-        with httpx.Client(timeout=timeout, transport=transport) as client:
+        with httpx.Client(
+            timeout=timeout, transport=transport, trust_env=not is_loopback_url(base)
+        ) as client:
             response = client.get(f"{base}/models", headers=headers)
     except httpx.TimeoutException:
         return "连接失败：请求超时"

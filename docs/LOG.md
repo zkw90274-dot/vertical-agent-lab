@@ -692,3 +692,12 @@
 - 截图：用 UI/UX 重设计后的当前代码重拍 `docs/showcase/tern/` 全部 32 张（2800×1800，1400×900 @2x），覆盖 idle / loading / answer / refused / no-hits / citations-rejected（含 open）/ parse-error / error / details / citation-drawer / history / eval / compare / settings 与深色版；模型名统一为当前 `group/claude-chain`。
 - README：顶部改为居中 Hero（主截图 + tests/Python/Tern/License 徽章 + 快捷入口）；新增「界面一览」双列截图矩阵（6 组主状态 + 可折叠深色区）与「交互一览」按键表 + 设计要点；原长段 Tern 描述拆为 5 条能力 bullet；保留指标、快速开始、目录等原有内容与命令。
 - 验证：`.venv` 全量 602 条通过；`verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；截图尺寸逐张核对为 2800×1800。
+
+## 2026-12-28 · 浏览器版阅读台（主界面）与提示词增强
+
+- 动机：主界面原先只在 Tern 内运行；参考 Alma（REST/SSE 后端 + 客户端）与 Kettu（侧栏 + 主会话 + 证据侧栏），把 UI 迁到外部浏览器访问；视觉采用 Claude 官网风格的暖纸底色 + 陶土 accent + 衬线标题，保留 Tern 控制台回退。
+- 实现：新增 `real_datasheet_qa/web_app.py`（FastAPI 应用 + `WebService` / `HistoryStore` / 提示词增强 / 掩码设置 / 页上下文 / SSE）与 `real_datasheet_qa/web/{index.html,styles.css,app.js}`（原生、零构建、零外部资源）；复用 `ask.answer_question`、`tern_app` 的纯函数与 `build_export_markdown`，与 Tern 共用 `index/recent_qa/history.json`。
+- Agent 输入输出口：`POST /api/ask`（SSE：phase → result/error）、`POST /api/enhance`、`GET/DELETE /api/history[/{id}]`、`GET /api/meta`、`GET /api/eval`、`GET/PUT /api/settings`、`POST /api/settings/test`、`GET /api/page`；写接口校验同源 `Origin`；API Key 只写不读；默认仅监听 `127.0.0.1:8765`。
+- 提示词增强：输入框按钮或 `Ctrl/⌘+E` 调同一本地网关（JSON `{enhanced, notes}`、`temperature=0.2`、`max_tokens=512`），只改写不回答、不编造器件事实；预览可编辑，支持采用/重新增强/放弃与一键撤销。
+- 修复：`shared/llm.py` 新增 `is_loopback_url`，本机网关调用 `trust_env=False`；`tern_app.probe_gateway` 同步处理，解决系统 `NO_PROXY` 含 `[::1]` 时 httpx 报 `Invalid port: ':1]'` 的问题。
+- 验证：`tests/test_web_app.py` 22 项；`.venv` 全量 624 passed。系统 Python 3.14 为 535 条通过、89 条跳过；Kettu 浏览器真实交互验收（提问、引用侧栏、增强采用/撤销、评测、设置测试连接、深色主题）；Chrome headless 截取 `docs/showcase/web/` 5 张 2880×1800 截图；文档一致性 14/14 PASS。

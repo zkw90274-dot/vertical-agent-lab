@@ -523,3 +523,20 @@ Manifest: week05/index/manifest.json
 | README | 顶部改为居中 Hero（主截图 + 4 枚徽章 + 快捷入口）；新增「界面一览」双列截图矩阵（6 组主状态 + 可折叠深色区）与「交互一览」按键表 + 设计要点；原长段 Tern 描述拆为 5 条能力 bullet；保留指标、快速开始、目录等原有内容与命令 |
 | 测试与门禁 | `.venv` 全量 **602 passed**；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过 |
 | 边界 | 不改代码、测试、依赖与 `.env`；仅更新截图与文档 |
+
+## 29. 浏览器版阅读台（外部访问主界面）与提示词增强（2026-12-28）
+
+> 触发：用户要求把主界面从 Tern 内迁到外部浏览器访问，参考 Alma 与 Kettu，并加入提示词增强；只新增交互层与后端 API，不改 `ask.py` 检索/引用校验/评分口径、题库、评测结论与 `.env`。
+
+| 项 | 结果 |
+|---|---|
+| 参考与设计 | 读 Alma（`alma-server` REST/WebSocket + 多端客户端、Prompt Optimizer 在输入框旁、支持撤销）与 Kettu（侧栏 + 主会话 + 上下文侧栏、审批/结构化问答、移动端平价）；据此定下「左侧会话/导航 + 中间问答 + 右侧证据栏」信息架构和 HTTP/SSE 输入输出口 |
+| 后端 | 新增 `real_datasheet_qa/web_app.py`：`WebService`（惰性 reTriever/client、`ask`/`enhance`/`page_context`/`settings`/`eval_overview`/`history_items`）、`HistoryStore`（与 Tern 共用 `index/recent_qa/history.json`，最多 12 条，原子写入）、`public_result`（五态标签 + `display_answer` + `export_markdown`）、`enhance_prompt`（同网关 JSON 改写）、`validate_settings_update` / `public_settings`（复用 `tern_app.SettingsForm` 规则、Key 只写不读）；FastAPI 路由 `/`、`/static/*`、`/api/meta`、`/api/ask`（SSE：phase → result/error）、`/api/enhance`、`/api/history[/{id}]`、`/api/eval`、`/api/settings`、`/api/settings/test`、`/api/page` |
+| 前端 | 新增 `real_datasheet_qa/web/{index.html,styles.css,app.js}`：Claude 官网风格暖纸底色 + 陶土 accent + 衬线标题（零外部字体/CDN、明暗双主题）；空闲页示例卡片、用户气泡、五态回答卡/拒答卡、加载阶段步进（真实 SSE `retrieve/generate/verify` + 计时 + 停止）、引用卡片、证据侧栏（引文 + `locate_quote` 页内高亮 + 运行诊断）、评测指标卡/对比表/分题型条形、掩码设置表单（就地校验、保存、测试连接）、提示词增强预览（可编辑、采用/重新增强/放弃、一键撤销）、hash 深链 `#eval` / `#settings` / `#history=<id>` |
+| 提示词增强 | 输入框「增强提示词」或 `Ctrl/⌘+E`；system 明确「只改写不回答、不编造器件事实、保留型号/数值/单位/语言」，`response_format=json_object`、`temperature=0.2`、`max_tokens=512`；解析支持被包裹 JSON 与纯文本回退；空草稿 422、模型失败 502 友好提示；前端保留原问题并可撤销 |
+| 安全边界 | 默认监听 `127.0.0.1:8765`（无鉴权、不暴露公网）；带 `Origin` 的写请求校验同 host，否则 403；`GET /api/settings` 与所有响应不包含 API Key；API 响应 `Cache-Control: no-store`；静态目录只读挂载 |
+| 实机问题与修复 | Kettu 浏览器首次提问报 `Invalid port: ':1]'`：系统 `NO_PROXY` 含 `[::1]`，httpx 创建 Client 时解析失败；在 `shared/llm.py` 新增 `is_loopback_url()` 并对本机地址使用 `trust_env=False`，`tern_app.probe_gateway` 同步处理；修复后真实问答、增强与测试连接均通过 |
+| 浏览器真实验收（Kettu browser） | 首页渲染 → 点单跳示例得到已回答（S1 · STM32WB.pdf p.119 · 引文换行折叠）→ 点击引用展开右侧栏（引文 + 页内高亮上下文）→ 运行诊断（5 条命中、Tokens 1572/233、耗时 2.52 s、raw_answer 折叠）→ 提示词增强真实调用（返回改写 + 3 条 notes）→ 采用增强填入输入框 → 撤销恢复原草稿 → 不可答示例（NE555）呈现「证据不足」琥珀卡与缺失项 chips → 深色主题切换 → 评测页 4 指标卡/对比表/分型条形 → 设置页掩码 Key、测试连接成功；无控制台报错 |
+| 截图 | `docs/showcase/web/`：`web-hero.png`、`web-answer.png`、`web-eval.png`、`web-settings.png`（浅色）与 `web-hero-dark.png`（深色），Chrome headless 1440×900 @2x 真实页面（2880×1800）；README 顶部与「界面一览」改为浏览器版主图，Tern 32 张截图折叠为可选回退 |
+| 测试 | 新增 `tests/test_web_app.py` 22 项（增强解析/纯文本/非法、提示词、设置掩码/校验/不泄露 Key/保存与探测、五态、历史持久化/删除/清空、失败不记历史、页上下文、评测读取、静态资源、meta/设置、`/api/ask` SSE 与错误事件、空问题 422、增强 502、跨站 Origin 403、回环地址判断）；`.venv` 全量 **624 passed**；系统 Python 3.14 **535 passed, 89 skipped**（skip：week11 3 + Tern 64 + Web 22） |
+| 文档与门禁 | README / 模块 README / architecture / TODO / LOG / checklist 与 `docs/showcase/web/` 同步；`scripts/verify_docs_consistency.py` 14/14 PASS；`git diff --check` 通过；本轮未改依赖与 lock，未提交 |

@@ -22,10 +22,17 @@ from dataclasses import dataclass, field
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
 from .config import Settings
+
+
+def is_loopback_url(url: str) -> bool:
+    """True for localhost targets, which must bypass system HTTP proxies."""
+    host = (urlparse(str(url)).hostname or "").lower()
+    return host in {"localhost", "127.0.0.1", "::1"}
 
 
 class LLMError(RuntimeError):
@@ -80,7 +87,9 @@ class LLMClient:
     ) -> tuple[httpx.Response | None, tuple[LLMError, BaseException] | None]:
         try:
             with httpx.Client(
-                timeout=self.settings.timeout_s, transport=self._transport
+                timeout=self.settings.timeout_s,
+                transport=self._transport,
+                trust_env=not is_loopback_url(url),
             ) as client:
                 response = client.post(url, json=payload, headers=headers)
             return response, None

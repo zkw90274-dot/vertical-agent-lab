@@ -1,31 +1,49 @@
 <div align="center">
 
-# EE-Datasheet-QA · Tern 阅读台
+# EE-Datasheet-QA · 芯典 阅读台
 
 **本地数据手册问答，每条结论都能回看原文。**
 
-[![tests](https://img.shields.io/badge/tests-602%20passed-2ea043?style=flat-square)](#运行测试)
+[![tests](https://img.shields.io/badge/tests-624%20passed-2ea043?style=flat-square)](#运行测试)
 [![python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#快速开始)
+[![Web UI](https://img.shields.io/badge/UI-Web%20%C2%B7%20FastAPI-c4613f?style=flat-square)](#启动浏览器版阅读台)
 [![Tern](https://img.shields.io/badge/Tern-1.0-0ea5a4?style=flat-square)](https://github.com/stencil-hq/tern)
 [![license](https://img.shields.io/badge/License-MIT-6b7280?style=flat-square)](LICENSE)
 
-<img src="docs/showcase/tern/ask-answer.png" width="880" alt="Tern 阅读台 · 已回答">
+<img src="docs/showcase/web/web-answer.png" width="880" alt="芯典 阅读台（浏览器版）· 已回答">
 
 <p>
-  <sub>已回答 · 引用校验 · 原文可回看</sub><br>
-  <a href="docs/showcase/tern/ask-answer.png">浅色原图</a> ·
-  <a href="docs/showcase/tern/ask-answered-p0-dark.png">深色主题</a> ·
+  <sub>浏览器版主界面 · 引用校验 · 原文可回看</sub><br>
+  <a href="docs/showcase/web/web-answer.png">浅色原图</a> ·
+  <a href="docs/showcase/web/web-hero-dark.png">深色主题</a> ·
   <a href="#界面一览">全部界面</a> ·
   <a href="https://zkw90274-dot.github.io/vertical-agent-lab/showcase/index.html">在线展示页</a>
 </p>
 
 </div>
 
+> **主界面已迁到浏览器并更名「芯典」**：`real_datasheet_qa/web_app.py`（FastAPI + 原生前端，Claude 官网风格暖纸排版）在本机 `http://127.0.0.1:8765/` 提供问答 / 评测 / 设置与提示词增强；桌面快捷方式「芯典 阅读台」可一键隐藏启动本地服务并打开浏览器；Tern 控制台保留为可选回退，两者共用同一份最近问答记录。
+
 > 本仓库同时是 **12 周垂类智能体学习路线** 的项目脚手架：学习路线 [`docs/PLAN.md`](docs/PLAN.md) · 调研报告 [`docs/REPORT.md`](docs/REPORT.md)（v4）· Agent 工程坑 [`docs/agent-pitfalls-research.md`](docs/agent-pitfalls-research.md) · 每周记录 [`docs/LOG.md`](docs/LOG.md) · 待办 [`docs/TODO.md`](docs/TODO.md) · 交付检查 [`week12/交付检查清单.md`](week12/交付检查清单.md) · 最终报告 [`week12/final_report.md`](week12/final_report.md)。
 
 ## 界面一览
 
-> 全部截图由 Tern 1.0.0 headless `tern shot` 用当前代码真实渲染（1400×900 @2x），不是手绘稿；点击图片查看原图。
+### 浏览器版（主界面）
+
+> 由本机 Chrome headless 用当前代码真实渲染（1440×900 @2x），不是手绘稿；点击图片查看原图。
+
+| 首页 · 暖纸排版 | 深色主题 |
+|---|---|
+| [![首页](docs/showcase/web/web-hero.png)](docs/showcase/web/web-hero.png) | [![深色首页](docs/showcase/web/web-hero-dark.png)](docs/showcase/web/web-hero-dark.png) |
+| **已回答 · 引用卡片** | **评测 · 预注册实验对比** |
+| [![已回答](docs/showcase/web/web-answer.png)](docs/showcase/web/web-answer.png) | [![评测](docs/showcase/web/web-eval.png)](docs/showcase/web/web-eval.png) |
+| **设置 · 掩码 Key + 测试连接** | **证据侧栏**（点击引用展开） |
+| [![设置](docs/showcase/web/web-settings.png)](docs/showcase/web/web-settings.png) | 右侧栏展示引文原文、`locate_quote` 页内高亮与运行诊断（见 `docs/VERIFICATION.md` §29） |
+
+<details>
+<summary><b>Tern 控制台（可选回退）· 32 张截图</b></summary>
+
+> Tern 截图由 Tern 1.0.0 headless `tern shot` 用当前代码真实渲染（1400×900 @2x）。
 
 | 已回答 · 引用校验 | 证据不足 · 安全拒答 |
 |---|---|
@@ -53,7 +71,27 @@
 全部 32 张截图（含错误、拒答、历史、加载、状态图与深色版）见 [`docs/showcase/tern/`](docs/showcase/tern/)。
 </details>
 
+</details>
+
 ## 交互一览
+
+### 浏览器版（主界面）
+
+| 操作 | 动作 |
+|---|---|
+| `Enter` | 发送问题（`Shift+Enter` 换行；中文输入法组合中不误触发） |
+| `Ctrl / ⌘ + E` | 提示词增强：调用本地网关改写问题，预览可编辑；采用 / 重新增强 / 放弃，采用后可一键撤销 |
+| `Ctrl / ⌘ + K` | 新对话（保留「最近问答」历史） |
+| `Esc` | 关闭增强预览 → 关闭证据侧栏 |
+| 点击引用卡片 | 右侧展开引文原文与页内上下文（高亮命中）；「运行诊断」查看命中、耗时、Tokens、被拒原因与 raw_answer |
+| 示例卡片 / 最近问答 | 点击示例直接提问；点击历史重开旧结果（不重新调模型）；支持单条删除与清空；`#eval` / `#settings` / `#history=<id>` 可深链 |
+
+- **视觉语言**：暖纸底色 + 陶土 accent + 衬线标题（Claude 官网风格），零外部字体/CDN；明暗双主题，跟随系统并可手动切换。
+- **反馈诚实**：加载只显示真实 SSE 阶段（检索 / 生成 / 校验）与已用时间，不伪造百分比；五类结果状态独立呈现，校验口径随结果可查。
+- **引用与证据**：引文换行折叠为一段；侧栏用 `locate_quote` 在原文页定位并高亮，与 Tern 控制台语义一致。
+- **提示词增强**：只改写用户问题（更明确、更易检索），不回答、不编造器件事实；返回 `enhanced + notes`，模型异常或限流给出友好提示。
+
+### Tern 控制台（可选回退）
 
 | 按键 | 动作 |
 |---|---|
@@ -66,12 +104,27 @@
 | `Esc` | 逐级关闭浮层 / 取消请求 / 清空草稿 / 二次确认离开 |
 | `Ctrl+T` | 配置页测试连接 |
 
-- **阅读台版心**：问答 720px / 评测 1040px / 配置 840px；回答正文 66ch；问题右对齐气泡，回答卡按状态着色（已回答绿 / 证据不足与无命中琥珀 / 解析失败红 / 加载中 accent）。
+- **控制台版心**：问答 720px / 评测 1040px / 配置 840px；回答正文 66ch；问题右对齐气泡，回答卡按状态着色（已回答绿 / 证据不足与无命中琥珀 / 解析失败红 / 加载中 accent）。
 - **引用可回看**：通栏引用卡片带 S 徽章、悬停/选中态与 chevron；原文抽屉高亮引文，底部上一条/下一条与 `1 / N` 位置；引文换行折叠为一段（`flow_text`）。
 - **明暗双主题**：只用 Tern 语义 token（`--bg-*` / `--l1` / `--accent*` / `--t1..t4` 等），无 hex、不改字体栈。
 - **验证**：`tern shot` 逐状态截图 + 64 项离线测试覆盖键盘、焦点、引用、历史、配置与评测视图。
 
-### 启动 Tern 阅读台
+## 启动浏览器版阅读台（主界面）
+
+```bash
+pip install -r requirements-web.txt           # fastapi / uvicorn（若只装过 requirements-dev.txt 需补装；requirements-all.txt 亦包含）
+python real_datasheet_qa/web_app.py           # 启动本机 Web UI，默认 http://127.0.0.1:8765/ 并自动打开浏览器
+python real_datasheet_qa/web_app.py --port 8765 --no-browser   # 不自动打开浏览器
+```
+
+- **外部访问**：只需浏览器打开本机地址，不依赖 Tern 运行时；默认只监听 `127.0.0.1:8765`、没有鉴权，**请勿暴露到公网**（`--host` 可改监听地址，页面只放本机）。
+- **三个视图**：问答（示例卡片、状态区分、引用卡片、加载阶段、证据侧栏）、评测（指标卡 + 实验对比表 + 分题型条形）、设置（掩码 API Key；保存原子写回 `.env` 并重建客户端；测试连接只请求 `GET /models`）。
+- **提示词增强**：输入框「增强提示词」或 `Ctrl/⌘+E`，由本地网关把草稿改写为更清晰的问题，预览可编辑后再采用；不会替你回答或编造参数。
+- **与 Tern 共用历史**：最近问答读写 `index/recent_qa/history.json`（最多 12 条，已被忽略），源文件说明见 `real_datasheet_qa/README.md`。
+- **桌面快捷方式**：`scripts/launch_web.py` 先检测 `127.0.0.1:8765` 是否已有本服务，没有则以无控制台窗口方式启动 `web_app.py`、等待就绪后再打开浏览器；桌面快捷方式「芯典 阅读台」指向 `pythonw.exe scripts/launch_web.py`，图标为 `real_datasheet_qa/web/icon.ico`（书页 + 校验对勾）。
+
+<details>
+<summary><b>可选回退：Tern 控制台</b></summary>
 
 ```bash
 pip install -r requirements-ui.txt
@@ -79,6 +132,8 @@ datasheet-qa                                  # 在 Tern 窗格内启动（Windo
 python real_datasheet_qa/tern_app.py          # 在 Tern 终端内打开交互控制台
 python real_datasheet_qa/tern_app.py --eval   # 任意终端：纯文本评测概览
 ```
+
+</details>
 
 ---
 
@@ -102,7 +157,18 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。2026-12-24：多跳检索 round 2（`retrieval_v3.py`，基线锚定 + 聚焦页补位）通过预注册门禁（检索-only：multi_hop full_hit@5 8→15/20、gold-quote 2/2 7→12/20、非 multi 100/100 一致、基线退化 0/20）并接入 `retriever.py` 的多文档分支；上列 H6 答案/引用数字是接入前用原检索得到的历史冻结结果，见 `docs/VERIFICATION.md` §23。2026-12-24 另：P2 混合检索 round 2（`retrieval_hybrid_v2.py`，指令化查询 embedding + 重复页槽位 dense 页补位）通过预注册五门禁（78/90、multi_hop 15/20、相对当前默认 +1 且 0 退化，未接入默认检索）；claim checker v2 在新快照上使 `strict_any_unsupported` 与 `all_claims_unsupported` 满足历史门禁阈值（对基线有退化，未启用自动拒答）；见 §24。
 
-### Tern 阅读台能力
+### 浏览器版阅读台能力
+
+- **问答界面**：Claude 风格暖纸排版；空闲页衬线标题 + 四题型示例卡片；问题气泡右对齐；回答按五类状态独立呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败），错误卡带分类提示与重试。
+- **加载与引用**：加载卡只显示真实的 `retrieve → generate → verify` SSE 阶段、当前细节与已用时，可停止等待；引用卡片带 `S1` 徽章、文档与页码、折叠换行的引文；被拒引用与诊断集中到右侧栏。
+- **证据侧栏（Kettu 风格右栏）**：点击引用展开引文原文 + 带 `<mark>` 的页内上下文（`GET /api/page` 复用 `locate_quote`）；「运行诊断」展示状态、模型、耗时、Tokens、成本、检索命中、通过/被拒引用与 `raw_answer`。
+- **提示词增强**：输入框按钮或 `Ctrl/⌘+E`；服务端用同一网关调模型（JSON `{enhanced, notes}`，低温度、限长），只改写不回答、不编造；前端支持预览编辑、采用、重新增强、放弃与一键撤销。
+- **评测与设置**：评测页读取已提交 `eval_summary.json`（4 指标卡 + 较基线 pp + H1–H6 对比表 + 分题型条形）；设置页掩码显示 API Key（留空保持原 Key）、就地字段校验、保存后 `load_settings(override=True)` 重建客户端、`POST /api/settings/test` 探测网关。
+- **Agent 输入输出接口（HTTP）**：输入为问题文本、增强草稿、设置表单、历史条目 id、页上下文查询；输出为 SSE 事件（`phase` / `result` / `error`）与 JSON（`GET /api/meta`、`GET/DELETE /api/history[/{id}]`、`GET /api/eval`、`GET/PUT /api/settings`、`POST /api/settings/test`、`POST /api/enhance`、`POST /api/ask`、`GET /api/page`）。
+- **边界与安全**：默认仅本机监听；写接口拒绝跨站 `Origin`；API Key 只写不读；前端不加载外部资源；本机地址调用自动绕过系统代理（修复 `NO_PROXY` 含 `[::1]` 时 httpx 解析端口报错）。
+- **实现与验证**：`real_datasheet_qa/web_app.py` + `web/{index.html,styles.css,app.js}`（无 npm / 无构建步骤）；`tests/test_web_app.py` 22 项离线测试（服务层 + HTTP API + SSE + 同源检查）；浏览器实机验收见 `docs/VERIFICATION.md` §29。
+
+### Tern 控制台（可选回退）能力
 
 - **问答页**：72ch 居中阅读列（标题 + 单环输入条内嵌主按钮 + 2×2 示例卡片，点击或 1–4 填入不自动提交，空输入禁用提问）；加载可停止/取消，显示四阶段进度（检索 / 生成 / 校验 / 完成，10 秒后提示慢等待）；五类结果状态分开呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 模型输出无法解析）。
 - **引用与原文**：通过校验的引用可选中并打开右侧原文抽屉（↑↓ / Enter / 点击，原文 `mark` 高亮）；被拒引用与检索命中/处理流程用受控披露（点击或 `d`）；回答卡写明“通过校验只说明原文已定位，不代表结论一定正确”。
@@ -116,6 +182,7 @@ python real_datasheet_qa/verify_questions.py                 # 校验 120 题题
 python real_datasheet_qa/eval.py --dry-run                   # 离线预检，不调用 LLM
 python real_datasheet_qa/baseline.py                         # 退化基线（不调用 LLM，top-1 < 30%）
 python real_datasheet_qa/eval.py                             # 真实全量评测（调用本地网关 Ant 模型）
+python real_datasheet_qa/web_app.py                          # 浏览器版阅读台（主界面，默认 127.0.0.1:8765）
 python real_datasheet_qa/tern_app.py --eval                  # Tern 控制台纯文本回退：评测概览
 python real_datasheet_qa/tern_app.py                         # 在 Tern 终端内打开交互控制台
 ```
@@ -139,6 +206,7 @@ endlocal
 ```
 
 - 在 Tern 窗格中：`datasheet-qa` 打开交互控制台（问答 / 评测概览 / 配置）；`datasheet-qa --question "..."`、`datasheet-qa --eval` 走纯文本。
+- 想把全局命令改为启动浏览器版：把包装脚本最后一行改为 `"%PY%" "%REPO%\real_datasheet_qa\web_app.py" %*`，输入 `datasheet-qa` 即启动 Web UI 并自动打开浏览器。
 - 在普通终端运行：自动回退为纯文本评测概览。
 - `%*` 原样透传参数；`cd /d` 只作用于子进程，不改变当前窗格所在目录。
 
@@ -188,7 +256,7 @@ pytest
 
 - `requirements-all.txt`：核心 + 五组可选依赖（dev / rag / mcp / web / ui）的合并入口；
 - `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（61 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-24，P0 信任闭环与 P1/P2 离线模块已落地）：共 602 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **535 passed, 67 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 64 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi 与 tern-sdk）→ **602 passed**；新增离线模块与测试：`agent_runtime` 49、`support_check` 19（checker v2）、`retrieval_hybrid` 5、`retrieval_v3` 5、`retrieval_hybrid_v2` 5 项单测；`retrieval_v3`（多文档分支）已接入 `retriever.py`，其余未接入默认问答路径；全新 3.11 venv 从 `requirements.lock` 安装后 R13 曾验证 472 条通过（本轮未改依赖）；
+- 测试状态（2026-12-28，浏览器版主界面与提示词增强已落地）：共 624 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / tern-sdk）→ **535 passed, 89 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_tern_app.py` 缺 tern-sdk 的 64 条 + `tests/test_web_app.py` 缺 web 依赖的 22 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi、uvicorn 与 tern-sdk）→ **624 passed**；本轮新增 `tests/test_web_app.py` 22 项（提示词增强解析、设置校验/掩码、五类状态、历史持久化、SSE、同源检查、静态资源、评测读取等）；`agent_runtime` 49、`support_check` 19（checker v2）、`retrieval_hybrid` 5、`retrieval_v3` 5、`retrieval_hybrid_v2` 5 项单测保持；`retrieval_v3`（多文档分支）已接入 `retriever.py`，其余未接入默认问答路径；本轮未改依赖与 `requirements.lock`。
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---
@@ -217,7 +285,7 @@ vertical-agent-lab/
 │   ├── architecture.md         # 架构图与设计说明
 │   ├── final_report.md         # 最终报告模板
 │   └── literature/             # N1 文献笔记、缺口检索与预注册（H1–H6）
-├── real_datasheet_qa/          # 真实数据手册问答（experiments/ 为 N1 实验产物）
+├── real_datasheet_qa/          # 真实数据手册问答（web_app.py + web/ 为浏览器版主界面；experiments/ 为 N1 实验产物）
 ├── shared/
 │   ├── config.py               # 环境变量与配置
 │   ├── llm.py                  # OpenAI-compatible API 封装

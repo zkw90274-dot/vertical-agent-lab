@@ -23,7 +23,9 @@
 | `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation）；含 manifest 型号实体路由（H3）；多文档分支接入 P1 round-2 检索（`retrieval_v3.py`，2026-12-24） |
 | `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
-| `tern_app.py` | 可选 Tern 交互控制台（TSP 屏幕应用：问答 / 评测 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本） |
+| `web_app.py` | **浏览器版阅读台（主界面）**：FastAPI 应用 + 服务层（`WebService` / `HistoryStore` / 提示词增强 / 掩码设置 / 页上下文 / SSE）；`python real_datasheet_qa/web_app.py` 在 `127.0.0.1:8765` 启动 |
+| `web/` | 浏览器版原生前端：`index.html`（SVG 图标与骨架）、`styles.css`（Claude 风格暖纸明暗主题，无外部资源）、`app.js`（状态机、SSE、引用侧栏、提示词增强预览、评测/设置渲染、hash 深链） |
+| `tern_app.py` | 可选 Tern 控制台回退（TSP 屏幕应用：问答 / 评测 / 配置页；复用 `ask.answer_question` 与已提交的评测摘要；配置页写入 `.env`；非 Tern 环境回退纯文本；与 Web UI 共用 `index/recent_qa/history.json`） |
 | `agent_runtime.py` | P1 薄 AgentRunner + 只读本地工具（预算、工具校验、熔断/隔舱、trace 脱敏；未接入默认问答路径） |
 | `support_check.py` | P1 claim 级支持校验（确定性 checker v2；H6 与 2026-12-24 新快照离线复核与拒答策略模拟；未接入默认问答路径） |
 | `retrieval_hybrid.py` | P2 混合检索消融（BM25 + dense RRF、页扩展、embedding 余弦重排；门禁未通过，未接入默认检索） |
@@ -45,6 +47,7 @@
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
 | `tests/test_tern_app.py` | Tern 控制台离线测试（64 项：数据加载、草稿编辑、键盘与取消、工作线程、居中版心与示例数字键、内嵌提交/清空动作、受控披露与 `d`、评测当前行、视图与 reconcile、配置表单/校验/保存/测试连接/隐藏密钥/二次 Esc 确认、焦点节点派生 id、点击外部失焦与按键门控、示例点击保持焦点、配置字段焦点切换/失焦/Tab 恢复、抽屉关闭恢复焦点；P0 新增五类状态分类与文案、引用选中/原文抽屉/高亮/被拒原因、最近问答持久化与清空、Markdown 导出、防覆盖提示、错误提示分类、浮层 reconcile；P1/P2 新增加载阶段四阶段进度与慢等待提示、评测页 H5→H6 分段对照；未装 `tern-sdk` 时整体 skip） |
+| `tests/test_web_app.py` | 浏览器版后端离线测试（22 项：增强 JSON 解析与失败、公共结果五态、设置校验/掩码/不泄露 Key/保存与探测、历史持久化、页上下文定位、评测读取、HTTP 路由与静态资源、/api/ask SSE 阶段与错误、同源 Origin 拒绝、回环地址绕过代理识别；未装 fastapi/uvicorn 时整体 skip） |
 | `tests/test_agent_runtime.py` | P1 AgentRunner 离线测试（49 项：预算上限、工具契约与参数校验、只读约束、熔断/隔舱、trace 脱敏、降级；无 LLM 调用） |
 | `tests/test_support_check.py` | P1 claim 支持校验测试（19 项：claim 切分、锚点提取、支持判定、策略模拟、LLM 裁判解析；checker v2 斜杠成对标识符与通用大写词 2 项） |
 | `tests/test_retrieval_hybrid.py` | P2 混合检索消融测试（5 项：RRF 融合、字段解析与 embedding 客户端缓存/鉴权） |
@@ -118,7 +121,44 @@ python -u real_datasheet_qa/eval.py \
 
 `ingest.py` 的 `--only-manifest` 是默认行为（只索引 manifest 的 30 份）；PDF 目录缺失或 sha256 不匹配会直接报错退出。测试离线运行：`pytest tests/test_real_datasheet_qa.py`（依赖真实 PDF 的测试在目录不存在时自动 skip）。
 
-## Tern 交互控制台（可选 UI）
+## 芯典 · 浏览器版阅读台（主界面，外部访问）
+
+主界面已从 Tern 迁到浏览器并更名为「芯典」：FastAPI 提供本机 HTTP API 与静态资源，前端是零构建的原生 HTML/CSS/JS（无 npm、无外部字体/CDN）；桌面快捷方式「芯典 阅读台」通过 `scripts/launch_web.py` 隐藏启动服务并打开浏览器。视觉语言参考 Claude 官网的暖纸排版（衬线标题 + 陶土色 accent + 安静的分隔线），交互结构参考 Alma / Kettu 的侧边栏 + 主会话 + 证据侧栏。实现不改变 `ask.py` 的检索、引用校验与评测口径。
+
+```bash
+pip install -r requirements-web.txt          # fastapi / uvicorn（requirements-all.txt 亦包含）
+python real_datasheet_qa/web_app.py          # 启动并自动打开 http://127.0.0.1:8765/
+python real_datasheet_qa/web_app.py --port 8765 --no-browser
+python real_datasheet_qa/web_app.py --k 5 --max-tokens 4096 --index index/real_datasheet
+```
+
+- **外部访问与安全边界**：只依赖浏览器与本机 Python 服务，不需要 Tern；默认只监听 `127.0.0.1`、无鉴权，**请勿暴露公网**。写接口（`PUT/DELETE/POST` 中带 `Origin` 的请求）拒绝跨站来源；API Key 只写不读（`GET /api/settings` 只返回 `api_key_set` 布尔值）；设置页留空 Key 时保留原值。本机回环地址调用 `httpx` 时自动 `trust_env=False`，避免系统 `NO_PROXY` 含 `[::1]` 时的端口解析报错（`shared/llm.py` `is_loopback_url`）。
+- **三个视图**：问答 / 评测 / 设置（侧边栏切换，支持 `#eval`、`#settings`、`#history=<id>` 深链）。
+- **问答**：空闲页 4 条题库示例（单跳 / 多跳 / 表格时序 / 不可答，点击直接提问）；用户气泡右对齐、回答卡按五类状态着色（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败）；加载卡展示 SSE 推来的真实阶段（检索 / 生成 / 校验）与已用时，可停止等待；错误卡显示友好提示、原始细节与重试。
+- **引用与证据侧栏**：引用卡片带 S 徽章、文档 · 页码、折叠换行的引文（`flowText` 与 Tern `flow_text` 同语义）；点击打开右侧栏，展示引文与用 `locate_quote` 定位的页内上下文（`<mark>` 高亮）；「运行诊断」展示状态、模型、总/检索/生成耗时、Tokens、成本、检索命中（可看页首文本）、通过/被拒引用（中文原因）、缺失项与 `raw_answer`。
+- **最近问答**：与 Tern 共用 `index/recent_qa/history.json`（`{"version": 1, "items": [...]}`，最多 12 条，`index/*` 被忽略）；侧边栏可重开（不重调模型）、单条删除、清空；每条结果显示状态色点与相对时间；导出 Markdown 与复制答案在前端完成（导出文本由服务端 `build_export_markdown` 生成）。
+- **评测页**：读取已提交的 `eval_summary.json` / `experiments/*/eval_summary.json`；4 个指标卡（答案准确率、过度拒答率、引用校验通过率、不可答拒答率，带较基线 pp 与方向着色）、H1–H6 对比表、当前摘要的分题型条形；页面明说数字来自已提交实验产物而非实时测量。
+- **设置页**：本地路由地址、模型 / 路由组、API Key（密码框，已配置时占位「留空保持不变」）、输入/输出单价与超时；就地校验（复用了 `tern_app.SettingsForm` 的规则），保存原子写回仓库根 `.env` 并 `load_settings(override=True)` 重建客户端；「测试连接」只请求 `GET /models`，不返回也不打印 Key。
+- **提示词增强**：输入框「增强提示词」或 `Ctrl/⌘+E`；`POST /api/enhance` 用同一本地网关调模型，要求只改写问题（保留型号/数值/单位/语言，补充使问题明确的限定，不回答、不编造事实），输出 JSON `{enhanced, notes}`（`temperature=0.2`、`max_tokens=512`、`response_format=json_object`）；解析容错（剥离非 JSON 包裹、纯文本回退）并在格式异常时返回 422/502 友好错误。前端显示原问题、增强结果（可编辑）、改动说明、采用/重新增强/放弃；采用后一键撤销恢复原草稿。
+- **HTTP 接口（Agent 输入输出口）**：
+
+| 方法与路径 | 输入 | 输出 |
+|---|---|---|
+| `GET /`、`GET /static/*` | — | 单页应用与静态资源（无外部依赖） |
+| `GET /api/meta` | — | 应用信息、模型名、配置/索引就绪、4 条示例、五态文案、阶段文案、校验口径、长度上限 |
+| `POST /api/ask` | `{"question": "..."}` | `text/event-stream`：`{"type":"phase","phase":"retrieve/generate/verify/done","detail"}` → `{"type":"result","result":{...含 state/display_answer/citations/hits/trace/export_markdown}}` 或 `{"type":"error","message","detail"}` |
+| `POST /api/enhance` | `{"draft": "..."}` | `{original, enhanced, notes[], model, latency_ms}`；空/超长 422，模型失败 502 |
+| `GET /api/history` | — | `{items:[{id, saved_at, question, result}]}`（最多 12 条） |
+| `DELETE /api/history/{id}`、`DELETE /api/history` | 路径 id | `{ok: true}`；不存在 404 |
+| `GET /api/eval` | — | `{history:[{label, short, model, started_at, all, by_type}], current, types}` |
+| `GET /api/settings`、`PUT /api/settings` | 表单字段（`api_key` 留空保持） | 掩码后的设置 / `{ok, errors, settings}` |
+| `POST /api/settings/test` | 可选表单字段（缺省用已保存设置） | `{ok, message}`（`GET /models` 结果，不含 Key） |
+| `GET /api/page?doc=&page=&quote=` | 文档名、页码、引文（可选） | `{doc, page, found, before, match, after, truncated_*}`（引文附近上下文） |
+
+- **图标与启动器**：`web/icon.svg`（页内书页 + 对勾线稿，favicon/品牌标记）、`web/icon.ico`（256/128/64/48/32/16 六尺寸）、`web/icon-256.png`（apple-touch-icon）；`scripts/launch_web.py` 检测本服务是否已运行，未运行则用项目 venv 的 Python 以 `CREATE_NO_WINDOW` 后台启动 `web_app.py --no-browser` 并等待 `/api/meta` 就绪，再打开浏览器；服务已在运行时直接打开浏览器，不重复拉起。
+- **截图与验证**：`docs/showcase/web/`（`web-hero.png`、`web-hero-dark.png`、`web-answer.png`、`web-eval.png`、`web-settings.png`，Chrome headless 1440×900 @2x 真实渲染）；2026-12-28 用 Kettu 浏览器完成真实交互验收（提问、引用侧栏、提示词增强采用/撤销、评测、设置测试连接、深色主题）与 22 项离线测试；记录见 `docs/VERIFICATION.md` §29。本轮还修复了网关 `GET /models` 探测（`probe_gateway`）与本机客户端对系统代理环境变量的依赖。
+
+## Tern 交互控制台（可选回退 UI）
 
 用 [Tern](https://github.com/stencil-hq/tern) 1.0.0 的 Tern Surface Protocol 把 N1 问答做成在 Tern 终端里运行的原生界面（`tern-sdk==0.2.0`，Python ≥3.11，仅标准库，MIT）。不改变 `ask.py` 默认流程、评测口径与静态展示页；不安装 Tern 时程序自动回退纯文本。
 
