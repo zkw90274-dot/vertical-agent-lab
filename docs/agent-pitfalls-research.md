@@ -116,7 +116,7 @@
 
 | # | 常见坑 / 症状 | 常用优化手法 | 来源 | 本项目现状 |
 |---|---|---|---|---|
-| G1 | 重试风暴/抖动缺失：429 或超时后立刻重试，压垮下游；不遵守 Retry-After | 指数退避 + full/equal/decorrelated jitter；遵守 Retry-After；只重试幂等/瞬时错误（429/5xx/超时/连接）；每次请求重试预算（SRE 建议最多 3 次） | S22、S20、S23 | 已覆盖（R13）：`shared/llm.py` 支持 `max_retries` 有界重试，指数退避 + full jitter、遵守 `Retry-After`（受上限约束）、总 `retry_deadline_s`、只重试 429/5xx/超时/连接错误；`tests/test_llm_resilience.py` 10 项离线测试；评测默认 0，芯典浏览器版默认 2，服务默认 2 |
+| G1 | 重试风暴/抖动缺失：429 或超时后立刻重试，压垮下游；不遵守 Retry-After | 指数退避 + full/equal/decorrelated jitter；遵守 Retry-After；只重试幂等/瞬时错误（429/5xx/超时/连接）；每次请求重试预算（SRE 建议最多 3 次） | S22、S20、S23 | 已覆盖（R13）：`shared/llm.py` 支持 `max_retries` 有界重试，指数退避 + full jitter、遵守 `Retry-After`（受上限约束）、总 `retry_deadline_s`、只重试 429/5xx/超时/连接错误；`tests/test_llm_resilience.py` 10 项离线测试；评测默认 0，芯典桌面端（本地引擎）默认 2，服务默认 2 |
 | G2 | 没有熔断/降级/隔离：下游持续失败时还不断打满；单点错误放大成级联失败 | Circuit Breaker（closed/open/half-open）；bulkhead/并发上限；fallback 模型或降级回答；健康检查与快速失败 | S24、S18（ASI08）、S20 | 缺口：无熔断、无 fallback/降级模型、无 bulkhead；`week11` 只做错误记录与 trace，模型超时返回错误 |
 | G3 | 成本失控：长上下文、工具输出、重试与循环叠加；不做成本预算 | 预算上限与早停；`max_tokens`/输出限制；上下文裁剪；路由/级联（FrugalGPT、RouteLLM）；批处理（-50%）；prompt caching（读 0.1×） | S49、S50、S10、S13、S14、S17（LLM10） | 部分：`week10` 预算/路由/裁剪/缓存消融；N1 H6 `max_tokens` 实验；未用 prompt caching、批处理或级联 |
 | G4 | 缓存误用：语义缓存错误命中、缓存过期、键漏模型/top_k/版本/租户、无容量与指标 | 键里包含模型/参数/版本/租户；TTL/LRU；记录命中率与节省；需要时旁路缓存；保持提示前缀稳定 | S10、S13、S25 | 部分：`week10` 缓存键是 question，进程内字典无 TTL/容量；无命中率指标；未使用 provider 缓存 |
@@ -173,7 +173,7 @@
 - **引用与拒答**：子串硬校验 + Unicode 兼容归一（H2）+ 无有效引用拒绝 + 负结果如实记录。
 - **统计意识**：pass^k、Fisher 精确检验、bootstrap CI、统计分析脚本 `tools/stats_audit.py`、对伪重复/多重比较的自查（`docs/articles/statistics-audit.md`）。
 - **安全底线**：工具白名单、只读默认、写确认令牌、路径遍历/非法参数/输入上限/限流、审计脱敏、13 项安全测试、最坏情况演练（`week12/worst_case_drill.py`）。
-- **工程化**：`requirements.lock` 哈希锁定、CI、Docker、preflight、runbook、`scripts/verify_docs_consistency.py`（14 项一致性检查）、芯典浏览器阅读台与静态展示页。
+- **工程化**：`requirements.lock` 哈希锁定、CI、Docker、preflight、runbook、`scripts/verify_docs_consistency.py`（14 项一致性检查）、芯典 Rust + GPUI 桌面版与静态展示页。
 - **诚实的局限声明**：`week12/final_report.md` §7、`real_datasheet_qa/README.md` 的"诚实局限"、`docs/VERIFICATION.md` 的 blockers。
 
 ---
@@ -182,7 +182,7 @@
 
 > 进展（2026-12-22）：以下 P0 三项与 P1 五项已在 R13 全部落地（代码 + 离线测试 + 文档，见 `docs/VERIFICATION.md` §16）。
 > 进展（2026-12-24）：P0 信任闭环（五类状态/引用原文抽屉/最近问答/配置页）已落地；P2 部分启动，状态见下方 P2 状态与 `docs/VERIFICATION.md` §21–§24。
-> 进展（2026-12-28）：主界面迁到浏览器「芯典」并加入提示词增强；旧 Tern 前端已移除（`desk.py` 承接共享展示逻辑）。
+> 进展（2027-01-01）：主界面替换为 Rust + GPUI 原生桌面端「芯典」，Python `web_app.py` 仅保留本地 API 引擎；旧浏览器前端与旧 Tern 前端均已移除（`desk.py` 承接共享展示逻辑）。
 
 ### P0 · 文档收口（小时级，零风险）
 
@@ -228,7 +228,7 @@
 | GraphRAG / 向量数据库 | 暂缓 | 现语料 30 份/5940 chunks，BM25 + 实体路由已有可测指标；先做基于失败证据的检索实验（P2-1），不先加基础设施 |
 | 框架迁移（LangChain/LlamaIndex） | 不做 | 项目价值在薄封装与可控性；引入框架增加抽象层与升级负担，且当前手写链路可测 |
 | 微调 / RL | 不做 | 评测显示瓶颈主要在检索证据覆盖与引用表达，提示/检索层的单变量实验更便宜可证伪 |
-| 流式/手机端等 UI 增强 | 暂缓 | 服务端同步返回已满足当前演示；芯典阅读台为本地浏览器交互，不改变评测指标（已实现阶段级 SSE、证据侧栏与提示词增强） |
+| 流式/手机端等 UI 增强 | 暂缓 | 服务端同步返回已满足当前演示；芯典桌面端为本地原生桌面界面交互，不改变评测指标（已实现阶段级 SSE、证据侧栏与提示词增强） |
 
 ---
 

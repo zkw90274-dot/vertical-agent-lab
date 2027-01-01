@@ -1,4 +1,4 @@
-"""Offline tests for the browser UI backend (real_datasheet_qa/web_app.py)."""
+"""Offline tests for the local API backend (real_datasheet_qa/web_app.py)."""
 
 from __future__ import annotations
 
@@ -424,14 +424,16 @@ def client(tmp_path):
     return make_client(app)
 
 
-def test_static_index_and_assets(client):
-    index = client.get("/")
-    assert index.status_code == 200
-    assert "问数据手册" in index.text
-    js = client.get("/static/app.js")
-    css = client.get("/static/styles.css")
-    assert js.status_code == 200 and "submitQuestion" in js.text
-    assert css.status_code == 200 and "--accent" in css.text
+def test_web_ui_removed_but_api_still_served(client):
+    assert client.get("/").status_code == 404
+    assert client.get("/static/app.js").status_code == 404
+    assert client.get("/static/styles.css").status_code == 404
+    meta = client.get("/api/meta")
+    assert meta.status_code == 200 and meta.json()["app"] == "芯典"
+    assert meta.headers["x-frame-options"] == "DENY"
+    assert meta.headers["x-content-type-options"] == "nosniff"
+    assert meta.headers["content-security-policy"] == "frame-ancestors 'none'"
+    assert meta.headers["cache-control"] == "no-store"
 
 
 def test_meta_settings_and_no_secret_leak(client, tmp_path):
@@ -934,7 +936,7 @@ def test_invalid_base_url_is_a_field_error_not_500(tmp_path):
 
 
 def test_host_allowlist_body_limit_and_security_headers(tmp_path, client):
-    res = client.get("/")
+    res = client.get("/api/meta")
     assert res.status_code == 200
     assert res.headers["x-frame-options"] == "DENY"
     assert res.headers["x-content-type-options"] == "nosniff"

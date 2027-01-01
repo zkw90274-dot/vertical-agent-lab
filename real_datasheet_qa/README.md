@@ -23,8 +23,7 @@
 | `retriever.py` | 载入索引，`query -> top-k chunks`（doc/page/score/text/citation）；含 manifest 型号实体路由（H3）；多文档分支接入 P1 round-2 检索（`retrieval_v3.py`，2026-12-24） |
 | `common.py` | 文本归一（`match_text`）与引用原文定位（`locate_quote`：H2 起 Unicode 兼容归一后空白不敏感子串，返回原文精确切片） |
 | `ask.py` | 检索 → LLM → JSON 答案 + 引用子串校验 → 可答/拒答 |
-| `web_app.py` | **浏览器版阅读台（主界面）**：FastAPI 应用 + 服务层（`WebService` / `HistoryStore` / 提示词增强 / 掩码设置 / 页上下文 / SSE 含 `turn_id`/`seq` / turn 注册表与取消 / 并发上限与总 deadline / 每问 trace / 历史重命名与置顶 / 知识库只读快照与一致性检查）；`python real_datasheet_qa/web_app.py` 在 `127.0.0.1:8765` 启动 |
-| `web/` | 浏览器版原生前端：`index.html`（SVG 图标与骨架）、`styles.css`（Claude 风格暖纸明暗主题，无外部资源）、`app.js`（状态机、SSE、引用侧栏、提示词增强预览、评测/设置渲染、历史搜索/重命名/置顶、过程折叠、View Transition 主题、hash 深链） |
+| `web_app.py` | **本地 API 引擎（供芯典 Rust + GPUI 桌面端连接）**：FastAPI 应用 + 服务层（`WebService` / `HistoryStore` / 提示词增强 / 掩码设置 / 页上下文 / SSE 含 `turn_id`/`seq` / turn 注册表与取消 / 并发上限与总 deadline / 每问 trace / 历史重命名与置顶 / 知识库只读快照与一致性检查）；只提供 `/api/*`，不再提供浏览器页面或 `/static`；`python real_datasheet_qa/web_app.py` 在 `127.0.0.1:8765` 启动 |
 | `desk.py` | 共享展示层纯函数（无 UI 框架依赖）：五态分类与文案、`display_answer`、`build_export_markdown`、`error_hint`（含 busy/deadline）、评测摘要读取、示例题读取、设置字段校验、`probe_gateway`、`load_kb_snapshot`；供 `web_app.py` 与测试复用 |
 | `kb_check.py` | 知识库一致性只读检查（CLI 与 `WebService` 复用）：索引文件、行数、文档集合、`manifest_sha256`、`built_at`，可选 `--deep` 校验源 PDF SHA-256；不写索引、不打印文件内容 |
 | `index_snapshot.py` | CLI 索引快照/回滚（`create` / `list` / `restore`）：时间戳副本写到 `index/snapshots/`，恢复走 staging + 原子目录切换；网页不暴露 |
@@ -49,7 +48,7 @@
 | `tests/test_locate_quote.py` | H2 引用校验归一测试（7 项，仓库根 `tests/`） |
 | `tests/test_retriever_routing.py` | H3 型号实体路由测试（12 项，仓库根 `tests/`） |
 | `tests/test_desk.py` | 共享展示层离线测试（13 项：评测摘要读取/缺失容错、每题型示例读取、五态分类、错误提示分类、设置字段校验（含畸形 URL）、`probe_gateway` 模拟传输、导出 Markdown、阶段单一来源、知识库快照容错与不安全文件名跳过） |
-| `tests/test_web_app.py` | 浏览器版后端离线测试（42 项：增强 JSON 解析与失败、公共结果五态、设置校验/掩码/不泄露 Key/保存与探测/保存后文件优先/跨 origin 重填 Key/畸形 URL 字段错误、历史持久化与重命名/置顶、页上下文定位、评测读取、HTTP 路由与静态资源、/api/ask SSE `turn_id`/`seq` 与错误、服务端取消、并发上限、总 deadline、结构化 trace、配置重载、索引热刷新与切换瞬时缺失、知识库快照与检查缓存、重试策略、同源 Origin 拒绝、Host 白名单/请求体上限/安全响应头、回环地址绕过代理识别；未装 fastapi/uvicorn 时整体 skip） |
+| `tests/test_web_app.py` | 本地 API 引擎离线测试（42 项：增强 JSON 解析与失败、公共结果五态、设置校验/掩码/不泄露 Key/保存与探测/保存后文件优先/跨 origin 重填 Key/畸形 URL 字段错误、历史持久化与重命名/置顶、页上下文定位、评测读取、HTTP 路由与断言 Web UI 已移除、/api/ask SSE `turn_id`/`seq` 与错误、服务端取消、并发上限、总 deadline、结构化 trace、配置重载、索引热刷新与切换瞬时缺失、知识库快照与检查缓存、重试策略、同源 Origin 拒绝、Host 白名单/请求体上限/安全响应头、回环地址绕过代理识别；未装 fastapi/uvicorn 时整体 skip） |
 | `tests/test_kb_check.py` | 知识库一致性只读检查测试（9 项：通过、缺失告警、计数/清单/PDF 不一致、CLI 退出码、非 UTF-8 损坏文件、非法 manifest 文件名、空/不完整元数据、非法文件名不参与哈希、不可读 PDF） |
 | `tests/test_index_snapshot.py` | 索引快照/回滚测试（3 项：往返含 embeddings、非法名称/缺失快照/CLI、完整索引与不安全名称校验） |
 | `tests/test_architecture.py` | 依赖方向测试（3 项：shared 不依赖业务/Web 框架、核心模块不依赖 Web/desk、desk 纯展示与 web_app 内部依赖白名单） |
@@ -127,32 +126,28 @@ python -u real_datasheet_qa/eval.py \
 
 `ingest.py` 的 `--only-manifest` 是默认行为（只索引 manifest 的 30 份）；PDF 目录缺失或 sha256 不匹配会直接报错退出。测试离线运行：`pytest tests/test_real_datasheet_qa.py`（依赖真实 PDF 的测试在目录不存在时自动 skip）。
 
-## 芯典 · 浏览器版阅读台（主界面，外部访问）
+## 芯典 · 本地 API 引擎（Rust + GPUI 桌面端的后端）
 
-「芯典」是主界面：FastAPI 提供本机 HTTP API 与静态资源，前端是零构建的原生 HTML/CSS/JS（无 npm、无外部字体/CDN）；桌面快捷方式「芯典 阅读台」通过 `scripts/launch_web.py` 隐藏启动服务并打开浏览器。视觉语言参考 Claude 官网的暖纸排版（衬线标题 + 陶土色 accent + 安静的分隔线），交互结构参考 Alma / Kettu 的侧边栏 + 主会话 + 证据侧栏。实现不改变 `ask.py` 的检索、引用校验与评测口径。
+「芯典」主界面是仓库根 `desktop/` 的 Rust + GPUI 原生桌面应用；本模块的 `web_app.py` 是它的本地引擎：FastAPI 提供 `127.0.0.1:8765` 的 `/api/*` JSON/SSE 接口，并复用 `ask.py` / `retriever.py` / `desk.py` 的检索、引用校验、设置与知识库检查逻辑。旧浏览器前端（`web/index.html`、`styles.css`、`app.js`）、`GET /` 与 `/static` 路由已移除；图标迁到仓库 `desktop/assets/`。桌面端在引擎未运行时用 `.venv` Python 以隐藏窗口启动 `web_app.py --no-browser` 并等待 `/api/meta` 就绪，退出时只停止自己启动的子进程。
 
 ```bash
-pip install -r requirements-web.txt          # fastapi / uvicorn（requirements-all.txt 亦包含）
-python real_datasheet_qa/web_app.py          # 启动并自动打开 http://127.0.0.1:8765/
-python real_datasheet_qa/web_app.py --port 8765 --no-browser
+python real_datasheet_qa/web_app.py --no-browser --port 8765   # 仅启动本地 API（--no-browser 保留兼容，永不打开浏览器）
 python real_datasheet_qa/web_app.py --k 5 --max-tokens 4096 --index index/real_datasheet
+python scripts/launch_desktop.py                                 # 启动芯典桌面端（自动构建/启动 Rust 客户端）
 ```
 
-- **外部访问与安全边界**：只依赖浏览器与本机 Python 服务；默认只监听 `127.0.0.1`、无鉴权，**请勿暴露公网**。所有请求校验 Host 白名单（`127.0.0.1` / `localhost` / `::1`，显式 `--host` 可追加该主机），防 DNS rebinding；写接口（`PUT/PATCH/DELETE/POST` 中带 `Origin` 的请求）拒绝跨站来源；请求体上限 64 KB；响应带 `X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` 与 `Content-Security-Policy: frame-ancestors 'none'`。API Key 只写不读（`GET /api/settings` 只返回 `api_key_set` 布尔值）；设置页留空 Key 时仅在网关 origin 未变时保留原值，更换地址需重新填写 Key。本机回环地址调用 `httpx` 时自动 `trust_env=False`，避免系统 `NO_PROXY` 含 `[::1]` 时的端口解析报错（`shared/llm.py` `is_loopback_url`）。
-- **三个视图**：问答 / 评测 / 设置（侧边栏切换，支持 `#eval`、`#settings`、`#history=<id>` 深链）。
-- **问答**：空闲页 4 条题库示例（单跳 / 多跳 / 表格时序 / 不可答，点击直接提问）；用户气泡右对齐、回答卡按五类状态着色（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败）；加载卡展示 SSE 推来的真实阶段（检索 / 生成 / 校验）与呼吸提示、已用时，流式阶段只局部更新加载卡；可停止等待——前端调用 `POST /api/ask/{turn_id}/cancel`，服务端在阶段边界（检索后 / 模型返回后 / 校验后）取消且不写最近问答；整条问答受 `WEB_ASK_DEADLINE_SECONDS` 总时限约束，跨标签页并发受 `WEB_MAX_CONCURRENT_ASKS` 限制（超出返回友好 busy 错误）；错误卡显示友好提示、原始细节与重试；输入框草稿保存在 localStorage，刷新不丢；用户上滚离开底部时结果落定仅以描边闪烁提示、不强行滚动。回答卡底部可展开「过程」（检索命中 / 通过与被拒引用 / 耗时 / Tokens / 成本 / raw_answer），与「运行诊断」侧栏共用数据。
-- **引用与证据侧栏**：引用卡片带 S 徽章、文档 · 页码、折叠换行的引文（`flowText`）；回答正文末尾（或 `[S1]` 标记处）有可点内联引用锚点；点击打开右侧栏，展示引文与用 `locate_quote` 定位的页内上下文（`<mark>` 高亮）；窄屏（≤1360px）以带遮罩、`inert` 主区、`role=dialog`、焦点陷阱与 Esc/焦点还原的抽屉呈现（关闭时先把焦点还给触发按钮再设 `aria-hidden`）；「运行诊断」展示状态、模型、总/检索/生成耗时、Tokens、成本、检索命中（可看页首文本）、通过/被拒引用（中文原因）、缺失项与 `raw_answer`；折叠块（`raw_answer` 与过程）使用 grid `0fr→1fr` 220ms 展开动画与 `aria-expanded`。
-- **最近问答与 trace**：最近问答保存在 `index/recent_qa/history.json`（`{"version": 1, "items": [...]}`，最多 12 条；条目可选 `title`、`pinned`）；每问另写结构化 JSONL trace 到 `index/recent_qa/qa_trace.jsonl`（`qa_start` / `qa_phase` / `qa_end`，含 request_id、outcome=result/cancelled/timeout/error、state、耗时、Tokens、成本、引用计数；不记录问题原文），`index/*` 被忽略；侧边栏可搜索（按标题/问题本地过滤）、重命名（`PATCH /api/history/{id}`，Enter 保存 / Esc 取消 / 空标题恢复原问题）、置顶（置顶条目排在前面）、重开（不重调模型）、单条删除、清空；每条结果显示状态色点与相对时间；导出 Markdown 与复制答案在前端完成（导出文本由服务端 `build_export_markdown` 生成）。
-- **评测页**：读取已提交的 `eval_summary.json` / `experiments/*/eval_summary.json`；4 个指标卡（答案准确率、过度拒答率、引用校验通过率、不可答拒答率，带较基线 pp 与方向着色）、H1–H6 对比表、当前摘要的分题型条形；页面明说数字来自已提交实验产物而非实时测量。
-- **设置页**：按「模型连接」「计费与超时」分组并配说明；本地路由地址、模型 / 路由组、API Key（密码框，已配置时占位「留空保持不变」）、输入/输出单价与超时；就地校验（复用 `desk.validate_settings_fields` 的规则），保存原子写回仓库根 `.env` 并用纯解析的 `load_settings(override=True)` 重建客户端（不改写进程 `os.environ`；保存后后续读取也以 `.env` 为准）；有未保存修改提示、离开保护（`beforeunload` 与站内切换视图确认）与「还原为已保存」；「测试连接」只请求 `GET /models`，不返回也不打印 Key。运行环境卡片展示只读**知识库快照**（`desk.load_kb_snapshot`：文档 / 页数 / 分块 / 构建时间 / 缺失源 PDF 数，基于 `index_meta.json` 与 `manifest.json`，跳过非法文件名）与**一致性检查**（`kb_check.run_checks` 按索引文件 / manifest / PDF 目录的 mtime+size 指纹缓存，文件变化后自动重算；深入 PDF SHA 校验需运行 `python real_datasheet_qa/kb_check.py --deep`）；网页不提供上传、删除、重建、恢复快照或检索参数编辑。
-- **索引热刷新与运行时限制**：`WebService` 记录 `index_meta.json` 的 mtime/size，重建或恢复索引后下次提问自动重建检索器，无需重启；原子切换瞬间 `index_meta.json` 暂时缺失时继续使用内存中的旧检索器。浏览器版 LLM 重试次数来自 `WEB_MAX_RETRIES`（默认 2），单问总时限 `WEB_ASK_DEADLINE_SECONDS`（默认 120），并发上限 `WEB_MAX_CONCURRENT_ASKS`（默认 2），评测仍由 `LLM_MAX_RETRIES` 控制（默认 0）。
-- **本地运维 CLI**：`python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>` 写 staging 后原子切换（保留 `embeddings/`，失败旧索引不变）；`python real_datasheet_qa/kb_check.py [--deep]` 只读一致性检查；`python real_datasheet_qa/index_snapshot.py create|list|restore` 索引快照/回滚（默认写到 `index/snapshots/`，网页不暴露）。
-- **提示词增强**：输入框「增强提示词」或 `Ctrl/⌘+E`；`POST /api/enhance` 用同一本地网关调模型，要求只改写问题（保留型号/数值/单位/语言，补充使问题明确的限定，不回答、不编造事实），输出 JSON `{enhanced, notes}`（`temperature=0.2`、`max_tokens=512`、`response_format=json_object`）；解析容错（剥离非 JSON 包裹、纯文本回退）并在格式异常时返回 422/502 友好错误。前端显示原问题、增强结果（可编辑）、改动说明、采用/重新增强/放弃；采用后一键撤销恢复原草稿。
-- **HTTP 接口（Agent 输入输出口）**：
+- **访问与安全边界**：只供本机桌面端调用；默认只监听 `127.0.0.1`、无鉴权，**请勿暴露公网**。所有请求校验 Host 白名单（`127.0.0.1` / `localhost` / `::1`，显式 `--host` 可追加该主机），防 DNS rebinding；写接口（`PUT/PATCH/DELETE/POST` 中带 `Origin` 的请求）拒绝跨站来源；请求体上限 64 KB；响应带 `X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` 与 `Content-Security-Policy: frame-ancestors 'none'`。API Key 只写不读（`GET /api/settings` 只返回 `api_key_set` 布尔值）；留空 Key 仅在网关 origin 未变时保留，更换地址需重新填写。本机回环地址调用 `httpx` 时自动 `trust_env=False`（`shared/llm.py` `is_loopback_url`）。
+- **问答（SSE）**：`POST /api/ask` 事件带 `turn_id` 与单调 `seq`，阶段为真实 `retrieve → generate → verify → done`；可调用 `POST /api/ask/{turn_id}/cancel` 在阶段边界取消且不写最近问答；整条问答受 `WEB_ASK_DEADLINE_SECONDS` 总时限约束，并发受 `WEB_MAX_CONCURRENT_ASKS` 限制（超出返回友好 busy 错误）。`result` 含 `state`（五类状态）、`display_answer`、`citations`（引用校验后）、`rejected_citations`、`hits`、耗时、Tokens、成本、`raw_answer`、`history_id`/`saved_at` 与 `export_markdown`。
+- **最近问答与 trace**：最近问答保存在 `index/recent_qa/history.json`（`{"version": 1, "items": [...]}`，最多 12 条；条目可选 `title`、`pinned`）；每问另写结构化 JSONL trace 到 `index/recent_qa/qa_trace.jsonl`（`qa_start` / `qa_phase` / `qa_end`，含 request_id、outcome=result/cancelled/timeout/error、state、耗时、Tokens、成本、引用计数；不记录问题原文），`index/*` 被忽略。历史支持搜索（桌面端本地过滤）、重命名（`PATCH /api/history/{id}`，空标题恢复原问题）、置顶、重开（不重调模型）、单条删除与清空。
+- **评测**：`GET /api/eval` 读取已提交的 `eval_summary.json` / `experiments/*/eval_summary.json`，返回 4 个主指标、实验对比、分题型数据与历史运行；数字来自已提交实验产物而非实时测量。
+- **设置与知识库**：`GET/PUT /api/settings` 掩码读写（保存原子写回仓库根 `.env`，纯解析 `load_settings(override=True)` 重建客户端且不改写 `os.environ`，保存后后续读取以 `.env` 为准）；`POST /api/settings/test` 只请求 `GET /models`，不含 Key。`/api/meta` 返回只读知识库快照（`desk.load_kb_snapshot`，跳过非法文件名，不暴露路径）与一致性检查（`kb_check.run_checks` 按索引文件/manifest/PDF 目录指纹缓存，文件变化自动重算）；深入 PDF SHA 校验需运行 `python real_datasheet_qa/kb_check.py --deep`。引擎不提供上传、删除、重建、恢复快照或检索参数编辑。
+- **索引热刷新与运行时限制**：`WebService` 记录 `index_meta.json` 的 mtime/size，重建或恢复索引后下次提问自动重建检索器；原子切换瞬间 `index_meta.json` 暂时缺失时继续使用内存中的旧检索器。桌面端 LLM 重试次数来自 `WEB_MAX_RETRIES`（默认 2），单问总时限 `WEB_ASK_DEADLINE_SECONDS`（默认 120），并发上限 `WEB_MAX_CONCURRENT_ASKS`（默认 2），评测仍由 `LLM_MAX_RETRIES` 控制（默认 0）。
+- **本地运维 CLI**：`python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>` 写 staging 后原子切换（保留 `embeddings/`，失败旧索引不变）；`python real_datasheet_qa/kb_check.py [--deep]` 只读一致性检查；`python real_datasheet_qa/index_snapshot.py create|list|restore` 索引快照/回滚（默认写到 `index/snapshots/`，桌面端不暴露）。
+- **提示词增强**：`POST /api/enhance` 用同一本地网关调模型，只改写问题（保留型号/数值/单位/语言，补充限定，不回答、不编造事实），输出 JSON `{enhanced, notes}`（`temperature=0.2`、`max_tokens=512`、`response_format=json_object`）；解析容错并在格式异常时返回 422/502 友好错误。
+- **HTTP 接口（桌面端与 Agent 的输入输出口）**：
 
 | 方法与路径 | 输入 | 输出 |
 |---|---|---|
-| `GET /`、`GET /static/*` | — | 单页应用与静态资源（无外部依赖） |
 | `GET /api/meta` | — | 应用信息、模型名、配置/索引就绪、`knowledge_base` 只读快照与 `check`、`kb_check_command`、4 条示例、五态文案、阶段文案、校验口径、长度上限 |
 | `POST /api/ask` | `{"question": "..."}` | `text/event-stream`：每个事件带 `turn_id` 与单调 `seq`；`{"type":"phase","phase":"retrieve/generate/verify/done","detail"}` → `{"type":"result","result":{...含 state/display_answer/citations/hits/trace/export_markdown}}`、`{"type":"error","message","detail"}`（含 busy/deadline）或 `{"type":"cancelled"}` |
 | `POST /api/ask/{turn_id}/cancel` | 路径 turn_id | `{"ok": bool, "cancelled": bool}`；置位取消事件，服务端在下一个阶段边界停止且不写历史 |
@@ -165,8 +160,8 @@ python real_datasheet_qa/web_app.py --k 5 --max-tokens 4096 --index index/real_d
 | `POST /api/settings/test` | 可选表单字段（缺省用已保存设置） | `{ok, message}`（`GET /models` 结果，不含 Key） |
 | `GET /api/page?doc=&page=&quote=` | 文档名、页码、引文（可选） | `{doc, page, found, before, match, after, truncated_*}`（引文附近上下文） |
 
-- **图标与启动器**：`web/icon.svg`（页内书页 + 对勾线稿，favicon/品牌标记）、`web/icon.ico`（256/128/64/48/32/16 六尺寸）、`web/icon-256.png`（apple-touch-icon）；`scripts/launch_web.py` 检测本服务是否已运行，未运行则用项目 venv 的 Python 以 `CREATE_NO_WINDOW` 后台启动 `web_app.py --no-browser` 并等待 `/api/meta` 就绪，再打开浏览器；服务已在运行时直接打开浏览器，不重复拉起。
-- **截图与验证**：`docs/showcase/web/`（`web-hero.png`、`web-hero-dark.png`、`web-answer.png`、`web-eval.png`、`web-settings.png`，Chrome headless 1440×900 @2x 真实渲染）；2026-12-28 用 Kettu 浏览器完成真实交互验收（提问、引用侧栏、提示词增强采用/撤销、评测、设置测试连接、深色主题）；记录见 `docs/VERIFICATION.md` §29。DeepTutor 借鉴 P0 的验收见 `docs/VERIFICATION.md` §31，P1/P2（过程折叠、历史搜索/重命名/置顶、设置分组、知识库一致性、View Transition、并发/deadline、原子 ingest、快照 CLI）的验收见 §32/§33；当前 `tests/test_web_app.py` 42 项、`tests/test_desk.py` 13 项、`tests/test_kb_check.py` 9 项、`tests/test_index_snapshot.py` 3 项、`tests/test_architecture.py` 3 项、`tests/test_ingest_atomic.py` 2 项；全项目深度验收与安全加固见 `docs/VERIFICATION.md` §34。
+- **图标与启动器**：`desktop/assets/icon.svg`（书页 + 对勾线稿）、`desktop/assets/icon.ico`（六尺寸）与 `icon-256.png`；桌面快捷方式「芯典 阅读台」指向 `target/release/xindian-desktop.exe`；`scripts/launch_desktop.py` 定位 release/debug 可执行文件（缺失时构建）并启动；`scripts/launch_web.py` 保留为旧快捷方式兼容壳。
+- **截图与验证**：`docs/showcase/desktop/`（由 GPUI Kit driver 驱动真实窗口截图：`desktop-hero-light.png`、`desktop-hero-dark.png`、`desktop-answer.png`、`desktop-rail.png`、`desktop-eval.png`、`desktop-settings.png`、`desktop-settings-kb.png`）；2026-12-28 的历史浏览器版验收见 `docs/VERIFICATION.md` §29/§33/§34；2027-01-01 的 Rust 桌面版替换与 driver 端到端验收见 §35。测试：`cargo test -p xindian-desktop` 129 条通过；Python 全量 614 passed（系统 Python 569 通过 / 45 跳过），`tests/test_web_app.py` 42 项、`tests/test_launch_desktop.py` 2 项、`tests/test_desk.py` 13 项、`tests/test_kb_check.py` 9 项、`tests/test_index_snapshot.py` 3 项、`tests/test_architecture.py` 3 项、`tests/test_ingest_atomic.py` 2 项。
 
 ## 题库 120 题：来源与校验
 

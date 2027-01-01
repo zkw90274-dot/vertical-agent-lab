@@ -43,3 +43,11 @@ Thumbs.db
 # Local scratch
 scratch/
 tmp/
+
+# Rust
+target/
+desktop/target/
+# Local packaging / build outputs
+/build/
+/dist/
+/desktop/portable/

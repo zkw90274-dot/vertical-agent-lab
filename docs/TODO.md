@@ -1,10 +1,10 @@
 # 待办与下一步
 
-> 更新：2026-12-28。本文是当前唯一的待办清单；已完成工作的过程记录见 `docs/LOG.md` 与 `docs/VERIFICATION.md`，范围边界见 `docs/architecture.md` §8 与 `week12/final_report.md` §8.1。
+> 更新：2027-01-01。本文是当前唯一的待办清单；已完成工作的过程记录见 `docs/LOG.md` 与 `docs/VERIFICATION.md`，范围边界见 `docs/architecture.md` §8 与 `week12/final_report.md` §8.1。
 >
-> 状态基线：标签 `v1.8` 指向 `fb79dac`（含 P0 信任闭环、P1 多跳检索 round-2 接入、P2 混合检索与 claim checker round-2 门禁）。此后提交 `c0f004f` 加入浏览器版主界面「芯典」（FastAPI + 原生前端）、提示词增强、更名/图标/桌面快捷方式；本次提交包含旧 Tern 前端移除、借鉴 DeepTutor 的 P0/P1/P2 交互与生命周期改进，以及全项目深度验收与安全加固。发布前需要重新决定是否打新标签或移动标签。
+> 状态基线：标签 `v1.8` 指向 `fb79dac`（含 P0 信任闭环、P1 多跳检索 round-2 接入、P2 混合检索与 claim checker round-2 门禁）。此后提交 `c0f004f` 加入浏览器版主界面「芯典」（FastAPI + 原生前端）、提示词增强、更名/图标/桌面快捷方式；此后又移除旧 Tern 前端、落地 DeepTutor P0/P1/P2 交互与生命周期改进与安全加固（提交 `af2f0fa`），并把主界面完全替换为 Rust + GPUI 原生桌面端（`desktop/`，Python 仅作本地 API 引擎；当前工作区改动，待提交）。发布前需要重新决定是否打新标签或移动标签。
 >
-> 验证基线（2026-12-28）：`.venv` 全量 612 条通过；系统 Python 3.14 为 567 条通过、45 条跳过；`scripts/verify_docs_consistency.py` 14/14 PASS。
+> 验证基线（2027-01-01）：Python `.venv` 全量 614 条通过；系统 Python 3.14 为 569 条通过、45 条跳过；Rust `cargo test -p xindian-desktop` 129 条通过；`scripts/verify_docs_consistency.py` 14/14 PASS。
 
 ## 成熟度结论
 
@@ -51,11 +51,13 @@
 - 已完成（2026-12-28）：按用户决定移除 Tern 前端适配（`tern_app.py`、64 项 Tern 测试、32 张 Tern 截图、`requirements-ui.txt`/`tern-sdk`）；共享展示逻辑迁至 `desk.py`（当前 13 项离线测试）；见 `docs/VERIFICATION.md` §30。
 - 已完成（2026-12-28）：借鉴 DeepTutor 的 P0 批次——局部更新加载卡与滚动/减弱动效/rail 对话框化与焦点管理、全局 focus-visible；SSE `turn_id/seq`、服务端阶段边界取消且不写历史、每问 JSONL trace、阶段词表单一来源、`WEB_MAX_RETRIES`、`load_settings` 不污染环境、检索器热刷新；设置未保存保护与还原、知识库只读快照、正文内联引用锚点、草稿保留；见 `docs/VERIFICATION.md` §31。
 - 已完成（2026-12-28）：借鉴 DeepTutor 的 P1/P2 批次——过程折叠卡与 `raw_answer` 折叠动画、加载呼吸、新消息定位闪烁、主题 View Transition；设置页分组、只读知识库一致性检查（`kb_check.py`）；`/api/ask` 并发上限与总 deadline；依赖方向测试（`tests/test_architecture.py`）；`ingest.py` staging 原子发布与 `manifest_sha256`/逐文档 `outcome`；`agent_runtime.py` 显式标注实验性离线分支；历史重命名/置顶/搜索（`PATCH /api/history/{id}`）；CLI 索引快照/回滚（`index_snapshot.py`，网页不暴露）；见 `docs/VERIFICATION.md` §32。
+- 已完成（2027-01-01）：主界面完全替换为 Rust + GPUI 桌面端（`desktop/`，GPUI Kit 1.2.0 锁定）：问答 SSE/取消/五态/引用与证据侧栏高亮/过程折叠、提示词增强、评测、设置与未保存确认、历史搜索/重命名/置顶/删除、暖纸明暗主题、偏好持久化；Python `web_app.py` 去 Web 化仅保留 `/api/*`，删除 `web/index.html`/`styles.css`/`app.js` 与旧截图，图标迁至 `desktop/assets/`；`scripts/launch_desktop.py` 启动器与快捷方式；driver 端到端与真实 sidecar 验证通过；见 `docs/VERIFICATION.md` §35。
 - 已完成（2026-12-28）：全项目深度验收与安全加固——独立代码审查、安全审查与文档一致性审计；修复设置保存后被进程环境变量覆盖的回归、畸形 `base_url` 500、`kb_check` 空元数据假绿、长问题重命名 422、索引切换瞬时缺失竞态、Host 白名单（防 DNS rebinding）、跨 origin 复用 API Key、64 KB 请求体上限、安全响应头、KB 检查指纹缓存、不可信 manifest 文件名过滤等；见 `docs/VERIFICATION.md` §34。
 
 ## 4. 待跟进（来自 §34 深度验收）
 
-- [ ] 剩余既有项按需处理：`/api/enhance` 与 `/api/settings/test` 尚未纳入并发/总时限控制；错误响应 `detail` 仍可能包含上游错误片段（本地私用边界）；前端折叠/交互仍无 DOM 自动化测试；进程在 rename 之间被强杀可能留下隐藏备份目录。详见 `docs/VERIFICATION.md` §34.3。
+- [x] 桌面包交付（2027-01-01）：Windows 11 x64 单文件独立 exe（`dist/xindian-desktop-win11-x64.exe`，内嵌精简 Python 3.11 + 引擎 + 只读索引）与本机隔离验收完成，见 `docs/VERIFICATION.md` §36；按用户决定产物只留本机 `dist/`，源码/打包脚本随 tag `v2.0` 入库，不上传公开 Release；代码签名/安装包/自动更新仍待做。GPUI driver 看不到 Textarea 的 id（composer 以坐标点击测试），可跟踪上游或加测试包装。
+- [ ] 剩余既有项按需处理：`/api/enhance` 与 `/api/settings/test` 尚未纳入并发/总时限控制；错误响应 `detail` 仍可能包含上游错误片段（本地私用边界）；桌面端主要交互已由 driver 脚本覆盖但无像素级视觉回归；进程在 rename 之间被强杀可能留下隐藏备份目录。详见 `docs/VERIFICATION.md` §34.3、§35.3。
 
 ## 5. 工程卫生（低优先，不阻塞功能）
 

@@ -1,12 +1,17 @@
-"""Browser UI for the N1 real-datasheet QA agent ("芯典").
+"""Local HTTP API for the N1 real-datasheet QA agent ("芯典").
 
-This module serves a local single-page app over FastAPI and exposes the
-agent's inputs/outputs as a small HTTP API. Pure presentation helpers live in
+The browser UI has been removed. This module now runs only the local JSON/SSE
+API (``/api/*``) consumed by the native desktop app (``xindian-desktop``),
+which starts this service hidden when it is not already running. No browser
+page or static assets are served. Pure presentation helpers live in
 ``desk.py``.
 
 Run:
     python real_datasheet_qa/web_app.py
     python real_datasheet_qa/web_app.py --port 8765 --no-browser
+
+``--no-browser`` is accepted for compatibility; the service never opens a
+browser, with or without the flag.
 
 Security notes:
     * Binds ``127.0.0.1`` by default; there is no authentication. Do not
@@ -27,7 +32,6 @@ import sys
 import threading
 import time
 import uuid
-import webbrowser
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -61,20 +65,18 @@ from shared.trace import TraceWriter  # noqa: E402
 try:  # optional web extra (requirements-web.txt)
     import uvicorn
     from fastapi import FastAPI, HTTPException, Request
-    from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-    from fastapi.staticfiles import StaticFiles
+    from fastapi.responses import JSONResponse, StreamingResponse
     from pydantic import BaseModel, Field
 except ModuleNotFoundError:  # pragma: no cover - system-Python test run lacks the extra
     uvicorn = None  # type: ignore[assignment]
     FastAPI = HTTPException = Request = None  # type: ignore[assignment,misc]
-    FileResponse = JSONResponse = StreamingResponse = StaticFiles = None  # type: ignore[assignment,misc]
+    JSONResponse = StreamingResponse = None  # type: ignore[assignment,misc]
     BaseModel = object  # type: ignore[assignment,misc]
     Field = None  # type: ignore[assignment]
 
 HAS_WEB_DEPS = uvicorn is not None and FastAPI is not None
 
 BASE_DIR = Path(__file__).resolve().parent
-WEB_DIR = BASE_DIR / "web"
 QUESTIONS_PATH = BASE_DIR / "questions.jsonl"
 DEFAULT_HISTORY_DIR = ROOT / "index" / "recent_qa"
 DEFAULT_TRACE_PATH = ROOT / "index" / "recent_qa" / "qa_trace.jsonl"
@@ -299,7 +301,7 @@ class HistoryStore:
 
 
 def public_settings(settings: Any | None, error: str | None = None) -> dict[str, Any]:
-    """Settings safe to return to the browser: never includes the API key."""
+    """Settings safe to return to the desktop client: never includes the API key."""
     if settings is None:
         return {
             "config_ok": False,
@@ -383,7 +385,7 @@ class AskBusy(Exception):
 
 
 class WebService:
-    """State and agent calls behind the browser API."""
+    """State and agent calls behind the local API."""
 
     def __init__(
         self,
@@ -1093,10 +1095,6 @@ def create_app(service: WebService | None = None, *, allowed_hosts: Any = None) 
         response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'")
         return response
 
-    @app.get("/")
-    def index() -> Any:
-        return FileResponse(WEB_DIR / "index.html")
-
     @app.get("/api/meta")
     def meta() -> Any:
         return service.meta()
@@ -1240,9 +1238,6 @@ def create_app(service: WebService | None = None, *, allowed_hosts: Any = None) 
         cancelled = service.cancel_turn(turn_id)
         return {"ok": cancelled, "cancelled": cancelled}
 
-    if WEB_DIR.is_dir():
-        app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
-
     return app
 
 
@@ -1250,22 +1245,26 @@ def main(argv: list[str] | None = None) -> int:
     if not HAS_WEB_DEPS:
         print("需要安装 Web 依赖：pip install -r requirements-web.txt", file=sys.stderr)
         return 2
-    parser = argparse.ArgumentParser(description="芯典 · 外部浏览器阅读台")
+    parser = argparse.ArgumentParser(
+        description="芯典 · 本地 API 服务（供芯典桌面端连接，不提供浏览器界面）"
+    )
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认仅本机）")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--index", default=str(DEFAULT_INDEX_DIR))
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--max-tokens", type=int, default=4096)
-    parser.add_argument("--no-browser", action="store_true", help="启动后不自动打开浏览器")
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="兼容保留：本服务不再打开浏览器（无论是否传入该参数）",
+    )
     args = parser.parse_args(argv)
     service = build_default_service(index_path=args.index, k=args.k, max_tokens=args.max_tokens)
     app = create_app(service, allowed_hosts=[args.host])
-    url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '::') else args.host}:{args.port}/"
-    print(f"芯典已启动：{url}")
+    url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '::') else args.host}:{args.port}"
+    print(f"芯典本地 API 已启动：{url}（接口前缀 /api）")
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print("警告：当前监听非本机地址且没有鉴权，请勿暴露到公网。", file=sys.stderr)
-    if not args.no_browser:
-        threading.Timer(0.9, lambda: webbrowser.open(url)).start()
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
     return 0
 

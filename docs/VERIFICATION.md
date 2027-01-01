@@ -4,7 +4,7 @@
 > 基线：`bd7505e`（`chore: import vertical-agent-lab-template snapshot as baseline`）
 > 执行者：会话 C（WS-C：CI / 环境 / 仓库卫生）
 > 原则：只记录实际执行过的命令与真实输出；未执行的项如实标 blocked / pending。
-> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2、§24 P2 混合检索与 claim checker round 2、§29 芯典浏览器版、§30 移除 Tern、§31 DeepTutor P0、§32 P1/P2、§33 P1/P2 完整验收、§34 全项目深度验收与安全加固）为准。
+> 说明（2026-12-24 维护）：本文件按轮次追加；§1–§7 中较早的 pending / blocked 状态以最新小节（§8 Docker、§9 N1、§10 MCP 迁移与文档维护、§11 依赖锁定、§12 N1 文献与实验、§13 R10 缺口检索与 H4/H5/H6、§14 Tern 交互控制台、§15 R12 Agent 坑与优化调研、§16 R13 P0+P1 补强、§17 Tern 配置页与本地 Magpie 路由组、§18 项目深度维护、§19 Tern 界面重构、§20 Tern 界面生产稿 v1 实施、§21 方向调研 P0 信任闭环与评测治理、§22 P0–P2 全量验收复核、§23 失败归因与多跳检索 round 2、§24 P2 混合检索与 claim checker round 2、§29 芯典浏览器版、§30 移除 Tern、§31 DeepTutor P0、§32 P1/P2、§33 P1/P2 完整验收、§34 全项目深度验收与安全加固、§35 Rust + GPUI 桌面版替换与验收、§36 Windows 11 独立可执行文件打包与验收）为准。
 
 ## 1. 环境
 
@@ -663,3 +663,74 @@ Manifest: week05/index/manifest.json
 - **前端自动化**：折叠、历史操作、主题过渡、焦点与未保存确认仍依赖 Kettu 浏览器人工脚本回归，无 DOM 级自动化测试；消息整树重绘时已展开的过程折叠会回到折叠态。
 - **`--deep` 真实 PDF 校验**：本机未配置 `DATASHEET_PDF_DIR`，`--deep` 对真实索引只给出「跳过源文件校验」提示；SHA 匹配/不匹配/不可读路径由 `tests/test_kb_check.py` 合成 PDF 覆盖。
 - **历史实验日志路径**：`week08/eval_runs/` 等历史运行日志含早期本机工程路径（无用户名/密钥）；如需全仓脱敏可另行清理冻结日志。
+
+
+## 35. Rust + GPUI 桌面版替换与验收（2027-01-01）
+
+> 触发：用户给出 zed-industries/gpui 与 longbridge/gpui-kit 文档，要求「把现在的 Web 端完全替换成 Rust」，先写工作步骤 MD，再编排 Claude 会话实现，最后自测确认。计划见 `docs/gpui-desktop-plan.md`。架构决策：Rust + GPUI 原生桌面应用成为唯一 UI；Python `web_app.py` 保留为本地 API 引擎（检索/LLM/引用校验/评测/历史/设置逻辑不重写）；浏览器前端与 `/`、`/static` 路由移除。
+
+### 35.1 可行性、实现与编排
+
+| 阶段 | 会话 | 结果 |
+|---|---|---|
+| 可行性 | 主控 | 核查 Rust 1.101.0 / MSVC Build Tools / Windows SDK 10.0.26100；仓库外临时 crate 实测 `gpui-kit = "=1.2.0"` 编译、真实窗口、中文渲染、driver `find`/`screenshot` 均通过；参考仓库浅克隆到仓库外 `ref/gpui-kit`（不记录本机路径） |
+| 基础骨架 | Claude 会话 A | 根 `Cargo.toml` workspace + `desktop/` crate（binary `xindian-desktop`，features `driver`）；`api/{models,sse,client,backend}.rs`（serde 模型、SSE 解析、reqwest blocking no_proxy、Python sidecar 探测/隐藏启动/退出清理）、`state/preferences.rs`、`ui/theme.rs` 暖纸明暗主题、`app.rs`/`ui/shell.rs` 外壳；`Cargo.lock` 锁定 `gpui-kit 1.2.0`；A 还按 C 反馈修复 `EvalMetrics` JSON null → 0.0（保留分母判断「—」） |
+| 问答界面 | Claude 会话 B | `ui/{ask,answer,rail,enhance}.rs`：SSE 流式消费与停止/取消、五态回答卡、内联 `[S1]` 与引用卡、过程折叠、证据侧栏 `/api/page` 高亮与诊断、提示词增强预览/采用/撤销、草稿接口、`Ctrl/⌘+E` 键位 |
+| 历史/评测/设置 | Claude 会话 C | `ui/{history,eval,settings}.rs`：历史后台加载/搜索/重命名/置顶/删除/清空/打开回调；评测指标卡/实验对比表/分题型条形/历史运行表；设置掩码表单/脏状态与还原/保存/测试连接/未保存离开检查/知识库快照与一致性检查/主题回调 |
+| 去 Web 化与启动器 | Claude 会话 D | `web_app.py` 移除 `GET /` 与 `/static` 及 `FileResponse`/`StaticFiles`/`webbrowser`，docstring 改为本地 API；删除 `real_datasheet_qa/web/{index.html,styles.css,app.js}`，图标迁至 `desktop/assets/{icon.ico,icon-256.png,icon.svg}`；`tests/test_web_app.py` 改断言 Web UI 已移除；新增 `scripts/launch_desktop.py` 与 `tests/test_launch_desktop.py`，`scripts/launch_web.py` 变兼容壳 |
+| 集成修复 | 主控 | `app.rs` 接线：API 注入、草稿持久化回调、回答后历史刷新、历史打开跳转问答、设置保存后异步刷新 meta、未保存修改本地化确认对话框（放弃修改/继续编辑）、`Ctrl/⌘+K` 全局键位、历史/设置回调改为窗口无关的延迟输入框更新（修复同步事件回调里 `App::with_window` 返回 None 的问题）；`main.rs` release 使用 `windows_subsystem = "windows"` |
+
+### 35.2 验收结果
+
+| 维度 | 结果 |
+|---|---|
+| Rust 静态与单测 | `cargo fmt --all -- --check` 通过；`cargo check -p xindian-desktop` 0 warning；`cargo test -p xindian-desktop` → **129 passed**（API/SSE/模型/偏好/主题/状态/视图纯逻辑） |
+| 构建 | debug + driver 构建通过；`cargo build --release -p xindian-desktop` 成功生成 `target/release/xindian-desktop.exe`（release 使用 Windows GUI 子系统，无控制台窗口） |
+| Python 回归 | `.venv/Scripts/python.exe -m pytest -q` → **614 passed**（新增 `tests/test_launch_desktop.py` 2 项；`test_web_app.py` 保持 42 项并断言 `/`、`/static/*` 404、API 与安全头正常）；系统 Python 3.14 → **569 passed, 45 skipped** |
+| 文档与卫生 | `scripts/verify_docs_consistency.py` → **14/14 PASS**；`git diff --check` 通过；`kb_check.py` 真实索引 10 checks / 2 warnings / 0 failures；`git ls-files` 无 `.env`/PDF/密钥；文档无本机绝对路径；旧 `docs/showcase/web/` 已替换为 `docs/showcase/desktop/` |
+| 真实引擎 sidecar 验收 | 不预设 `XINDIAN_API_URL` 启动桌面端：自动用 `.venv` Python 在临时端口启动 `web_app.py --no-browser`，驱动查到「就绪 · 本地索引」「30 份文档 / 2527 页」；历史、评测（真实 `eval_summary.json` 数据）、设置（掩码 Key、120 超时、只读知识库检查 10 项/2 提示）正常；打开历史答案、点击引用加载真实 `/api/page` 原文高亮；退出后仅本应用启动的 Python 子进程停止（端口不再监听） |
+| 桌面端 driver 端到端 | 仓库外临时端到端脚本（e2e_check.py + 本地 mock API，未入库）通过：草稿输入→退出→重启恢复→Enter 提交；SSE 回答落定、历史自动刷新；取消（停止生成→取消卡）；提示词增强→采用→撤销；证据侧栏→关闭；过程折叠展开；历史重命名/置顶/搜索空态/清除过滤；评测指标卡与对比表；设置未保存→离开确认（继续编辑保留、放弃修改切换）→保存→侧栏模型同步→非法 URL 字段错误→还原；深浅色主题切换与持久化 |
+| 快捷键 | driver 验证 `Ctrl+E` 打开增强面板、`Ctrl+K` 新对话复位；Enter 发送、Shift+Enter 换行由 Textarea `submit_on_enter` 实现（Enter 已在 driver 中验证） |
+| 启动器与快捷方式 | `scripts/launch_desktop.py --print-path` / `launch_web.py --print-path` 输出 release 可执行文件路径；`--ensure-only` 逻辑单测通过；桌面快捷方式「芯典 阅读台」已指向 `target/release/xindian-desktop.exe`（图标 `desktop/assets/icon.ico`）；release 可执行文件启动后窗口标题正常、`CloseMainWindow` 正常退出（exit 0） |
+| 截图 | `docs/showcase/desktop/{desktop-hero-light,desktop-hero-dark,desktop-answer,desktop-rail,desktop-eval,desktop-settings,desktop-settings-kb}.png` 由 driver 驱动真实窗口截取（2160×1350，1.5x），已逐张目检 |
+
+### 35.3 残留风险与后续建议
+
+- **GPUI pre-1.0**：`gpui-kit 1.2.0` 锁定在 `Cargo.lock`；升级需重新跑 Rust 测试与 driver 端到端；上游 API 可能破坏性变化。
+- **Python 引擎依赖**：桌面端仍需本地 `.venv` 与 `requirements-web.txt`/全套依赖；尚未打包成独立安装器/绿色包，也没有代码签名。
+- **测试可观测性**：GPUI Kit driver 未把 composer 的 Textarea 暴露为可查询 id，端到端脚本以坐标点击输入区后键入（真实键盘输入可用）；可在上游支持后改用 id 选择。
+- **真实中文输入法组合**：代码检查 `is_composing()`，driver 的 `type` 为直接字符注入，未做人工 IME 组合输入测试。
+- **无像素级视觉回归**：目前靠 driver 功能断言 + 截图目检，无截图差异门禁。
+- **未改动的既有项**：`/api/enhance` 与 `/api/settings/test` 未纳入并发/总时限；错误 `detail` 可能含上游片段；历史持久化失败仍吞 `OSError`；进程在不同目录 rename 间被强杀可能留隐藏备份；`--deep` 真实 PDF 校验仍因未配置 `DATASHEET_PDF_DIR` 跳过；`week08` 历史冻结日志仍含早期工程路径（无用户名/密钥）。
+
+
+## 36. Windows 11 独立可执行文件打包与验收（2027-01-01）
+
+> 触发：用户要求「构建 release，写一个桌面版的 exe，目前只关注 Win11；只在当前电脑做测试，生成独立的可执行文件；然后包装一下推到云端，测试完没问题再推」。范围：仅 Windows 11 x64；单文件分发，不要求机器预装 Python / Rust / Node。
+
+### 36.1 打包实现
+
+| 项 | 实现 |
+|---|---|
+| Rust 便携能力 | `desktop/Cargo.toml` 新增可选 feature `portable`（依赖 `zip = 9`、`deflate`）；`desktop/src/portable.rs` 用 `include_bytes!` 内嵌 `desktop/portable/payload.zip`，按 FNV-1a 内容标记在首次运行/内容变化时解压到 `%LOCALAPPDATA%\Xindian\engine`（`XINDIAN_PORTABLE_DIR` 可覆盖）；保留已有 `.env` 与 `index/recent_qa`；`api/backend.rs` 的 `locate_repo_root()` 在 `portable` 构建下优先返回解压目录（`XINDIAN_REPO_ROOT` 仍优先，便于测试）；解压目录结构复用既有 `.venv/Scripts/python.exe` + `real_datasheet_qa/web_app.py` 约定，后端启动逻辑无需分叉 |
+| 打包脚本 | 新增 `scripts/package_windows.py`：下载官方 `python-3.11.9-embed-amd64.zip`（SHA256 `009d6bf7…cfd3b` 校验并缓存到 `build/package-cache/`）；组装 `.venv/Scripts`（精简 Python 3.11 + 改写 `python311._pth` 指向 `Lib/site-packages` 与仓库根）与最小 site-packages（fastapi/starlette/uvicorn/pydantic/pydantic_core/anyio/httpx/httpcore/h11/idna/certifi/dotenv/click/colorama/typing_*/sse_starlette/httpx2/httpcore2/truststore/opentelemetry 等 46 项及其 dist-info）；复制 `real_datasheet_qa/*.py` + `manifest.json`/`questions.jsonl`/`eval_summary.json` + 4 个实验 `eval_summary.json`、`shared/*.py`、只读索引 4 文件（`index_meta.json`/`pages.jsonl`/`chunks.jsonl`/`bm25.json`，不含 48 MB 的 `embeddings/`）；不包含 `.env`、PDF、`index/recent_qa`、日志或本机路径 |
+| 自检与构建 | 打包脚本在嵌入前用内置 Python 做导入自检（`fastapi/uvicorn/starlette/pydantic/httpx/dotenv/real_datasheet_qa.web_app/shared.config`）与 `kb_check.py`；随后 `CARGO_TARGET_DIR=build/portable-target cargo build --release -p xindian-desktop --features portable`；产出 `dist/xindian-desktop-win11-x64.exe`（48.8 MiB）、`dist/xindian-desktop-win11-x64.zip`（29.8 MiB，含中文使用说明）与 `dist/SHA256SUMS.txt`；crate 版本置为 `2.0.0` |
+| 产物校验 | exe SHA256 `7fdde4c6bcea0a473736554a8e423aeb52ab0f454b91f27083d33dcd060653c7`；zip SHA256 `64d0ddd32484c83be7ecb87c299fcfb35b4f082dc050e75ce2e063eab6c668b0`；payload zip 19.6 MiB / 1017 文件 |
+
+### 36.2 本机验收结果
+
+| 维度 | 结果 |
+|---|---|
+| 打包脚本自检 | `--stage-only`：`STAGE_IMPORT_OK` + `kb_check PASS`（10 checks / 2 warnings / 0 failures）；完整打包退出码 0 |
+| 内置引擎（未用外层 venv） | 用解压目录的 `.venv/Scripts/python.exe` 启动 `web_app.py --no-browser --port 18788`：`/api/meta` 返回 `app=芯典`、`index_ready=true`、30 份文档、KB check 10/2/0；`/api/eval` 5 条历史运行；`/api/page` 原文定位成功；`GET /` 404 |
+| 独立 release exe（干净目录 + 隔离 LOCALAPPDATA） | 把 `dist/xindian-desktop-win11-x64.exe` 复制到仓库外空目录，清空环境变量（无 `XINDIAN_API_URL`/`XINDIAN_REPO_ROOT`）后启动：**3.9 秒**内解压并启动内置引擎；`/api/meta` `index_ready=true`、30 文档、KB 10/2/0；`/api/eval` 5 条；`/api/page` 定位成功；`GET /` 404；解压目录含 `real_datasheet_qa/web_app.py` 与 `.venv/Scripts/python.exe`，初始无 `.env`；`PUT /api/settings` 成功写入解压目录 `.env`，`/api/meta` 随之为 `config_ok=true`、模型 `test/model`；窗口句柄存在；`CloseMainWindow` 正常退出（exit 0）；退出后端口关闭、内置 Python 子进程停止 |
+| 独立版 UI（portable + driver 构建） | 在仓库外目录以隔离 LOCALAPPDATA 启动：欢迎页/评测真实数据（答案准确率 68.9% 等）/设置输入框正常；未配置时侧栏显示「模型未配置」；复用之前保存的便携 `.env` 启动时显示「就绪 · 本地索引」「模型 · test/model」，设置页滚动后显示「通过（10 项，2 项提示）」；退出后端口关闭 |
+| 常规回归 | Rust `cargo test -p xindian-desktop` 129 条通过；`cargo fmt --check` 通过；Python `.venv` 614 条通过、系统 Python 3.14 569 通过 / 45 跳过；docs gate 14/14（文档更新后复跑） |
+
+### 36.3 说明与残留风险
+
+- **仅 Windows 11 x64**：exe 内嵌 x64 CPython 3.11 与 DirectX 11 桌面端；未支持 Win10/ARM/Linux/macOS，也未做安装包（绿色单文件 + zip）。
+- **未签名**：未做代码签名，首次下载可能触发 Windows SmartScreen；随附 `SHA256SUMS.txt` 供校验。第三方组件许可：Python（PSF，`LICENSE.txt` 随解压目录）、各 Python 包（dist-info 内）、GPUI/GPUI Kit（Apache-2.0）。
+- **数据范围与发布决策**：exe 内嵌 30 份手册的派生只读索引（`pages/chunks/bm25`，不含 PDF 原件），与仓库既有「PDF 不入库、索引不入库」口径存在版权边界。用户确认采用「仅推源码 + 打包脚本 + tag v2.0，不上传含索引 exe 到公开 Release」；独立 exe/zip 仅保留在本机 `dist/`（gitignored），README 不提供公开下载链接，分发由用户在合规私有渠道自行处理。
+- **便携数据位置**：便携版 `.env`/历史在 `%LOCALAPPDATA%\Xindian\engine`，与仓库版 `.env` 不共享；首次配置需在桌面端设置页填写。
+- **测试边界**：只在本机 Win11 验证；未在第二台干净机器/无 GPU 虚拟机验证；无真实 LLM 凭据的独立版端到端问答依赖仓库版 mock 测试（内置引擎的检索/索引/页面/设置链路已实测）。

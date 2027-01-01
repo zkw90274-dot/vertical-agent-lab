@@ -739,7 +739,27 @@
 - 验收方式：`.venv` 与系统 Python 3.14 全量 pytest、`verify_docs_consistency.py`、`node --check`、`git diff --check`、真实 `kb_check.py`、`pip check`、本地服务 HTTP 冒烟；另启动三个只读独立子代理（代码审查、安全审查、文档一致性审计）。
 - 代码修复：设置保存后 `_prefer_file` 让后续读取以 `.env` 为准（修复进程环境变量覆盖保存值的回归）；`validate_settings_fields` 拒绝 `http://[`、非法端口与含空白 URL；`kb_check` 空/缺 `docs` 元数据判失败、非法 manifest 文件名不参与路径探测/哈希、深校验捕获不可读 PDF；前端重命名标题截断 80 字；`_get_retriever` 在原子切换瞬时缺失时保留旧检索器；`ingest.main` 捕获 `OSError`；架构测试覆盖相对/动态导入；离开设置页确认未保存修改。
 - 安全加固：Host 白名单（`127.0.0.1` / `localhost` / `::1`，显式 `--host` 追加），防 DNS rebinding；更换网关 origin 需重填 API Key；64 KB 请求体上限与 `X-Frame-Options`/`X-Content-Type-Options`/`Referrer-Policy`/`Content-Security-Policy: frame-ancestors 'none'`；`/api/meta` KB 检查按文件指纹缓存（同时保持变更后自动重算）；设置字段长度上限；`.dockerignore` 排除 `index/`、`.env.*`、`data/private/`。
-- 测试与门禁：新增 11 项回归测试（`test_web_app.py` 6、`test_kb_check.py` 3、`test_desk.py` 2）；`.venv` 612 passed；系统 Python 3.14 为 567 通过、45 跳过；文档门禁 14/14 PASS；真实 `kb_check.py` 10 checks / 2 warnings / 0 failures；`node --check` 与 `git diff --check` 通过。
+- 测试与门禁：新增 11 项回归测试（`test_web_app.py` 6、`test_kb_check.py` 3、`test_desk.py` 2）；`.venv` 612 条通过；系统 Python 3.14 为 567 通过、45 跳过；文档门禁 14/14 PASS；真实 `kb_check.py` 10 checks / 2 warnings / 0 failures；`node --check` 与 `git diff --check` 通过。
 - 文档：README（徽章、测试状态、目录树、环境变量表、本地访问边界）、模块 README（测试数、安全边界、设置页/热刷新、H6 记录）、`docs/architecture.md`、`docs/TODO.md`、`docs/VERIFICATION.md`（§31 脱敏 + 新增 §34）、`docs/LOG.md`、`docs/agent-pitfalls-research.md`、`week12/交付检查清单.md` 同步；`.env.example` 补 `DATASHEET_PDF_DIR` 占位；全程无本机路径/密钥入库。
 - 残留风险：见 `docs/VERIFICATION.md` §34.3（非问答接口并发/时限、错误详情、崩溃窗口、历史持久化吞错、前端无 DOM 自动化、`--deep` 真实 PDF 未配置、历史冻结日志路径）。
 - 提交：全部改动随本次提交入库，未推送。
+
+
+## 2027-01-01 · Rust + GPUI 桌面版替换与验收（AI 协作）
+
+- 决策：按用户提供的 zed-industries/gpui 与 longbridge/gpui-kit 资料，将 Web 前端整体替换为 Rust + GPUI 原生桌面应用；Python `web_app.py` 保留为本地 API 引擎（不重写检索/LLM/引用校验/评测逻辑）；浏览器静态文件与 `/`、`/static` 路由移除。
+- 步骤文档：`docs/gpui-desktop-plan.md`（可行性核查、架构、目录、功能对齐清单、会话编排、验收口径、风险）。
+- 编排实施：会话 A 建 workspace/`desktop` 骨架与 API/SSE/sidecar/主题/外壳；会话 B 实现问答/五态/引用/过程折叠/证据侧栏/提示词增强；会话 C 实现历史/评测/设置与知识库检查；会话 D 去 Web 化、迁移图标、启动器与测试；主控完成 app.rs 接线、`Ctrl/⌘+K`、本地化离开确认、窗口无关回调修复与端到端验收。
+- 代码：新增根 `Cargo.toml`/`Cargo.lock`、`desktop/`（`main.rs`、`app.rs`、`api/*`、`state/preferences.rs`、`ui/*`、`assets/`）；修改 `real_datasheet_qa/web_app.py`（仅 API）、`tests/test_web_app.py`、`scripts/launch_web.py`；新增 `scripts/launch_desktop.py`、`tests/test_launch_desktop.py`；删除 `real_datasheet_qa/web/{index.html,styles.css,app.js}` 与旧 `docs/showcase/web/` 截图；新增 `docs/showcase/desktop/` 7 张截图。
+- 验证：`cargo test -p xindian-desktop` 129 条通过；`cargo fmt --check`、`cargo check`、`cargo build --release -p xindian-desktop` 通过；Python `.venv` 614 passed（系统 Python 569 通过 / 45 跳过）；docs gate 14/14 PASS；GPUI Kit driver 端到端脚本覆盖草稿恢复/流式问答/取消/增强/证据侧栏/过程折叠/历史重命名置顶搜索/评测/设置脏确认与保存与错误/主题切换；真实 Python sidecar 自动启动、页面原文加载与退出清理通过。
+- 文档：README（桌面版主视觉/截图/交互/启动/环境变量/目录/测试基线）、`real_datasheet_qa/README.md`、`docs/architecture.md`、`docs/TODO.md`、`docs/VERIFICATION.md` §35、`docs/LOG.md`、`week12/交付检查清单.md`、`docs/gpui-desktop-plan.md` 同步。
+- 未提交（等待用户确认）；未打 tag/Release；桌面快捷方式已指向 release 可执行文件（集成阶段更新）。
+
+
+## 2027-01-01 · Windows 11 独立可执行文件打包与验收（AI 协作）
+
+- 打包实现：`desktop` crate 版本 2.0.0，新增 feature `portable` + `desktop/src/portable.rs`（内嵌 `desktop/portable/payload.zip`，FNV 标记解压到 `%LOCALAPPDATA%\Xindian\engine`，保留 `.env` 与 `index/recent_qa`；`backend.rs` 的 `locate_repo_root` 优先使用便携运行时）；`scripts/package_windows.py` 下载并 SHA256 校验官方 Python 3.11.9 embeddable，组装最小 Python 包 + 引擎源码 + 只读索引/评测摘要，嵌入前做导入自检与 kb_check，再构建 `--features portable` release 并输出 `dist/` exe/zip/SHA256。
+- 产物：`dist/xindian-desktop-win11-x64.exe`（48.8 MiB，SHA256 `7fdde4c6…53c7`）、`dist/xindian-desktop-win11-x64.zip`（29.8 MiB）、`dist/SHA256SUMS.txt`、`dist/README-Windows.txt`；payload 19.6 MiB / 1017 文件，不含 `.env`/PDF/历史/日志/本机路径。
+- 测试：`--stage-only` 导入自检 + kb_check 通过；解压目录内置 Python 直接起引擎 `/api/meta`（30 文档、KB 10/2/0）、`/api/eval`、`/api/page` 正常、`/` 404；dist exe 复制到仓库外空目录 + 隔离 LOCALAPPDATA，3.9 秒完成首次解压并起引擎，设置写入便携目录 `.env` 后 meta 生效，窗口存在，`CloseMainWindow` exit 0 且端口关闭；portable+driver 构建验证独立版 UI（未配置「模型未配置」、评测真实指标、设置 KB 检查 10/2、保存配置后「就绪 · 本地索引」/「模型 · test/model」）；Rust 129 条、Python 614 条、docs gate 14/14（文档更新后复跑）。
+- 文档：README（独立 exe 下载与打包命令）、`docs/architecture.md`、`docs/VERIFICATION.md` §36、`docs/LOG.md`、`docs/TODO.md`、`docs/gpui-desktop-plan.md` 同步。
+- 发布决策：用户确认仅推送源码、打包脚本、文档与 tag `v2.0` 到 GitHub，不上传含派生索引的独立 exe 到公开 Release；`dist/` 产物保留本机（gitignored），README 不提供公开下载链接。

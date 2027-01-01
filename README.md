@@ -4,76 +4,96 @@
 
 **本地数据手册问答，每条结论都能回看原文。**
 
-[![tests](https://img.shields.io/badge/tests-612%20passed-2ea043?style=flat-square)](#运行测试)
+[![tests](https://img.shields.io/badge/tests-614%20passed-2ea043?style=flat-square)](#运行测试)
+[![Rust](https://img.shields.io/badge/UI-Rust%20%2B%20GPUI-c4613f?style=flat-square)](#启动桌面版主界面)
 [![python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#快速开始)
-[![Web UI](https://img.shields.io/badge/UI-Web%20%C2%B7%20FastAPI-c4613f?style=flat-square)](#启动浏览器版阅读台)
 [![license](https://img.shields.io/badge/License-MIT-6b7280?style=flat-square)](LICENSE)
 
-<img src="docs/showcase/web/web-answer.png" width="880" alt="芯典 阅读台（浏览器版）· 已回答">
+<img src="docs/showcase/desktop/desktop-answer.png" width="880" alt="芯典桌面版（Rust + GPUI）· 已回答">
 
 <p>
-  <sub>浏览器版主界面 · 引用校验 · 原文可回看</sub><br>
-  <a href="docs/showcase/web/web-answer.png">浅色原图</a> ·
-  <a href="docs/showcase/web/web-hero-dark.png">深色主题</a> ·
+  <sub>Rust + GPUI 原生桌面主界面 · 引用校验 · 原文可回看</sub><br>
+  <a href="docs/showcase/desktop/desktop-answer.png">浅色原图</a> ·
+  <a href="docs/showcase/desktop/desktop-hero-dark.png">深色主题</a> ·
   <a href="#界面一览">全部界面</a> ·
   <a href="https://zkw90274-dot.github.io/vertical-agent-lab/showcase/index.html">在线展示页</a>
 </p>
 
 </div>
 
-> **主界面已迁到浏览器并更名「芯典」**：`real_datasheet_qa/web_app.py`（FastAPI + 原生前端，Claude 官网风格暖纸排版）在本机 `http://127.0.0.1:8765/` 提供问答 / 评测 / 设置与提示词增强；桌面快捷方式「芯典 阅读台」可一键隐藏启动本地服务并打开浏览器。
+> **主界面已升级为 Rust + GPUI 原生桌面应用「芯典」**：`desktop/`（GPUI Kit 1.2.0，暖纸排版）是唯一用户界面，自动连接或隐藏启动本机 Python 引擎 `real_datasheet_qa/web_app.py`（仅提供 `/api/*` 本地 JSON/SSE，不再提供浏览器页面）；桌面快捷方式「芯典 阅读台」一键启动。架构与步骤见 `docs/gpui-desktop-plan.md`，验收见 `docs/VERIFICATION.md` §35、§36。
+>
+> **Windows 11 独立可执行文件（本地打包，不随公开仓库分发）**：运行 `python scripts/package_windows.py` 生成 `dist/xindian-desktop-win11-x64.exe`（约 49 MB，另生成 zip 与 SHA256）。单文件内含 Rust 桌面端、精简 Python 3.11 引擎、30 份手册只读索引与评测产物，**无需安装 Python / Rust / Node**；首次运行解压到 `%LOCALAPPDATA%\Xindian\engine`，在「设置」中填写网关后即可问答。因包内含第三方手册的派生索引文本，未上传到公开 Release；请在符合数据许可的私有渠道分发。
 
 > 本仓库同时是 **12 周垂类智能体学习路线** 的项目脚手架：学习路线 [`docs/PLAN.md`](docs/PLAN.md) · 调研报告 [`docs/REPORT.md`](docs/REPORT.md)（v4）· Agent 工程坑 [`docs/agent-pitfalls-research.md`](docs/agent-pitfalls-research.md) · 每周记录 [`docs/LOG.md`](docs/LOG.md) · 待办 [`docs/TODO.md`](docs/TODO.md) · 交付检查 [`week12/交付检查清单.md`](week12/交付检查清单.md) · 最终报告 [`week12/final_report.md`](week12/final_report.md)。
 
 ## 界面一览
 
-### 浏览器版（主界面）
+### 桌面版（主界面，Rust + GPUI）
 
-> 由本机 Chrome headless 用当前代码真实渲染（1440×900 @2x），不是手绘稿；点击图片查看原图。
+> 由 GPUI Kit driver 驱动真实窗口截图（1440×900 @1.5x），不是手绘稿；点击图片查看原图。
 
-| 首页 · 暖纸排版 | 深色主题 |
+| 首页 · 暖纸排版（浅色） | 深色主题 |
 |---|---|
-| [![首页](docs/showcase/web/web-hero.png)](docs/showcase/web/web-hero.png) | [![深色首页](docs/showcase/web/web-hero-dark.png)](docs/showcase/web/web-hero-dark.png) |
-| **已回答 · 引用卡片** | **评测 · 预注册实验对比** |
-| [![已回答](docs/showcase/web/web-answer.png)](docs/showcase/web/web-answer.png) | [![评测](docs/showcase/web/web-eval.png)](docs/showcase/web/web-eval.png) |
-| **设置 · 掩码 Key + 测试连接** | **证据侧栏**（点击引用展开） |
-| [![设置](docs/showcase/web/web-settings.png)](docs/showcase/web/web-settings.png) | 右侧栏展示引文原文、`locate_quote` 页内高亮与运行诊断（见 `docs/VERIFICATION.md` §29） |
+| [![首页](docs/showcase/desktop/desktop-hero-light.png)](docs/showcase/desktop/desktop-hero-light.png) | [![深色首页](docs/showcase/desktop/desktop-hero-dark.png)](docs/showcase/desktop/desktop-hero-dark.png) |
+| **已回答 · 引用与校验** | **证据侧栏**（点击引用展开） |
+| [![已回答](docs/showcase/desktop/desktop-answer.png)](docs/showcase/desktop/desktop-answer.png) | [![证据侧栏](docs/showcase/desktop/desktop-rail.png)](docs/showcase/desktop/desktop-rail.png) |
+| **评测 · 预注册实验对比** | **设置 · 模型连接与计费超时** |
+| [![评测](docs/showcase/desktop/desktop-eval.png)](docs/showcase/desktop/desktop-eval.png) | [![设置](docs/showcase/desktop/desktop-settings.png)](docs/showcase/desktop/desktop-settings.png) |
+
+- 运行环境与知识库一致性检查截图：[`docs/showcase/desktop/desktop-settings-kb.png`](docs/showcase/desktop/desktop-settings-kb.png)
+- 右侧栏展示引文原文、`locate_quote` 页内 `<mark>` 高亮与运行诊断；验收记录见 `docs/VERIFICATION.md` §35。
 
 ## 交互一览
 
-### 浏览器版（主界面）
+### 桌面版（主界面，Rust + GPUI）
 
 | 操作 | 动作 |
 |---|---|
-| `Enter` | 发送问题（`Shift+Enter` 换行；中文输入法组合中不误触发） |
+| `Enter` | 发送问题（`Shift+Enter` 换行；中文输入法组合期间不误触发） |
 | `Ctrl / ⌘ + E` | 提示词增强：调用本地网关改写问题，预览可编辑；采用 / 重新增强 / 放弃，采用后可一键撤销 |
-| `Ctrl / ⌘ + K` | 新对话（保留「最近问答」历史） |
-| `Esc` | 关闭增强预览 → 关闭证据侧栏 |
-| 点击引用卡片 / 正文 `[S1]` 锚点 | 右侧展开引文原文与页内上下文（高亮命中）；「运行诊断」查看命中、耗时、Tokens、被拒原因与 raw_answer |
-| 示例卡片 / 最近问答 | 点击示例直接提问；点击历史重开旧结果（不重新调模型）；历史搜索框可按标题/问题过滤；悬停条目可置顶、重命名（Enter 保存 / Esc 取消）、删除；清空全部；`#eval` / `#settings` / `#history=<id>` 可深链 |
+| `Ctrl / ⌘ + K` | 新对话（取消进行中的流并清空草稿，保留「最近问答」历史） |
+| 点击引用卡片 / 正文 `[S1]` 锚点 | 右侧展开证据侧栏：引文原文、页内上下文高亮、「运行诊断」；关闭按钮或 Esc 关闭 |
+| 示例卡片 / 最近问答 | 点击示例直接提问；点击历史重开旧结果（不重新调模型）；历史搜索框本地过滤；条目 `⋯` 菜单可置顶、重命名（Enter 保存 / Esc 取消 / 失焦保存）、删除；清空全部需行内二次确认 |
 
-- **视觉语言**：暖纸底色 + 陶土 accent + 衬线标题（Claude 官网风格），零外部字体/CDN；明暗双主题，跟随系统并可手动切换。
-- **反馈诚实**：加载只显示真实 SSE 阶段（检索 / 生成 / 校验）与已用时间，不伪造百分比；五类结果状态独立呈现，校验口径随结果可查；停止等待会通知服务端在阶段边界取消，取消的问答不写入最近问答。
-- **引用与证据**：引文换行折叠为一段；正文末尾或 `[S1]` 标记处带可点内联引用锚点；侧栏用 `locate_quote` 在原文页定位并高亮，窄屏以带遮罩与焦点管理的对话框打开。
+- **视觉语言**：原生 GPUI 暖纸底色 + 陶土 accent + 衬线标题；明暗双主题，默认跟随系统并可手动切换并持久化；无 WebView、无 npm/JS。
+- **反馈诚实**：加载只显示真实 SSE 阶段（检索 / 生成 / 校验）与已用时间，不伪造百分比；五类结果状态独立呈现，校验口径随结果可查；停止等待会本地立即取消并通知服务端在阶段边界取消，取消的问答不写入最近问答。
+- **引用与证据**：引文换行折叠为一段；正文 `[S1]` 锚点仅在对应引用通过校验时可点击；证据侧栏用 `locate_quote` 定位并高亮原文页；「运行诊断」查看命中、耗时、Tokens、成本、被拒原因与 `raw_answer`。
 - **提示词增强**：只改写用户问题（更明确、更易检索），不回答、不编造器件事实；返回 `enhanced + notes`，模型异常或限流给出友好提示。
-- **输入与设置**：输入框草稿保存在 localStorage，刷新不丢；设置按「模型连接 / 计费与超时」分组，带未保存修改提示、离开保护（刷新/关闭与站内切换视图均提示）、「还原为已保存」、只读知识库快照（文档/页数/分块/构建时间）与只读一致性检查（`python real_datasheet_qa/kb_check.py --deep`，网页不自动修复）。
-- **本地访问边界**：Host 白名单（`127.0.0.1` / `localhost` / `::1`）、写请求同源 `Origin` 校验、64 KB 请求体上限、`X-Frame-Options: DENY` / `X-Content-Type-Options: nosniff` / `Referrer-Policy: no-referrer` / `Content-Security-Policy: frame-ancestors 'none'`；更换网关地址的 origin 时必须重新填写 API Key，避免旧 Key 被转发到新地址。
-- **过程与历史（P1/P2）**：回答卡内可展开「过程」（检索命中 / 通过与被拒引用 / 耗时 / Tokens / 成本 / raw_answer），侧栏 `raw_answer` 与折叠块使用 220ms 网格展开动画；加载提示呼吸、用户上滚后新结果落定以描边闪烁提示；历史支持搜索、重命名、置顶（`PATCH /api/history/{id}`）；窄屏 rail 关闭时焦点先还原再隐藏；主题切换使用 View Transition（减弱动效时瞬时切换）。
-- **本地运维（CLI）**：`python real_datasheet_qa/kb_check.py [--deep]` 只读校验索引文件、行数、文档集合、manifest SHA 与 PDF SHA；`python real_datasheet_qa/index_snapshot.py create|list|restore` 创建/恢复索引快照（网页不暴露）；`ingest.py` 先写 staging 再原子切换并记录 `manifest_sha256` 与逐文档 `outcome`，失败保留旧索引。
+- **输入与设置**：输入框草稿与主题保存在用户偏好 `%APPDATA%/xindian-desktop/preferences.json`（可用 `XINDIAN_PREFS_PATH` 覆盖），重启不丢；设置按「模型连接 / 计费与超时」分组，带未保存修改提示、离开保护（刷新关闭与切换视图/新对话均确认）、「还原为已保存」、只读知识库快照与只读一致性检查（`python real_datasheet_qa/kb_check.py --deep`，桌面端不自动修复）。
+- **本地访问边界**：桌面端只访问本机 API；Python 引擎校验 Host 白名单（`127.0.0.1` / `localhost` / `::1`）、写请求同源 `Origin`、64 KB 请求体上限与安全响应头；更换网关 origin 且 Key 留空时必须重新填写 Key；不再提供 `/` 与 `/static` 页面。
+- **过程与历史**：回答卡内可展开过程（检索命中 / 通过与被拒引用 / 耗时 / Tokens / 成本 / `raw_answer`）；历史支持搜索、重命名、置顶、删除与清空（`PATCH/DELETE /api/history`）。
+- **本地运维（CLI）**：`python real_datasheet_qa/kb_check.py [--deep]` 只读校验索引文件、行数、文档集合、manifest SHA 与 PDF SHA；`python real_datasheet_qa/index_snapshot.py create|list|restore` 创建/恢复索引快照（桌面端不暴露）；`ingest.py` 先写 staging 再原子切换并记录 `manifest_sha256` 与逐文档 `outcome`，失败保留旧索引。
 
-## 启动浏览器版阅读台（主界面）
+## 启动桌面版（主界面）
+
+### 方式 A：Windows 11 独立可执行文件（本机打包 / 私有分发）
+
+运行打包脚本生成单文件 exe，复制到任意 Windows 11 x64 机器双击即可（无需仓库、Python、Rust 或 Node）：
 
 ```bash
-pip install -r requirements-web.txt           # fastapi / uvicorn（若只装过 requirements-dev.txt 需补装；requirements-all.txt 亦包含）
-python real_datasheet_qa/web_app.py           # 启动本机 Web UI，默认 http://127.0.0.1:8765/ 并自动打开浏览器
-python real_datasheet_qa/web_app.py --port 8765 --no-browser   # 不自动打开浏览器
+python scripts/package_windows.py              # 下载官方 Python 3.11.9 embeddable（校验 SHA256）+ 组装 payload + cargo release + dist/
+python scripts/package_windows.py --stage-only # 只组装并校验内置运行时（导入自检 + kb_check）
 ```
 
-- **外部访问**：只需浏览器打开本机地址；默认只监听 `127.0.0.1:8765`、没有鉴权，**请勿暴露到公网**（`--host` 可改监听地址，页面只放本机）。
-- **三个视图**：问答（示例卡片、状态区分、引用卡片、加载阶段、证据侧栏）、评测（指标卡 + 实验对比表 + 分题型条形）、设置（掩码 API Key；保存原子写回 `.env` 并重建客户端；测试连接只请求 `GET /models`）。
-- **提示词增强**：输入框「增强提示词」或 `Ctrl/⌘+E`，由本地网关把草稿改写为更清晰的问题，预览可编辑后再采用；不会替你回答或编造参数。
-- **最近问答**：读写 `index/recent_qa/history.json`（最多 12 条，已被忽略），源文件说明见 `real_datasheet_qa/README.md`。
-- **桌面快捷方式**：`scripts/launch_web.py` 先检测 `127.0.0.1:8765` 是否已有本服务，没有则以无控制台窗口方式启动 `web_app.py`、等待就绪后再打开浏览器；桌面快捷方式「芯典 阅读台」指向 `pythonw.exe scripts/launch_web.py`，图标为 `real_datasheet_qa/web/icon.ico`（书页 + 校验对勾）。
+产物：`dist/xindian-desktop-win11-x64.exe`（单文件，约 49 MB）、`dist/xindian-desktop-win11-x64.zip`（含使用说明）、`dist/README-Windows.txt` 与 `dist/SHA256SUMS.txt`。这些产物已被 `.gitignore` 忽略，**不随公开仓库/Release 分发**（exe 内含 30 份手册的派生只读索引文本，受第三方数据许可约束，请仅在合规环境/私有渠道分发）。首次启动解压内置运行环境到 `%LOCALAPPDATA%\Xindian\engine`（约 100 MB，数秒完成），之后自动复用；在「设置」中填写本地/兼容网关、模型与 API Key 并保存（写入 `%LOCALAPPDATA%\Xindian\engine\.env`，API Key 不回显）。仅支持 Windows 11 x64；包内不含 `.env`、PDF、历史/日志或本机路径；可选环境变量 `XINDIAN_PORTABLE_DIR` 覆盖解压目录、`XINDIAN_API_PORT` / `XINDIAN_API_URL` 等同上。
+
+### 方式 B：在仓库内构建运行
+
+前置：Rust stable（`rustc/cargo`，Windows 需 MSVC Build Tools 与 Windows SDK）与现有 Python `.venv`（引擎依赖 `requirements-web.txt` / 全套）。依赖已锁定在 `Cargo.lock`（`gpui-kit = "=1.2.0"`）。
+
+```bash
+cargo build --release -p xindian-desktop          # 构建仓库感知的 Rust 桌面端（首次约 2 分钟）
+target/release/xindian-desktop.exe                # 直接启动；或双击桌面快捷方式「芯典 阅读台」
+python scripts/launch_desktop.py                  # 启动器：定位 release/debug 可执行文件，缺失时自动 cargo build --release
+```
+
+- **启动流程**：桌面端探测 `127.0.0.1:8765` 的 `/api/meta`；未运行则用 `.venv` Python 以隐藏窗口方式启动 `real_datasheet_qa/web_app.py --no-browser --host 127.0.0.1 --port <port>`，等待就绪后连接；退出时只停止自己启动的子进程。`XINDIAN_API_URL` 只连接已有服务（不自动启动），`XINDIAN_API_PORT` 指定端口并允许自动启动。
+- **Python 引擎（仅 API）**：`python real_datasheet_qa/web_app.py --no-browser --port 8765` 仅提供 `/api/*` JSON/SSE 接口；`GET /` 与 `/static/*` 已移除。默认只监听回环地址、没有鉴权，**请勿暴露到公网**。
+- **三个视图**：问答（示例卡片、状态区分、引用卡片、加载阶段、证据侧栏、过程折叠）、评测（指标卡 + 实验对比表 + 分题型条形 + 历史运行表）、设置（掩码 API Key；保存原子写回 `.env` 并重建客户端；测试连接只请求 `GET /models`；知识库快照与一致性检查）。
+- **提示词增强**：输入框「增强提问」或 `Ctrl/⌘+E`，由本地网关把草稿改写为更清晰的问题，预览可编辑后再采用；不会替你回答或编造参数。
+- **最近问答**：由 Python 引擎读写 `index/recent_qa/history.json`（最多 12 条，已被忽略），说明见 `real_datasheet_qa/README.md`。
+- **桌面快捷方式与图标**：快捷方式「芯典 阅读台」启动 `target/release/xindian-desktop.exe`（工作目录为仓库根），图标为 `desktop/assets/icon.ico`；`scripts/launch_desktop.py` 负责定位/构建并启动；`scripts/launch_web.py` 保留为旧快捷方式兼容壳并委托给 `launch_desktop.py`。
 
 ---
 
@@ -97,16 +117,16 @@ python scripts/record_showcase.py             # 真实录制 4 条轨迹
 
 当前默认流程（H2 引用校验 Unicode 归一 + H3 型号实体路由检索 + H5 提示词 + H6 `max_tokens=4096`，2026-12-20 全量 120 题）：可答题准确率 **62/90（68.9%）**、过度拒答 **21.1%（19/90）**、不可答拒答 **100%（30/30）**、引用有效率 **97.9%（93/95）**、检索 full_hit@5 **0.778**；原始基线（H2/H3 之前）准确率 46.7%（42/90）。按预注册判定，H1 门禁失败（未调 LLM）、H4 门禁未过（未跑全量、代码已恢复）、H2 通过、H3/H5/H6 部分达成但经用户决定保留。文献笔记与预注册见 [`docs/literature/`](docs/literature/n1-gap-research.md)，实验产物见 [`real_datasheet_qa/experiments/`](real_datasheet_qa/experiments/h6_max_tokens/README.md)。2026-12-24：多跳检索 round 2（`retrieval_v3.py`，基线锚定 + 聚焦页补位）通过预注册门禁（检索-only：multi_hop full_hit@5 8→15/20、gold-quote 2/2 7→12/20、非 multi 100/100 一致、基线退化 0/20）并接入 `retriever.py` 的多文档分支；上列 H6 答案/引用数字是接入前用原检索得到的历史冻结结果，见 `docs/VERIFICATION.md` §23。2026-12-24 另：P2 混合检索 round 2（`retrieval_hybrid_v2.py`，指令化查询 embedding + 重复页槽位 dense 页补位）通过预注册五门禁（78/90、multi_hop 15/20、相对当前默认 +1 且 0 退化，未接入默认检索）；claim checker v2 在新快照上使 `strict_any_unsupported` 与 `all_claims_unsupported` 满足历史门禁阈值（对基线有退化，未启用自动拒答）；见 §24。
 
-### 浏览器版阅读台能力
+### 桌面版阅读台能力
 
-- **问答界面**：Claude 风格暖纸排版；空闲页衬线标题 + 四题型示例卡片；问题气泡右对齐；回答按五类状态独立呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败），错误卡带分类提示与重试。
-- **加载与引用**：加载卡只显示真实的 `retrieve → generate → verify` SSE 阶段、当前细节与已用时，可停止等待；引用卡片带 `S1` 徽章、文档与页码、折叠换行的引文；被拒引用与诊断集中到右侧栏。
-- **证据侧栏（Kettu 风格右栏）**：点击引用展开引文原文 + 带 `<mark>` 的页内上下文（`GET /api/page` 复用 `locate_quote`）；「运行诊断」展示状态、模型、耗时、Tokens、成本、检索命中、通过/被拒引用与 `raw_answer`。
-- **提示词增强**：输入框按钮或 `Ctrl/⌘+E`；服务端用同一网关调模型（JSON `{enhanced, notes}`，低温度、限长），只改写不回答、不编造；前端支持预览编辑、采用、重新增强、放弃与一键撤销。
-- **评测与设置**：评测页读取已提交 `eval_summary.json`（4 指标卡 + 较基线 pp + H1–H6 对比表 + 分题型条形）；设置页掩码显示 API Key（留空保持原 Key）、就地字段校验、保存后 `load_settings(override=True)` 重建客户端、`POST /api/settings/test` 探测网关。
-- **Agent 输入输出接口（HTTP）**：输入为问题文本、增强草稿、设置表单、历史条目 id、页上下文查询；输出为 SSE 事件（`phase` / `result` / `error`）与 JSON（`GET /api/meta`、`GET/DELETE /api/history[/{id}]`、`GET /api/eval`、`GET/PUT /api/settings`、`POST /api/settings/test`、`POST /api/enhance`、`POST /api/ask`、`GET /api/page`）。
-- **边界与安全**：默认仅本机监听；写接口拒绝跨站 `Origin`；API Key 只写不读；前端不加载外部资源；本机地址调用自动绕过系统代理（修复 `NO_PROXY` 含 `[::1]` 时 httpx 解析端口报错）。
-- **实现与验证**：`real_datasheet_qa/web_app.py` + `web/{index.html,styles.css,app.js}`（无 npm / 无构建步骤）；`tests/test_web_app.py` 42 项离线测试（服务层 + HTTP API + SSE + 同源检查 + Host 白名单/请求体上限/安全响应头 + 设置与 KB 缓存）；浏览器与安全加固验收见 `docs/VERIFICATION.md` §29、§33、§34。
+- **原生桌面界面（Rust + GPUI Kit 1.2.0）**：`desktop/` 是唯一 UI；空闲页衬线标题 + 四题型示例卡片；问题气泡右对齐；回答按五类状态独立呈现（已回答 / 检索无命中 / 证据不足 / 引用未通过校验 / 解析失败），错误卡带分类提示。
+- **加载与引用**：加载卡只显示真实的 `retrieve → generate → verify` SSE 阶段、当前细节与已用时，可停止等待；引用卡片带 `S1` 徽章、文档与页码、折叠换行的引文；被拒引用与诊断集中到右侧证据栏。
+- **证据侧栏**：点击引用或正文 `[S1]` 锚点展开引文原文 + 带 `<mark>` 的页内上下文（`GET /api/page` 复用 `locate_quote`）；「运行诊断」展示状态、模型、耗时、Tokens、成本、检索命中、通过/被拒引用与 `raw_answer`。
+- **提示词增强**：输入框按钮或 `Ctrl/⌘+E`；引擎用同一网关调模型（JSON `{enhanced, notes}`，低温度、限长），只改写不回答、不编造；桌面端支持预览编辑、采用、重新增强、放弃与一键撤销。
+- **评测与设置**：评测页读取 `/api/eval`（4 指标卡 + 较基线 pp + 实验对比表 + 分题型条形 + 历史运行表）；设置页掩码显示 API Key（留空保持原 Key，仅同 origin）、就地字段校验、保存后 `load_settings(override=True)` 重建客户端、`POST /api/settings/test` 探测网关、只读知识库快照与一致性检查。
+- **Agent 输入输出接口（HTTP/SSE）**：输入为问题文本、增强草稿、设置表单、历史条目 id、页上下文查询；输出为 SSE 事件（`phase` / `result` / `error` / `cancelled`）与 JSON（`GET /api/meta`、`GET/PATCH/DELETE /api/history[/{id}]`、`GET /api/eval`、`GET/PUT /api/settings`、`POST /api/settings/test`、`POST /api/enhance`、`POST /api/ask`、`POST /api/ask/{turn_id}/cancel`、`GET /api/page`）。
+- **边界与安全**：Python 引擎默认仅本机监听；Host 白名单 + 写接口同源 `Origin`；64 KB 请求体上限与安全响应头；API Key 只写不读；桌面端 `reqwest` 禁用系统代理直连回环地址；浏览器静态页面与路由已移除。
+- **实现与验证**：`desktop/`（`main.rs`、`api/`、`state/`、`ui/`、`assets/`）+ `real_datasheet_qa/web_app.py`（仅 API）；Rust `cargo test -p xindian-desktop` **129 条通过**；Python `.venv` 全量 **614 passed**（含 `tests/test_launch_desktop.py` 2 项）；GPUI Kit driver 端到端脚本与真实引擎 sidecar 冒烟验收见 `docs/VERIFICATION.md` §35。
 
 ```bash
 python real_datasheet_qa/ingest.py --pdf-dir <PDF_DIR>       # 抽文本 + 分块 + BM25 索引（30 份，约 6 秒）
@@ -114,7 +134,8 @@ python real_datasheet_qa/verify_questions.py                 # 校验 120 题题
 python real_datasheet_qa/eval.py --dry-run                   # 离线预检，不调用 LLM
 python real_datasheet_qa/baseline.py                         # 退化基线（不调用 LLM，top-1 < 30%）
 python real_datasheet_qa/eval.py                             # 真实全量评测（调用本地网关 Ant 模型）
-python real_datasheet_qa/web_app.py                          # 浏览器版阅读台（主界面，默认 127.0.0.1:8765）
+python scripts/launch_desktop.py                             # 启动芯典桌面版（Rust + GPUI 主界面）
+python real_datasheet_qa/web_app.py --no-browser --port 8765 # 仅启动本地 API 引擎（桌面端通常自动拉起）
 ```
 
 ---
@@ -163,7 +184,7 @@ pytest
 
 - `requirements-all.txt`：核心 + 四组可选依赖（dev / rag / mcp / web）的合并入口；
 - `requirements.lock`：由 `uv pip compile requirements-all.txt --universal --generate-hashes --python-version 3.11 -o requirements.lock` 生成（60 个包，含哈希与平台/版本标记）；CI 用 `pip install --require-hashes -r requirements.lock` 安装；
-- 测试状态（2026-12-28，深度验收与安全加固后）：共 612 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / uvicorn）→ **567 passed, 45 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_web_app.py` 缺 web 依赖的 42 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi、uvicorn）→ **612 passed**；`tests/test_web_app.py` 42 项（提示词增强解析、设置校验/掩码/保存后文件优先/跨 origin 重填 Key、五类状态、历史持久化与重命名/置顶、SSE `turn_id/seq`、服务端取消、并发上限、总 deadline、结构化 trace、配置重载、索引热刷新与瞬时缺失保留、知识库快照与检查缓存、重试策略、同源 Origin/Host 白名单/请求体上限/安全头、静态资源、评测读取等）、`tests/test_desk.py` 13 项、`tests/test_kb_check.py` 9 项（知识库一致性只读检查，含空元数据/非法文件名/不可读 PDF）、`tests/test_index_snapshot.py` 3 项（索引快照/回滚与名称校验）、`tests/test_architecture.py` 3 项（依赖方向，含相对/动态导入）、`tests/test_ingest_atomic.py` 2 项（原子发布/失败保留旧索引/非法文件名拒绝）；`requirements-ui.txt` 与 `tern-sdk` 已移除，`requirements.lock` 重新编译（60 个包，含哈希），本轮无新增依赖。
+- 测试状态（2027-01-01，Rust + GPUI 桌面版替换后）：Python 共 614 条测试；系统 `python -m pytest -q`（Python 3.14，未装 fastapi / uvicorn）→ **569 passed, 45 skipped**（skip 为 `tests/test_week11_service.py` 缺 fastapi 的 3 条端点用例 + `tests/test_web_app.py` 缺 web 依赖的 42 条）；`.venv/Scripts/python.exe -m pytest -q`（Python 3.11，含 fastapi、uvicorn）→ **614 passed**；`tests/test_web_app.py` 42 项（API 服务层/SSE/设置与历史/安全头，含断言 Web UI 已移除）、`tests/test_launch_desktop.py` 2 项（桌面启动器路径解析与构建/启动参数）、`tests/test_desk.py` 13 项、`tests/test_kb_check.py` 9 项、`tests/test_index_snapshot.py` 3 项、`tests/test_architecture.py` 3 项、`tests/test_ingest_atomic.py` 2 项；Rust 桌面端 `cargo test -p xindian-desktop` → **129 条通过**（API/SSE 解析/偏好/主题/状态与视图单测）。`requirements-ui.txt` 与 `tern-sdk` 已移除，`requirements.lock` 60 个包；Rust 依赖锁定在 `Cargo.lock`（`gpui-kit = "=1.2.0"`）。
 - 更新依赖：修改 `requirements*.txt` 后重跑上面的 `uv pip compile` 命令。
 
 ---
@@ -174,12 +195,14 @@ pytest
 vertical-agent-lab/
 ├── README.md
 ├── .gitignore
+├── Cargo.toml                  # Rust workspace（members = ["desktop"]）
+├── Cargo.lock                  # Rust 依赖锁定（gpui-kit 1.2.0 等）
 ├── .env.example
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── requirements-rag.txt        # 第 5 周起按需安装
 ├── requirements-mcp.txt        # MCP SDK（2026-07-28 协议，>=2.4）
-├── requirements-web.txt        # FastAPI / uvicorn（芯典浏览器版）
+├── requirements-web.txt        # FastAPI / uvicorn（本地 API 引擎）
 ├── requirements-all.txt        # 核心 + 四组可选依赖合并入口（lock 来源）
 ├── requirements.lock           # uv 生成的通用锁定文件（含哈希；CI 使用）
 ├── pyproject.toml
@@ -188,13 +211,15 @@ vertical-agent-lab/
 │   ├── REPORT.md               # 调研报告 v4（2026-12-12 重新取证版）
 │   ├── LOG.md                  # 每周复盘
 │   ├── TODO.md                 # 当前待办与成熟度结论
-│   ├── VERIFICATION.md         # 逐轮实测验证记录（§1–§34）
+│   ├── VERIFICATION.md         # 逐轮实测验证记录（§1–§35）
+│   ├── gpui-desktop-plan.md    # Rust + GPUI 桌面版替换计划与步骤
 │   ├── agent-pitfalls-research.md  # Agent 常见坑与优化手法深度调研（2026-12-22）
 │   ├── architecture.md         # 架构图与设计说明
 │   ├── final_report.md         # 最终报告模板
-│   ├── showcase/               # 静态展示页与浏览器版截图（docs/showcase/web/）
+│   ├── showcase/               # 静态展示页与桌面版截图（docs/showcase/desktop/）
 │   └── literature/             # N1 文献笔记、缺口检索与预注册（H1–H6）
-├── real_datasheet_qa/          # 真实数据手册问答（web_app.py + web/ 为浏览器版主界面；experiments/ 为 N1 实验产物）
+├── desktop/                    # 芯典 Rust + GPUI 桌面应用（src/api、src/state、src/ui、assets；portable 特性内嵌运行包）
+├── real_datasheet_qa/          # 真实数据手册问答（web_app.py 为本地 API 引擎；experiments/ 为 N1 实验产物）
 ├── shared/
 │   ├── config.py               # 环境变量与配置
 │   ├── llm.py                  # OpenAI-compatible API 封装
@@ -204,12 +229,15 @@ vertical-agent-lab/
 │   └── minimal_chat.py         # 最小可运行示例
 ├── scripts/
 │   ├── check_env.py            # 环境自检
-│   ├── launch_web.py           # 隐藏启动本地阅读台并打开浏览器
+│   ├── launch_desktop.py       # 定位/构建并启动 Rust 桌面应用
+│   ├── package_windows.py      # 打包 Windows 11 独立可执行文件（内嵌引擎/索引到 dist/）
+│   ├── launch_web.py           # 旧快捷方式兼容壳（委托 launch_desktop.py）
 │   ├── record_showcase.py      # 静态展示页录制
 │   ├── verify_docs_consistency.py  # 文档一致性门禁
 │   └── setup.ps1               # Windows 一键安装
 ├── tests/
-│   ├── test_web_app.py         # 浏览器版后端测试
+│   ├── test_web_app.py         # 本地 API 引擎测试（断言 Web UI 已移除）
+│   ├── test_launch_desktop.py  # 桌面启动器测试
 │   ├── test_desk.py / test_kb_check.py / test_index_snapshot.py / test_ingest_atomic.py / test_architecture.py
 │   ├── test_eval.py
 │   └── test_trace.py
@@ -233,11 +261,14 @@ vertical-agent-lab/
 | `LLM_TIMEOUT_SECONDS` | 否 | 请求超时，默认 30 |
 | `LLM_INPUT_PRICE_PER_1M` | 否 | 输入价格（USD / 1M tokens），用于成本统计 |
 | `LLM_OUTPUT_PRICE_PER_1M` | 否 | 输出价格（USD / 1M tokens），用于成本统计 |
-| `LLM_MAX_RETRIES` | 否 | 评测与默认客户端的瞬时失败重试次数，默认 0（保持单次可复现）；芯典浏览器版用 `WEB_MAX_RETRIES`（默认 2），Week 11 服务用 `WEEK11_LLM_MAX_RETRIES`（默认 2） |
-| `WEB_MAX_RETRIES` | 否 | 芯典浏览器版 LLM 瞬时失败（429/5xx/超时/连接）重试次数，默认 2 |
-| `WEB_ASK_DEADLINE_SECONDS` | 否 | 芯典浏览器版单问总墙钟时限（秒），默认 120；非有限数会被拒绝 |
-| `WEB_MAX_CONCURRENT_ASKS` | 否 | 芯典浏览器版跨标签页并发提问上限，默认 2；超出返回友好 busy 提示 |
+| `LLM_MAX_RETRIES` | 否 | 评测与默认客户端的瞬时失败重试次数，默认 0（保持单次可复现）；芯典桌面端（本地引擎）用 `WEB_MAX_RETRIES`（默认 2），Week 11 服务用 `WEEK11_LLM_MAX_RETRIES`（默认 2） |
+| `WEB_MAX_RETRIES` | 否 | 芯典桌面端（本地引擎） LLM 瞬时失败（429/5xx/超时/连接）重试次数，默认 2 |
+| `WEB_ASK_DEADLINE_SECONDS` | 否 | 芯典桌面端（本地引擎）单问总墙钟时限（秒），默认 120；非有限数会被拒绝 |
+| `WEB_MAX_CONCURRENT_ASKS` | 否 | 芯典桌面端（本地引擎）跨标签页并发提问上限，默认 2；超出返回友好 busy 提示 |
 | `DATASHEET_PDF_DIR` | 否 | 源 PDF 目录（`ingest.py` / `kb_check.py --deep` 使用，不写入日志）；未配置时跳过源 PDF 校验 |
+| `XINDIAN_API_URL` | 否 | 芯典桌面端仅连接该已有 API 地址（不自动启动 Python 引擎） |
+| `XINDIAN_API_PORT` | 否 | 芯典桌面端使用的本地端口（默认 8765，允许自动启动引擎） |
+| `XINDIAN_PREFS_PATH` | 否 | 覆盖桌面端偏好文件路径（默认 `%APPDATA%/xindian-desktop/preferences.json`） |
 | `LLM_RETRY_BASE_DELAY_SECONDS` / `LLM_RETRY_MAX_DELAY_SECONDS` | 否 | 指数退避 + full jitter 的基数/上限，默认 0.5 / 8 |
 | `LLM_RETRY_DEADLINE_SECONDS` | 否 | 单次 chat 的总重试时间预算，默认 20；≤0 关闭 |
 | `WEEK11_API_KEY` | 否 | Week 11 服务鉴权密钥（设置后 `/run`、`/trace`、`/metrics` 需 `X-API-Key` 或 Bearer） |
